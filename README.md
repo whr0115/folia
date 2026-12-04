@@ -1,137 +1,116 @@
-# Folia 源码改动包（0.7.29.1 源码基线）
+# Folia-Sonnet
 
-本包按最初那份 P0 / P1 规格落地，全部是**源码级改动**，直接覆盖到
-`Folia-CE/folia-sonnet` 仓库（tag 0.7.29.1）根目录即可。
+将 Folia 打包到 Android 平台的实验性项目。它不是官方 Android 客户端，也不代表 Folia 主项目的移动端计划；本仓库版本基于 **Folia-major 0.7.29**（社区版 `0.7.29.2`），仓库地址 [Folia-CE/folia-sonnet](https://github.com/Folia-CE/folia-sonnet)。
 
-```
-覆盖包/
-├── changed/      <- 改动后 / 新增的完整文件，覆盖到仓库根目录
-├── original/     <- 对应原文件，便于 diff 与回退
-├── 删除清单.txt   <- P0-1 要从仓库里删掉的路径
-├── 自测结果.txt   <- 本机静态检查记录
-└── README.md
-```
+> [!IMPORTANT]  
+> **装上去就能用，不需要自建后端。**
+>
+> 本版本已内置**本地登录**：网易云、QQ 音乐（QQ 扫码与微信扫码）、酷狗的接口代码都打进了包里，  
+> 由 Android 原生桥（OkHttp + 系统 Cookie 罐）直接代发请求。扫码登录后，搜索、歌单、歌词、封面、  
+> 播放地址全部由 App 自己向官方服务器取，**不经过任何第三方中转服务器**。
+>
+> 源码本身不含任何内置的第三方后端地址。未配置可选的 AI 主题服务时，只有 AI 主题生成与少量歌词  
+> 代理不可用，听歌、歌词、封面、本地音乐等其余功能不受影响。
 
-用法：把 `changed/` 里的文件按原路径覆盖 -> 按 `删除清单.txt` 删文件 ->
-交给打包的 AI 跑 `npm install && npx cap sync android && ./gradlew assembleRelease`。
-`original/` 不参与构建。
+## 项目简介
 
-## 改动清单
+Folia 是一个以全屏沉浸式歌词播放为核心的在线音乐播放器，支持网易云、QQ 音乐、酷狗、汽水音乐、Navidrome  
+与本地音乐库，通过智能歌词匹配、AI 生成配色主题以及多种全屏歌词动画提供独特的听歌体验。
 
-### P0-1 模组功能块整体移除（收益最大）
-- `MainActivity.kt`：删 `FoliaModsPlugin` 注册、`bridgeBuilder.setRouteProcessor` 整段；
-  运行时整体不启动 Node，没有「首帧后空闲启动」「首次打开再起」这类折中。
-- `android/app/build.gradle`：删 Node 的 `externalNativeBuild / cmake` 两段，不再编
-  `libfolia-node-native.so`。
-- `vite.config.ts`：删 `modExport` 构建入口。
-- `src/index.tsx` / `src/bootstrap.tsx`：摘掉安卓模组桥、模组启动链与那 1500ms 首屏等待。
-- `src/components/visualizer/registry.tsx`：模组运行时贡献通道改为拒绝一切新增。
-- `src/i18n/localeLoaders.ts`：加载文案时摘除模组相关键。
-- 其余 so / assets / 源码目录见 `删除清单.txt`（48MB libnode + 53MB 内置模组）。
+这个仓库做的是同一套 Web 代码的 Android 容器（Capacitor），并补齐移动 / 壁纸场景才需要的那部分：
 
-### P0-2 i18n 按语言动态加载
-- 新增 `src/i18n/localeLoaders.ts`：五套文案各走一个 `import()`，惰性加载 + 缓存；
-  zh-TW 仍是原来的虚拟模块。
-- `src/i18n/config.ts`：删五条静态 import；`resources` 先空着，由 `i18nReady` 只加载
-  「当前语言 + 英文回退」两套并 `addResourceBundle`；`flattenLocale(zhCN)` 改成
-  `getZhFallbacks()`，用到才 flatten。
-- 语言列表（`en / zh-CN / zh-TW / in / vi`）、`fallbackLng: 'en'`、`supportedLngs`、
-  系统语言判定、切换行为、缺省回退结果全部保持原值。
-- 新增 `i18nReady`，`bootstrap.tsx` 在撤首屏遮罩前等它。
+| 模块        | 说明                                                                 |
+| --------- | ------------------------------------------------------------------ |
+| 本地登录      | 内置接口代码 + 原生桥，扫码登录三家平台，不依赖任何自建后端。                                   |
+| 动态歌词壁纸    | 可作为系统动态壁纸运行；「跟随」模式下壁纸画的就是播放页那套可视化。背景支持模糊封面 / 主题色 / 自选图片 / 自选视频。    |
+| 可视化叠层     | 壁纸之上的一层 WebView，跑的是播放页同一个渲染器，画面与播放页一致。                             |
+| 音乐锁屏      | 锁屏界面上也挂同一层叠层，与桌面叠层完全一致；底部控制条自上有退出（ˇ）/ 封面 / 歌名 / 进度条 / 上一首·播放暂停·下一首，也可设成「只在锁屏上出现」。 |
+| 原生锁屏歌词    | ColorOS 16+ 上把歌词写进 `MediaMetadata["lyricInfo"]`，交给系统锁屏 / AOD 原生渲染。 |
+| 安全区避让     | 挖孔 / 状态栏 / 底部导航栏由原生算好写进 `--folia-safe-area-*`，只挪落在里面的控件，背景照旧铺到边。 |
+| 刘海 / 挖孔适配 | 清掉系统垫给 decor 的 cutout padding，沉浸式下不再留黑边。                           |
+| 状态栏歌词     | 与 Lyricon 同步：换歌、播放暂停、拖动跳变、转屏等事件推送，段内推进归原生。                         |
+| 前台播放      | 前台服务 + 媒体通知，通知栏 / 锁屏 / 耳机按键的控制回到 App。                              |
+| 播放时保持常亮   | 可选开关：只在播放中钉住屏幕，暂停 / 退到后台立刻交还给系统。                                   |
+| 模组系统（Node 宿主） | 模组在手机上跑在 APK 内置的 Node.js 运行时里（`folia-node` assets + libnode），桌面版能装的 Folium 模组这里也能装。 |
+| 原生分析模型    | 智能动感模式的两个分析模型（拍点 `beat_this`、分轨 `htdemucs`）在原生侧跑 onnxruntime：熄屏、后台切歌都不断，分析的峰值负载也压得住。 |
+| 内置释出策略    | 原生库压缩进 APK（`jniLibs.useLegacyPackaging`），整包从 266MB 降到约 196MB；代价是安装时系统解压，占用比下载大。 |
+| AI 歌词动画导演  | 由 AI 按歌曲挑动画样式并调参，只对**上游自带**的样式开放；本仓库自加的与模组投稿的一律锁定，避免 AI 选到预期之外的画面。 |
 
-### P0-3 release 关闭调试
-- `MainActivity.kt`：`setWebContentsDebuggingEnabled(BuildConfig.DEBUG)`，release 变体
-  V8 inspector 不常驻，`chrome://inspect` 不可见。
-- `capacitor.config.ts`：`loggingBehavior: 'debug'` -> `'none'`（官方合法取值
-  `none / debug / production`），release 不再把 console 全量走桥。
-- `vite.config.ts`：capacitor 的 `vite build` 额外 `esbuild.drop = ['console','debugger']`。
+上游 Folia 本身具备的能力：
 
-### P0-4 样式 / 调参实现 lazy
-- 新增 `src/components/visualizer/visualizerMeta.ts`：从 21 个 `entry.tsx` 自动提取的
-  纯元数据（mode / order / labelKey / labelFallback / previewSeed / previewStartOffset /
-  command / beatEffects / 各类布尔标记）；`beatEffects` 的 id 已展开成字符串字面量，
-  不会把 beatEffects 模块拉回 bootstrap。
-- `visualizer/registry.tsx`：`import.meta.glob('./*/entry.tsx', { eager: true })` ->
-  不带 eager；`ensureVisualizerLoaded(mode)` 切样式时加载实现并合并函数字段，
-  `render` 用 `React.lazy` 占位（调用方本来就有 Suspense 边界）；同步查询全部走元数据。
-- 新增 `src/library/suiteMeta.ts` + `library/registry.ts` 改为 lazy glob，四套 suite 的
-  manifest 后台并行加载，加载完成前同步解析回退默认 suite；导出 `librarySuitesReady`
-  供 bootstrap 等待。
-- `tuningRegistry.ts`：背景调参 / 背景设置分片改 lazy + 静态元数据兜底。
-  注意：13 个 `./*/tuning.ts` 主体**保留 eager**：它们的 `storage.read / merge / reset`
-  是 store 启动时恢复用户数据的同步实现，改 lazy 会破坏「数据读写结果保持不变」。
-  这一项的收益由前两个大头承担，详见下方「需要核对的点」。
-- 三个 meta 文件可用 `tools/genLazyRegistryMeta.mjs` 的字段白名单重新生成（新增样式时）。
+| 模块             | 说明                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| 在线搜索与播放        | 搜索歌曲、歌手或专辑后即可播放，并自动加载相关封面与歌词。                                                              |
+| 本地音乐支持         | 可导入本地音频文件，在本地保存索引信息，不上传文件内容。                                                               |
+| 智能歌词匹配         | 本地歌曲可自动匹配在线歌词与封面，也支持手动修正匹配结果。                                                              |
+| 本地歌词文件识别       | 自动加载同目录同名 `.lrc`、`.vtt`、`.ttml`、`.qrc`、`.yrc`、`.krc` 歌词文件，或内嵌 LRC 歌词；适配 LDDC 生成的增强型逐字歌词格式。 |
+| Now Playing 接入 | 通过本机 [Now Playing](https://github.com/Widdit/now-playing-service/) 服务接入外部播放器的歌曲、时间轴与歌词信息。  |
+| AI 主题生成        | 基于歌曲情绪与歌词内容生成沉浸式背景与视觉参数。                                                                   |
+| 多端体验           | 提供 Web 部署方式，同时支持桌面端打包分发。                                                                   |
+| 模组系统（实验性）      | 桌面版可通过 Folium 模组添加歌词动画、背景、播放页图层、命令等，详见 [模组开发与贡献指南](docs/folium/contributing.md)。           |
 
-### P1-1 分辨率
-- `src/utils/renderPixelRatio.ts`：`installRenderPixelRatioLimit()` 在「没存过档位且是
-  Android」时落到 `DEFAULT_RENDER_PIXEL_RATIO = 1`；用户存过任何档位（含 `off`）一律照旧。
-- `src/components/scenes/kit/threeStage.ts`：`antialias` 在 Android 默认 `false`，
-  显式传参仍照常生效。
-- `public/runtime-config.js`：同步 ES5 脚本，只在从没存过时补写 `render_pixel_ratio=1`、
-  `visualizer_frame_rate=30`，作为旧数据兜底。
-- 不做动态分辨率升降，设置项全部可选值与手动调高行为不变。
+## 参考项目
 
-### P1-2 帧率
-- `src/utils/frameRateLimiter.ts`：`MOBILE_DEFAULT_FRAME_RATE` 60 -> 30。
-- `createFrameRateLimitedRaf` 新增滞回：连续 12 个放行帧明显超时 -> 降到 24；
-  连续稳定 4 秒 -> 回 30；**永不回弹到 60**。只在「没存过设置、默认落到 30」时启用，
-  用户手动改档（含调高到 60/90/120/off）立刻退出自适应并照常生效。
-- 分辨率 / dpr 不参与掉帧判定。`VISUALIZER_FRAME_RATE_OPTIONS` 仍是 `[30,60,90,120]`。
+本仓库站在这些项目之上，按来源分别对应上游主线、Web 版本、原生歌词协议、移动端适配参考，以及 Android 上 YouTube Music 登录那一套的移植出处：
 
-### 额外性能优化（不改功能集合）
-- `vite.config.ts`：`target: 'es2018'`、`cssTarget: 'chrome61'`、`sourcemap: false`、
-  `minify: 'esbuild'`、`modulePreload.polyfill`、`chunkSizeWarningLimit: 700`。
-- `MainActivity.kt`：`setOffscreenPreRaster(false)`，老 GPU 少留一层合成缓冲。
-- 启动链去掉模组等待，首屏只解析 2 套文案 + 当前样式实现，其余全切成 lazy chunk。
+| 项目                                                                                                | 关系                                                                              |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [chthollyphile/folia-major](https://github.com/chthollyphile/folia-major)                         | Folia 主线仓库。本仓库的 Web 代码跟随它演进，当前对应 **0.7.28**。                                    |
+| [Folia-CE/folia-sonnet](https://github.com/Folia-CE/folia-sonnet)                                 | 本仓库（社区版）。上游 Web / 桌面版的 fork，Android 容器与社区改动都在这里。                    |
+| [chthollyphile/folia-sonnet](https://github.com/chthollyphile/folia-sonnet)                       | Folia 的 Web / 桌面版本，本仓库最初 fork 自它。                                                |
+| [2706521883-lgtm/folia-qishui](https://github.com/2706521883-lgtm/folia-qishui)                   | 「汽水音乐」在线音源最先由它接入 Folia；**上游主线现已内置汽水**，本仓库跟随上游拿到这一音源（协议层、签名宿主与音频解密的原实现出自该项目）。 |
+| [Andrea-lyz/ColorOS-Live-Lyrics-Bridge](https://github.com/Andrea-lyz/ColorOS-Live-Lyrics-Bridge) | ColorOS 原生锁屏歌词（「媒体与播放」歌词页）的桥接协议参考。原生锁屏歌词那部分按它的协议写 `MediaMetadata["lyricInfo"]`。 |
+| [RemnantCloudGodofWar/folia-android](https://github.com/RemnantCloudGodofWar/folia-android)       | 同为 Folia 的 Android 化尝试，手机适配（紧凑布局、竖屏 / 横屏）与 AI 主题等做法参考了它。                        |
+| [EasonLai96/folia-major](https://github.com/EasonLai96/folia-major)                               | Android 上 YouTube Music 的真账号登录整套来自它的 [`android-v23`](https://github.com/EasonLai96/folia-major/releases/tag/android-v23) 版本：原生登录 Activity、Android Keystore 加密的会话持久化、secure-only Cookie 的签名与 canonical Origin 修复，以及 BotGuard poToken 加整首下载的音频路线。 |
+| [LBEILC/RhineLabUI](https://github.com/LBEILC/RhineLabUI)                                         | 莱茵生命终端界面的复刻（Three.js 三维档案阵列）。播放页的玻璃质感叠层、档案式排版与滚动数字 / 滚动标题等动效细节参考了它的设计与实现。 |
+| [maimai993/koishi-plugin-kkk](https://github.com/maimai993/koishi-plugin-kkk)                     | 同作者的多平台短视频 / 图文解析与动态推送插件。B 站内容解析（BV 号识别、视频信息、封面与作者字段）的取数思路参考了它。 |
+| [852wa/JIZURA](https://github.com/852wa/JIZURA)                                                   | 歌词 PV 自動構成ツール：逐字歌词动画的表达方式（拍点对齐、逐字入场 / 退场、滚动文字、按 seed 变化的自动排版）在歌词动效调优时参考。 |
+| [Timingyyds/Mineradio-Android](https://github.com/Timingyyds/Mineradio-Android)                   | 同类 Android 音乐客户端（横屏 H5 + Kotlin 壳 + Node.js 桥接 + Native C++）。把 Node.js 运行时打进 APK 的 assets 布局、H5 界面加密装载与原生桥的分层方式参考了它的结构。 |
 
-### WebView 版本低于 100 的修复
-原来 `WebViewUpgrade.kt` 把门槛钉在 `MIN_CHROMIUM_MAJOR = 100`，低版本弹升级框 /
-开屏白屏，原因是 `esnext` 产物（顶层 await、`??=`）+ `Intl.Segmenter`(87) +
-`AbortSignal.timeout`(103) + CSS `:has()`(105)。三处一起改：
-1. `WebViewUpgrade.kt`：门槛 100 -> **87**，并更新依据注释；87~99 不再被拦在门外。
-2. `vite.config.ts`：语法降到 es2018 / chrome61，esbuild 转译掉新语法。
-3. `index.html`：新增**同步 ES5 内联兜底脚本**（早于 module bundle），补齐
-   `Promise.allSettled / Array.at / String.replaceAll / Object.hasOwn / fromEntries /
-   structuredClone / queueMicrotask / requestIdleCallback / AbortSignal.timeout /
-   Intl.Segmenter 降级`；并挂 `error` / `unhandledrejection` 把白屏换成
-   「系统 WebView 版本偏低，已启用兼容模式」的加载态提示；`nomodule` 也有兜底。
-4. 新增 `src/utils/webViewCompat.ts`：`index.tsx` 第一行的副作用 import，给 module
-   内部再补一遍同样的 API（含 `ResizeObserver` / `IntersectionObserver` 空实现兜底）。
-5. `public/runtime-config.js` 与内联脚本全程 ES5，老引擎能直接解析。
+## Android 上的 YouTube Music
 
-## 静态自测结果
-见 `自测结果.txt`。本机做的是语法 / 结构 / 断言级检查：JSON 与 JS 语法、
-Kotlin/Gradle 括号配对、TS 括号与 import 结构、关键常量断言、changed 与 original
-文件一一对应、删除路径与源码树逐条比对。
-**没有真机与 Gradle/npm 构建环境**，冷启动耗时、常驻内存、APK 体积、
-chrome://inspect、五套语言与全部样式逐一切换这些需要打包后在设备上验。
+桌面端那几家的登录在本机能做的事，手机上不一定成立；YouTube Music 这一家现在是手机上的独一份：
 
-## 需要打包的 AI 核对的点（如实说明）
-1. 删掉 `src/mods/` 后，可能有残留 `from '.../mods/...'` import，按 `删除清单.txt`
-   第四节摘掉即可，都是模组 UI 入口，不属于要保留的功能集合。
-2. `library/registry.ts` 的 lazy 索引在加载完成前用同步兜底（回退默认 suite、组件空占位），
-   `bootstrap.tsx` 已等 `librarySuitesReady`，正常只有几十毫秒窗口；若首屏仍闪一下空，
-   把 `librarySuitesReady` 的 await 提前到 `renderOnce()` 之前即可。
-3. `tuningRegistry.ts` 主体保留 eager，理由见上；这是「功能集合 / 数据读写结果不变」
-   优先于拆包收益的取舍，不是漏改。
-4. `visualizerMeta.ts` 的 `glyph`（JSX 图标）来自 lazy 实现，加载完成前样式选择器显示
-   通用图标；样式清单、顺序、默认参数、命令、拍点效果均已在元数据里，不受影响。
-5. 设置项旁「默认 1×（省电）」这行 UI 文案本包未改（未拿到对应设置面板文件）。
-6. `esbuild.drop: ['console','debugger']` 只在 capacitor 的 `vite build` 生效；若某个
-   调试面板依赖 `console` 存在，把它改成 `pure: ['console.log','console.debug']`。
+- 登录只能走 Google 的 cookie（YouTube 没给 YouTube Music 的 OAuth），所以由原生的一座登录 Activity（`android/app` 的 `YtmSignInActivity.java`）装自己的 WebView，登录完把 cookie 交回来。
+- **必须登录才可用**：我们不提供访客模式。会话验证过真账号才落盘，落盘由原生侧用 Android Keystore 的 AES-GCM 密钥加密（`YtmSessionStore.java`）；冷启动先读回来、问过 YouTube 确认还有效才放行。
+- 手机上行得通的：搜索、歌词、专辑、歌手、公开歌单与电台（`mix`）、播放（BotGuard 来源证明令牌 + 整首下载进缓存目录）。
+- 手机上**不支持**的：个人曲库、推荐 / 用户专辑、收藏与歌单增删、歌曲的红心。这些在界面上会直接说不支持，不返回一个空列表假装没有。
+- 已知限制：Google 可能拒绝「嵌在 App 里的浏览器」登录（页面会显示 Google 自己的提示），那种情况下没有别的退路。各处第三方协议来源记在 [`src/services/onlineMusic/UPSTREAMS.md`](src/services/onlineMusic/UPSTREAMS.md)。
 
-## 推送到 GitHub
+## 汽水音乐音源
 
-包内附 `push_to_github.py`：把本目录内容一次性推到 `whr0115/folia`
-（仓库不存在就新建；存在则清空根目录后替换，保留 commit 历史可回滚）。
+「汽水音乐」在线音源最先由 [2706521883-lgtm/folia-qishui](https://github.com/2706521883-lgtm/folia-qishui) 接入 Folia，**上游主线现已内置这一音源**，本仓库跟随上游获得它与网易云、QQ 音乐、酷狗、波点、YouTube Music 并列的完整能力：
 
-```bash
-export GH_TOKEN='有写权限的 token'
-python3 push_to_github.py
-# 可选：--owner xxx --repo yyy --private --source /path/to/包
-```
+- 搜索、歌单、专辑、歌手、播放、歌词、扫码登录、我的喜欢、歌单收藏。
+- 封面右下角会显示汽水音乐 App 图标；「全部平台」合并视图也会把它算进去。
+- 桌面端通过 Electron 主进程内的隐藏窗口调用汽水官方签名组件（`bdms.node` / `metasecml.dll`）生成请求签名；加密音频由本机 `127.0.0.1` 随机端口代理解密后交给播放器。
+- **Android 端暂不可用**：汽水音乐的签名依赖 Windows 原生模块，Android 容器没有等效环境；在手机上选择「汽水音乐」会显示「需要桌面应用」。
 
-token 需要 **Contents: Read and write**（classic PAT 勾 `repo` 最省事）；
-只读 token 会在 `PUT /contents` 与 `git push` 上返回 403。脚本用
-`http.extraheader` 传凭证，token 不出现在 URL 或日志里。
+> 注意：`electron/qishui/qishui-auth-v6/` 下的 `bdms.node` 与 `metasecml.dll` 来自汽水音乐官方客户端的 Web 安全组件，仅用于生成请求签名；它们随 folia-qishui 仓库以 AGPL-3.0 分发，版权归字节跳动与汽水音乐所有。
+
+## 范围与限制
+
+- Android 容器基于 Capacitor。不承诺本地音乐扫描、Android Auto 或应用商店发布支持。
+- 音乐锁屏注册的是真正的锁屏页面（Activity），部分 ROM 会拦「后台弹出界面」，需要在系统设置里  
+  给本应用开「锁屏显示」；那种机型上该项无效。
+- 原生锁屏歌词只在 ColorOS 16+ 上生效，由 ROM 决定是否渲染，别的机型上是空操作。
+- 本仓库是非官方实验项目，不保证跟随 Folia-major 主仓库更新；请自行 fork、审计并维护你的副本。
+- 在线音乐、歌词、封面及其他第三方内容的版权归相应权利人所有。请遵守所在地法律及服务条款，并通过官方渠道支持正版内容。
+
+## 贡献者
+
+感谢所有为本项目进行 Issue 提交、Bug 报告、想法建议、测试与代码编写的贡献者，均依据 all-contributors 规范进行统计
+
+由于列表过长，贡献记录请见 [贡献者名单](CONTRIBUTORS.md)。
+
+## 法律与免责声明
+
+本项目在 AI 的广泛协助下开发，因此仍可能存在细微或不易察觉的问题。若给你带来不便，敬请理解。
+
+本项目主要用于展示播放动效、界面设计与相关工程实现。本仓库及其源代码仅供个人学习、技术交流与非营利测试使用，请勿将其用于商业盈利用途。
+
+请始终尊重数字版权，并在条件允许时通过官方平台支持正版音乐。
+
+## 许可证
+
+本项目基于 [AGPL-3.0](LICENSE) 许可证开源。使用、修改或分发前请阅读许可证全文。
