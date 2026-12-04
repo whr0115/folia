@@ -1,0 +1,186 @@
+// 自动生成：调参实现的纯元数据（不含 apply / defaults / storage.read 等函数）。
+export interface TuningMeta {
+    mode: string;
+    settingsKey?: string;
+    settingsSetterKey?: string;
+    settingsResetterKey?: string;
+    background?: boolean;
+}
+export const TUNING_META: readonly TuningMeta[] = [
+{
+      mode: 'cadenza',
+      settingsKey: 'cadenzaTuning',
+      settingsSetterKey: 'handleSetCadenzaTuning',
+      settingsResetterKey: 'handleResetCadenzaTuning',
+    },
+{
+      mode: 'cappella',
+      settingsKey: 'cappellaTuning',
+      settingsSetterKey: 'handleSetCappellaTuning',
+      settingsResetterKey: 'handleResetCappellaTuning',
+    },
+{
+      mode: 'claddagh',
+      settingsKey: 'claddaghTuning',
+      settingsSetterKey: 'handleSetCladdaghTuning',
+      settingsResetterKey: 'handleResetCladdaghTuning',
+    },
+{
+      mode: 'classic',
+      settingsKey: 'classicTuning',
+      settingsSetterKey: 'handleSetClassicTuning',
+      settingsResetterKey: 'handleResetClassicTuning',
+    },
+{
+      mode: 'diorama',
+      settingsKey: 'dioramaTuning',
+      settingsSetterKey: 'handleSetDioramaTuning',
+      settingsResetterKey: 'handleResetDioramaTuning',
+    },
+{
+      mode: 'fume',
+      settingsKey: 'fumeTuning',
+      settingsSetterKey: 'handleSetFumeTuning',
+      settingsResetterKey: 'handleResetFumeTuning',
+    },
+{
+      mode: 'hanabi',
+      settingsKey: 'hanabiTuning',
+      settingsSetterKey: 'handleSetHanabiTuning',
+      settingsResetterKey: 'handleResetHanabiTuning',
+    },
+{
+      mode: 'kinetic',
+      settingsKey: 'kineticTuning',
+      settingsSetterKey: 'handleSetKineticTuning',
+      settingsResetterKey: 'handleResetKineticTuning',
+    },
+{
+      mode: 'lumiere',
+      settingsKey: 'lumiereTuning',
+      settingsSetterKey: 'handleSetLumiereTuning',
+      settingsResetterKey: 'handleResetLumiereTuning',
+    },
+{
+      mode: 'machi',
+      settingsKey: 'machiTuning',
+      settingsSetterKey: 'handleSetMachiTuning',
+      settingsResetterKey: 'handleResetMachiTuning',
+    },
+{
+      mode: 'metaphor',
+      settingsKey: 'metaphorTuning',
+      settingsSetterKey: 'handleSetMetaphorTuning',
+      settingsResetterKey: 'handleResetMetaphorTuning',
+    },
+{
+      mode: 'monet',
+      settingsKey: 'monetTuning',
+      settingsSetterKey: 'handleSetMonetTuning',
+      settingsResetterKey: 'handleResetMonetTuning',
+    },
+{
+      mode: 'nebbia',
+      settingsKey: 'nebbiaTuning',
+      settingsSetterKey: 'handleSetNebbiaTuning',
+      settingsResetterKey: 'handleResetNebbiaTuning',
+    },
+{
+      mode: 'partita',
+      settingsKey: 'partitaTuning',
+      settingsSetterKey: 'handleSetPartitaTuning',
+      settingsResetterKey: 'handleResetPartitaTuning',
+    },
+{
+      mode: 'pendolo',
+      settingsKey: 'pendoloTuning',
+      settingsSetterKey: 'handleSetPendoloTuning',
+      settingsResetterKey: 'handleResetPendoloTuning',
+    },
+{
+      mode: 'sonnet',
+      settingsKey: 'sonnetTuning',
+      settingsSetterKey: 'handleSetSonnetTuning',
+      settingsResetterKey: 'handleResetSonnetTuning',
+    },
+{
+      mode: 'tempera',
+      settingsKey: 'temperaTuning',
+      settingsSetterKey: 'handleSetTemperaTuning',
+      settingsResetterKey: 'handleResetTemperaTuning',
+    },
+{
+      mode: 'tilt',
+      settingsKey: 'tiltTuning',
+      settingsSetterKey: 'handleSetTiltTuning',
+      settingsResetterKey: 'handleResetTiltTuning',
+    },
+{
+      mode: 'latent',
+      settingsKey: 'latentBackgroundTuning',
+      settingsSetterKey: 'handleSetLatentBackgroundTuning',
+      settingsResetterKey: 'handleResetLatentBackgroundTuning',
+      background: true,
+    },
+{
+      mode: 'monet',
+      settingsKey: 'monetBackgroundTuning',
+      settingsSetterKey: 'handleSetMonetBackgroundTuning',
+      settingsResetterKey: 'handleResetMonetBackgroundTuning',
+      background: true,
+    },
+{
+      mode: 'nomand',
+      settingsKey: 'nomandBackgroundTuning',
+      settingsSetterKey: 'handleSetNomandBackgroundTuning',
+      settingsResetterKey: 'handleResetNomandBackgroundTuning',
+      background: true,
+    },
+{
+      mode: 'particles',
+      settingsKey: 'particlesBackgroundTuning',
+      settingsSetterKey: 'handleSetParticlesBackgroundTuning',
+      settingsResetterKey: 'handleResetParticlesBackgroundTuning',
+      background: true,
+    },
+{
+      mode: 'sonic',
+      settingsKey: 'sonicBackgroundTuning',
+      settingsSetterKey: 'handleSetSonicBackgroundTuning',
+      settingsResetterKey: 'handleResetSonicBackgroundTuning',
+      background: true,
+    },
+{
+      mode: 'sora',
+      settingsKey: 'soraBackgroundTuning',
+      settingsSetterKey: 'handleSetSoraBackgroundTuning',
+      settingsResetterKey: 'handleResetSoraBackgroundTuning',
+      background: true,
+    },
+];
+export const TUNING_PATHS: Record<string, string> = {
+    'cadenza': './cadenza/tuning.ts',
+    'cappella': './cappella/tuning.ts',
+    'claddagh': './claddagh/tuning.ts',
+    'classic': './classic/tuning.ts',
+    'diorama': './diorama/tuning.ts',
+    'fume': './fume/tuning.ts',
+    'hanabi': './hanabi/tuning.ts',
+    'kinetic': './kinetic/tuning.ts',
+    'lumiere': './lumiere/tuning.ts',
+    'machi': './machi/tuning.ts',
+    'metaphor': './metaphor/tuning.ts',
+    'monet': './backgrounds/monet/tuning.ts',
+    'nebbia': './nebbia/tuning.ts',
+    'partita': './partita/tuning.ts',
+    'pendolo': './pendolo/tuning.ts',
+    'sonnet': './sonnet/tuning.ts',
+    'tempera': './tempera/tuning.ts',
+    'tilt': './tilt/tuning.ts',
+    'latent': './backgrounds/latent/tuning.ts',
+    'monet': './backgrounds/monet/tuning.ts',
+    'nomand': './backgrounds/nomand/tuning.ts',
+    'particles': './backgrounds/particles/tuning.ts',
+    'sonic': './backgrounds/sonic/tuning.ts',
+    'sora': './backgrounds/sora/tuning.ts',
+};

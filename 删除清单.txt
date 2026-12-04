@@ -1,0 +1,50 @@
+源码层删除清单（P0-1：模组功能块整体移除）
+路径全部相对仓库根目录。覆盖完 changed/ 之后，按这份清单删；没列到的一律不动。
+删除后若编译报 "Cannot resolve module .../mods/..."，按最后一节把残留引用行摘掉即可。
+
+一、必须删除（体积大头：48MB so + 53MB 内置模组 + Node 运行时）
+ 1. android/app/src/main/cpp/libnode/arm64-v8a/libnode.so        <- 48MB libnode
+ 2. android/app/src/main/cpp/folia-node-bridge.cpp
+    android/app/src/main/cpp/folia-node-bridge.h
+    android/app/src/main/cpp/folia-node-native.cpp
+    （并把 android/app/src/main/cpp/CMakeLists.txt 里 folia-node-native 这个 target 及其
+      find_library(libnode) / target_link_libraries 一并删掉；其它 target 保留）
+ 3. android/app/src/main/assets/folia-node/                        <- 整个目录（20 个文件）
+ 4. public/mods/                                                   <- 整个目录（198 个文件，约 53MB）
+ 5. （模组导出页入口是仓库根的 mod-export.html，已在第 9 条列出）
+ 6. android/app/src/main/java/top/izuna/foliamajor/mods/           <- 整个目录
+    （FoliaModsPlugin.java / FoliaNodeRuntime.java / ModRouteProcessor.java 等）
+ 7. src/mods/                                                      <- 整个目录（101 个文件）
+ 8. src/components/command-palette/commands/modsCommands.ts
+    src/components/command-palette/surfaces/modsSurface.ts
+ 9. mod-export.html                                                <- 仓库根的导出页 HTML
+
+二、可选删除（不影响 Android 产物，但为了「不留残骸」可以一起清）
+ - electron/modSystem/                    桌面端那一份 Node 模组系统
+ - dev/ 与 test/unit/mod-system/ 下模组相关脚本与单测
+ - src/i18n/locales/*.ts 里 mods / modManager / modExport / modMarket / modSystem 等文案段
+   （运行时已由 src/i18n/localeLoaders.ts 的 stripModLocaleKeys 摘除，物理删除只是再省一点 chunk 体积）
+
+三、已从代码里断开的引用点（本包已改，不用再动）
+ - MainActivity.kt：不再 registerPlugin(FoliaModsPlugin)，不再 setRouteProcessor(ModRouteProcessor)
+ - vite.config.ts：rollupOptions.input 去掉 modExport 入口
+ - src/index.tsx：去掉 installAndroidModsBridge
+ - src/bootstrap.tsx：去掉 startFoliumForMainWindow 与 1500ms 模组等待链
+ - src/components/visualizer/registry.tsx：append/removeVisualizerEntry 改为拒绝一切模组贡献
+
+四、删除 src/mods/ 后可能残留的引用（交给打包的 AI 按编译报错摘掉）
+ 任何形如  from '.../mods/...'  的 import、以及设置页/命令面板里引用模组命令的几行，
+ 都属于模组 UI 入口，不属于要保留的功能集合，直接删 import 与对应调用即可。
+ 已知高概率位置：
+ - src/components/app/dialogs/buildSettingsDialogModel.ts（模组设置区块）
+ - src/components/modal/SettingsModal.tsx（模组菜单项）
+ - src/components/app/home/foliumHomePageDismissal.ts
+ - src/components/visualizer/prewarmVisualizers.ts
+ - src/components/command-palette/ 下 import modsCommands / modsSurface 的索引文件
+ 若某处只是类型引用，删掉类型导入与对应字段即可。
+
+五、绝对不要动
+ - android/app/src/main/assets/models/、qishui/、dexopt/、public/assets/ 下全部构建产物
+ - android/app/src/main/cpp/ 下其它原生 target、lib/ 下 ffmpeg / onnxruntime / libc++_shared 等 so
+ - src/i18n/locales/en.ts / zh-CN.ts / in.ts / vi.ts 的非模组文案
+ - 五套语言列表、样式清单、设置项可选值、以及任何数据读写代码

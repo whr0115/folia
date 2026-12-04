@@ -1,0 +1,54 @@
+Folia 源码改动包 — 静态自测结果
+
+  OK   changed 文件数  22 个
+  OK   所有 changed 文件非空
+  OK   original 备份数  25 个
+  OK   每个有原文件的改动都有备份
+  OK   node --check public/runtime-config.js
+  OK   node --check tools/genLazyRegistryMeta.mjs
+  OK   index.html 内联脚本 #1 ES5 语法
+  OK   index.html 内联脚本 #2 ES5 语法
+  OK   index.html 内联脚本 #3 ES5 语法
+  OK   内联脚本不含 let/const/=>/?. 
+  OK   loggingBehavior = 'none'
+  OK   MainActivity 无 FoliaModsPlugin 注册
+  OK   MainActivity 无 ModRouteProcessor 构造
+  OK   调试开关改为 BuildConfig.DEBUG
+  OK   setOffscreenPreRaster(false)
+  OK   build.gradle 不再有 externalNativeBuild
+  OK   build.gradle 花括号配对  45/45
+  OK   MainActivity.kt 花括号配对  82/82
+  OK   MIN_CHROMIUM_MAJOR = 87
+  OK   vite.config target: 'es2018'
+  OK   vite.config cssTarget: 'chrome61'
+  OK   vite.config sourcemap: false
+  OK   vite.config modulePreload: { polyfill: true }
+  OK   vite.config drop: ['console', 'debugger']
+  OK   vite 去掉 modExport 入口
+  OK   i18n 五条静态 import 全删
+  OK   i18n supportedLngs 仍五套
+  OK   i18n fallbackLng 仍 en
+  OK   i18nReady 导出
+  OK   五套语言都有动态 import
+  OK   visualizer registry 无 eager:true
+  OK   visualizer registry 有 lazy glob
+  OK   library registry 无 eager:true
+  OK   tuning 背景部分已 lazy
+  OK   默认帧率 30
+  OK   滞回低档 24
+  OK   帧率选项仍 [30,60,90,120]
+  OK   Android 默认 1×
+  OK   antialias Android 默认 false
+  OK   index.tsx 首行兼容 import
+  OK   index.tsx 无模组桥
+  OK   bootstrap 等 i18nReady / librarySuitesReady
+  OK   bootstrap 无模组启动
+  OK   兼容层覆盖关键 API
+  OK   存在 android/app/src/main/cpp/libnode/arm64-v8a/libnode.so
+  OK   存在 android/app/src/main/assets/folia-node/host.js
+  OK   存在 public/mods/builtin/listening-archive/mod.json
+  OK   存在 src/mods/README.md
+  OK   存在 android/app/src/main/java/top/izuna/foliamajor/mods/FoliaModsPlugin.java
+  OK   存在 mod-export.html
+
+说明：本机无 Gradle / npm 完整依赖与真机，未做实际构建与设备验收。
