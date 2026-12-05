@@ -66,11 +66,13 @@ const isRemoteControl = isRemoteControlSurface;
 // window, so a client activated there would never be torn down.
 const isMainApp = isMainAppSurface;
 
-// Its effect runs after the effects of everything inside it in the same commit, so by then every
-// mod `mount` of the first screen has returned: the moment the mods' start counts as over.
+// 首帧挂载后触发样式空闲预暖。模组启动链已整体移除，这里不再通知任何模组运行时。
 const FirstScreenMounted: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     React.useEffect(() => {
-        noteFoliumFirstScreenMounted();
+        // P0-1 移除模组运行时时，模组首屏挂载通知函数的 import 被摘掉，调用却留在这里。
+        // 模组整体移除后它已无任何消费者；裸标识符会在 React 首帧的 useEffect 里抛
+        // ReferenceError，没有 ErrorBoundary 时整个 root 被卸载、遮罩随后移除，
+        // 表现就是「启动完成一闪而过 + 永久黑屏」。这里只保留样式预暖。
         prewarmVisualizersWhenIdle();
     }, []);
     return <>{children}</>;

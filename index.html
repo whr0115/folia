@@ -287,13 +287,57 @@
           } catch (e) {}
           w.__foliaBootLog('hint', text);
         }
+        // 启动日志屏已被移除后（React 首帧之后）再发生未捕获错误时，
+        // 重建一个纯 ES5 的错误面板，避免用户面对一片没有任何提示的黑屏。
+        function showFatal(text) {
+          try {
+            var el = document.getElementById('app-fatal-error');
+            if (!el) {
+              el = document.createElement('div');
+              el.id = 'app-fatal-error';
+              el.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;' +
+                'background:#09090b;color:#fafafa;padding:24px 18px;box-sizing:border-box;' +
+                'font:14px/1.6 system-ui,sans-serif;overflow:auto;-webkit-user-select:text;user-select:text;');
+              (document.body || document.documentElement).appendChild(el);
+            }
+            var title = document.createElement('div');
+            title.textContent = 'Folia 运行出错（界面未能显示）';
+            title.setAttribute('style', 'font-size:17px;font-weight:600;margin-bottom:12px;');
+            var pre = document.createElement('pre');
+            pre.textContent = text;
+            pre.setAttribute('style', 'white-space:pre-wrap;word-break:break-all;color:#f87171;margin:0;');
+            el.appendChild(title);
+            el.appendChild(pre);
+            var close = document.createElement('button');
+            close.textContent = '继续（关闭提示）';
+            close.setAttribute('style', 'margin-top:16px;padding:8px 16px;border:1px solid #3f3f46;' +
+              'border-radius:8px;background:#27272a;color:#fafafa;font-size:14px;');
+            close.onclick = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+            el.appendChild(close);
+          } catch (e) {}
+        }
         w.__foliaShowBootHint = showHint;
         w.addEventListener('error', function (event) {
-          var msg = event && event.message ? String(event.message)
+          var isScriptError = !!(event && event.message);
+          var msg = isScriptError ? String(event.message)
             : (event && event.target && (event.target.src || event.target.href)) || '未知资源加载错误';
           w.__foliaBootLog('error', msg, true);
-          if (/SyntaxError|Unexpected token|not a function|is not defined/i.test(msg)) {
+          if (/SyntaxError|Unexpected token|Unexpected reserved word/i.test(msg)) {
             showHint('兼容模式已启用：加载脚本时遇到语法差异，详情见下方启动日志。');
+          }
+          if (isScriptError) {
+            // 同步脚本错误一律标记致命：保留尚未移除的启动日志屏，并写「启动失败」。
+            w.__foliaBootFatal = true;
+            if (!document.getElementById('app-splash')) {
+              // 只有 React 根确实被清空（界面没了）才盖错误面板；
+              // 界面仍在时只是使用期普通报错，绝不遮挡应用。
+              var reactRoot = document.getElementById('root');
+              if (!reactRoot || !reactRoot.firstChild) showFatal(msg);
+              else w.__foliaBootLog('error', '运行期错误（界面仍在）：' + msg, true);
+            } else {
+              if (w.__foliaBootFail) w.__foliaBootFail(msg);
+              else showHint('运行期异常：详情见下方启动日志。');
+            }
           }
         }, true);
         w.addEventListener('unhandledrejection', function (event) {
