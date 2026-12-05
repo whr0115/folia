@@ -19,5 +19,10 @@ export const hideAppSplash = (): void => {
     // 的应用整片盖住，表现就是「启动完成一闪而过 + 永久黑屏」。
     // 若应用真的渲染失败，ErrorBoundary 会显示错误页；若 root 被清空，
     // 诊断层会自动弹出日志面板。
-    window.setTimeout(() => splash.remove(), DONE_LINGER_MS);
+    window.setTimeout(() => {
+        splash.remove();
+        // 启动屏一撤，正式页面就在眼前了 —— 这时候才问「能看见吗」。
+        const ask = (window as unknown as { __foliaAskBootConfirm?: () => void }).__foliaAskBootConfirm;
+        ask?.();
+    }, DONE_LINGER_MS);
 };

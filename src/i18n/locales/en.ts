@@ -6825,6 +6825,41 @@ export default {
                 "description": "Fixes lyric animations freezing after long playback and the app icon missing from the dock."
             }
         },
+        "whr0115_2026_12": {
+            "intro": "Welcome to the Aurora Update — the first complete maintenance release of the whr0115/folia branch. Instead of chasing new platforms, it revisits four unglamorous promises: that the app installs, starts, renders, and can be configured. Release sources, the boot path, older WebView support, fonts, lyrics, diagnostics and every author-facing link now belong to this repository. The eight sections below are deliberately longer than usual: each records why a change was made, what changed, and where you will notice it, so that any future upstream sync, rebuild or device swap has one page to check instead of a chat history to re-read.",
+            "identity": {
+                "title": "1. Identity and release sources",
+                "description": "The first-run dialog carried an upstream QQ group that does not belong to this repository; it is gone, together with the group row on the Help page. In-app version checks, the Releases page, the project link, the guide and docs entries in the AI help dialog, the sign-in diagnostic issue link and the downloaded file name all point at github.com/whr0115/folia. The previous author's cloud-drive distribution shortcuts no longer appear. The app name, package name and protocol fields were kept on purpose: they are the credentials used by signing, upgrades and native lyric delivery, and changing them would break installing a new build over an old one."
+            },
+            "olderWebView": {
+                "title": "2. Older WebViews are no longer blocked",
+                "description": "The native layer used to reject any Chromium below 100 with a version warning. Version detection now only classifies logs and powers a manual upgrade entry; it never blocks startup. The front end targets es2018 and polyfills Object.entries, AbortController, Promise.finally / any, Intl.*, ResizeObserver, randomUUID and other built-ins missing on older devices. Chromium 87 and above is the supported target, covering the Redmi Note 8 on 87. Versions 80–86 no longer error but are unverified on real hardware; 61–79 can parse modules and show the boot log; below 60 still stops at the diagnostic screen because ESM and dynamic import are syntax-level requirements."
+            },
+            "startup": {
+                "title": "3. Startup is observable instead of a black screen",
+                "description": "The most useful lesson of this round: the app had been running normally the whole time, and two layers were covering it. Splitting the inline scripts dropped the define helper, so the compatibility polyfill threw on its first line; then the keep-splash-on-error rule read that early error and pinned a full-screen overlay over the already-rendered React tree. define is restored, the splash is now removed unconditionally after 600 ms, fatal classification is limited to script errors, and an error boundary shows the full stack with a reload button. How far a startup got, whether the UI mounted and which frame stalled no longer require guesswork."
+            },
+            "statusBarLyrics": {
+                "title": "4. Status-bar lyrics without root",
+                "description": "The Lyricon status-bar entry depended on a third-party root / Xposed module and has been removed from the settings page and the search index. The native ColorOS lock-screen lyrics need no root and remain. The new status-bar lyrics use the app's own floating window docked to the top strip, with toggles for the switch, font-size mode, custom size and width, sharing one persisted setting with the floating lyrics window so the two never fight. Color and weight currently follow the active theme and selected font: independent controls need new persisted keys and Kotlin draw code, so the row says so honestly instead of offering a switch that does nothing."
+            },
+            "fontMarket": {
+                "title": "5. A font market that only lists fonts you can actually get",
+                "description": "The previous catalog downloaded whole archives from a commercial foundry site: licensed fonts demanded authorization and packages were routinely tens of megabytes. The market now uses a built-in open-source list — Ma Shan Zheng, ZCOOL XiaoWei / KuaiLe / QingKe HuangYou, Long Cang, Liu Jian Mao Cao, Zhi Mang Xing, LXGW WenKai Lite and peers — all OFL, served as direct links from Google Fonts and jsDelivr with no authorization endpoint. Browsing, search and paging happen locally; the file is fetched inside the WebView and then goes through the existing register, persist and native-handoff path, so both in-app and desktop lyrics keep working. Previews render with the font itself rather than an online screenshot service that returned blank images."
+            },
+            "aiProviders": {
+                "title": "6. Retired AI channels are retired",
+                "description": "The official FOLIA free channel had stopped working but still occupied the provider dropdown, along with its machine code, remaining credits, check-in button and contribute-account page. It is removed from the provider registry and from the default settings, the desktop seeding function is a no-op, and DeepSeek is the default for users who supply their own key. No button points at the previous author's backend any more, and the account-ban warning disappeared with it. A channel that is offline should not keep taking up space in the UI, and it certainly should not make users think they misconfigured something."
+            },
+            "loginCleanup": {
+                "title": "7. Only useful platforms in the sign-in window",
+                "description": "Spotify, YouTube Music and Apple Music are filtered out of the platform column. The filter is presentation-only: the underlying providers stay registered, so existing accounts, liked songs and listening history on a device do not break at startup, and an upstream sync cannot quietly bring the rows back. NetEase, QQ Music, KuGou, Bodian, Qishui, Feiniu, LX Music sources and the local library are unchanged. What was removed is an entry that could be seen but not used — not data."
+            },
+            "diagnostics": {
+                "title": "8. Logs move to the background but stay reachable",
+                "description": "The diagnostic layer is now static HTML and does not depend on any script executing. After the app reaches its first frame, a single prompt asks whether the real page is visible; confirming that it is hides the floating log button and keeps it out of the way on later launches. Nothing is switched off: uncaught errors, rejected promises and console errors keep flowing into localStorage, a fatal script error brings the button back in red, and if the first frame never mounts the panel opens automatically instead of asking. Tools should be present when needed and invisible when they are not."
+            }
+        },
         "v0_7_29": {
             "intro": "Welcome to 0.7.29, the Feynman Update—a major update. Personal FM gets its own radio wall, there is a new lyric style called Metaphor, and a performance check tells you how much visual quality this computer can handle.",
             "radioWall": {

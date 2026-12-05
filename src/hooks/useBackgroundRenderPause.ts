@@ -16,6 +16,7 @@ import { useEffect } from 'react';
 // 所以都不挂这个 hook —— 挂了才会把它们的 rAF 一起关掉。
 
 import { ensureBackgroundRenderGateInstalled, setBackgroundRenderSuspended } from '../utils/backgroundRenderGate';
+import { ensureBackgroundMemorySaver } from '../utils/backgroundMemorySaver';
 
 type BackgroundListenerHandle = { remove: () => Promise<void> } | { remove: () => void };
 
@@ -42,6 +43,7 @@ const getPlugin = (): NativeBackgroundPlugin | null => {
 export const useBackgroundRenderPause = (): void => {
     useEffect(() => {
         ensureBackgroundRenderGateInstalled();
+        ensureBackgroundMemorySaver();
 
         // 视频解码是后台最抢 CPU 的一项，而且它不像 rAF 那样能被总闸拦住 —— <video>
         // 自己按媒体时钟走。暂停前记住谁在播，回前台原样放回去。

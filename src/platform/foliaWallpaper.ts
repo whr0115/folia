@@ -220,6 +220,8 @@ interface FoliaWallpaperPlugin {
     /** 壁纸的可视化叠层要 SYSTEM_ALERT_WINDOW，没授权时它是静默不工作的。 */
     hasOverlayPermission(): Promise<{ granted: boolean }>;
     openOverlaySettings(): Promise<void>;
+    /** 跳到系统「无障碍」设置页（部分 ROM 的浮层还要求这类权限）。 */
+    openAccessibilitySettings(): Promise<void>;
     pickVideo(): Promise<{ picked: boolean; rejected?: boolean }>;
     getVideo(): Promise<{ has: boolean }>;
     clearVideo(): Promise<void>;
@@ -546,6 +548,15 @@ export const openWallpaperOverlaySettings = async (): Promise<void> => {
         await FoliaWallpaper.openOverlaySettings();
     } catch {
         // 桌面端 / 不支持的系统：静默，UI 那边会提示用户手动去设置里开。
+    }
+};
+
+/** 打开系统「无障碍」设置页，供权限引导弹窗里的备用入口调用。 */
+export const openSystemAccessibilitySettings = async (): Promise<void> => {
+    try {
+        await FoliaWallpaper.openAccessibilitySettings();
+    } catch {
+        // 同上：打不开也不该把设置流程卡住。
     }
 };
 

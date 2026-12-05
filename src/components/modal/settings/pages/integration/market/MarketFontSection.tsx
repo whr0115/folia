@@ -16,6 +16,7 @@ import { Search, X } from 'lucide-react';
 import { FONTS_CN_CATEGORIES, categoryPreviewText, describeFontsCnError, type FontsCnItem } from '../../../../../../services/fontMarket/fontsNetCn';
 import { fontDownloadProgress } from '../../../../../../platform/foliaWallpaper';
 import { isCapacitorAndroid } from '../../../../../../platform/runtime';
+import { ensureOverlayPermission } from '../../../../../../platform/overlayPermissionGate';
 import FontCardPreview from './FontCardPreview';
 import MarketApplyDialog, { type ApplyTargetChoice } from './MarketApplyDialog';
 import { applyFontTargets } from './applyFontTargets';
@@ -52,6 +53,8 @@ const MarketFontSection: React.FC<{ part?: 'all' | 'filters' | 'content' }> = ({
     const [progressLabel, setProgressLabel] = useState('');
     const [applyError, setApplyError] = useState<string | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
+    /** 没拿到悬浮窗权限时，「桌面歌词」那一项不能勾 —— 勾了也不会生效。 */
+    const [overlayGranted, setOverlayGranted] = useState(() => !isCapacitorAndroid());
 
     const categories = useMemo(() => FONTS_CN_CATEGORIES, []);
     const grouped = useMemo(() => ({
@@ -80,8 +83,8 @@ const MarketFontSection: React.FC<{ part?: 'all' | 'filters' | 'content' }> = ({
          * 留着就是在骗用户「选了字幕但什么也没发生」。
          * 等哪天真给字幕加了字体设置，再把这一条加回来。
          */
-        { id: 'wallpaper', label: t('options.marketTargetWallpaper'), hint: t('options.marketFontTargetWallpaperHint'), disabled: !isCapacitorAndroid(), disabledHint: t('options.marketTargetWallpaperAndroidOnly') },
-    ], [t]);
+        { id: 'wallpaper', label: t('options.marketTargetWallpaper'), hint: t('options.marketFontTargetWallpaperHint'), disabled: !isCapacitorAndroid() || !overlayGranted, disabledHint: t('options.marketTargetWallpaperAndroidOnly') },
+    ], [t, overlayGranted]);
 
     /**
      * 确认应用：下载 → 解压 → 注册 → 记录应用范围。
@@ -94,6 +97,15 @@ const MarketFontSection: React.FC<{ part?: 'all' | 'filters' | 'content' }> = ({
         setProgress(0);
         setProgressLabel(t('options.marketFontProgress'));
         try {
+            // 要推给原生浮层就必须先有「显示在其他应用上层」。
+            if (targets.includes('wallpaper')) {
+                const granted = await ensureOverlayPermission(pending.name);
+                if (!granted) {
+                    setApplyError('需要「显示在其他应用上层」权限才能应用到桌面歌词');
+                    setProgress(null);
+                    return;
+                }
+            }
             const { installFontsCnFont } = await import('../../../../../../services/fontMarket/fontsNetCnFont');
             /*
              * applyToApp 只在勾了「歌词字体」时才为真。
@@ -105,6 +117,8 @@ const MarketFontSection: React.FC<{ part?: 'all' | 'filters' | 'content' }> = ({
              */
             const result = await installFontsCnFont(pending.id, pending.name, {
                 applyToApp: targets.includes('lyric'),
+                // 直链下载没有原生 zip 的进度事件，这里自己推。
+                onProgress: (value) => setProgress(Math.min(0.95, value)),
             });
             if (!result.ok) {
                 setApplyError(result.error ?? t('options.marketRetry'));
@@ -141,12 +155,17 @@ const MarketFontSection: React.FC<{ part?: 'all' | 'filters' | 'content' }> = ({
         }
     }, [pending, setTarget, t]);
 
-    /** 点卡片：先问去处，不直接下载。 */
-    const handleCardClick = (item: FontsCnItem) => {
+    /** 点卡片：先把权限问清楚，再问去处，不直接下载。 */
+    const handleCardClick = async (item: FontsCnItem) => {
         if (busyId) return;
         setBusyId(item.id);
         setApplyError(null);
         setProgress(null);
+        if (isCapacitorAndroid()) {
+            const granted = await ensureOverlayPermission(item.name);
+            setOverlayGranted(granted);
+            // 不硬拦：只改 App 内歌词不需要悬浮窗权限，桌面歌词那项会被禁用。
+        }
         setPending(item);
     };
 
@@ -301,11 +320,14 @@ const MarketFontSection: React.FC<{ part?: 'all' | 'filters' | 'content' }> = ({
                 {items.map((item) => (
                     <Button
                         key={item.id}
-                        onClick={() => handleCardClick(item)}
+                        onClick={() => void handleCardClick(item)}
                         className="overflow-hidden rounded-xl bg-[var(--st-fill)] p-1.5 text-left transition-colors hover:bg-[var(--st-fill2)]"
                     >
                         <FontCardPreview item={item} text={previewText} />
                         <div className="mt-1 truncate px-0.5 text-[11.5px] text-[var(--st-t1)]">{item.name}</div>
+                        <div className="truncate px-0.5 text-[10px] text-[var(--st-t2)]">
+                            {item.license ?? 'OFL'}{item.note ? ` · ${item.note}` : ''}
+                        </div>
                     </Button>
                 ))}
             </div>

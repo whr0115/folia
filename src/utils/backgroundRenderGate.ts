@@ -38,7 +38,7 @@ const PENDING_HANDLE_BASE = 0x5f000000;
  * 通知、定时器走一拍都可能注册一个。堆到这个数就把最早的丢掉：丢的是一次延迟执行的
  * 便利，不是状态，回前台该重算的还会重算。
  */
-const PENDING_FRAME_LIMIT = 256;
+const PENDING_FRAME_LIMIT = 48;
 
 type WindowWithGate = Window & {
     __foliaBackgroundRequestAnimationFrame?: (callback: FrameCallback) => number;
@@ -50,6 +50,8 @@ let installed = false;
 let nextHandle = PENDING_HANDLE_BASE;
 const pendingFrames = new Map<number, FrameCallback>();
 const listeners = new Set<(suspended: boolean) => void>();
+/** 回前台分批补跑时借用的原生 rAF（绕开自己装的闸）。 */
+let nativeFrameRequest: ((callback: FrameCallback) => number) | null = null;
 
 const reportFrameError = (error: unknown) => {
     console.error('Error in background animation frame callback:', error);
@@ -63,13 +65,26 @@ const flushPendingFrames = () => {
     const entries = Array.from(pendingFrames.entries());
     pendingFrames.clear();
     const timestamp = now();
-    for (const [, callback] of entries) {
-        try {
-            callback(timestamp);
-        } catch (error) {
-            reportFrameError(error);
+    let cursor = 0;
+    /*
+     * 以前回前台是一口气把全部挂起回调跑完：后台待久了攒几十个，第一帧就卡一下。
+     * 现在每帧最多补 8 个，剩下的交给原生 rAF 往后排 —— 界面先出来，活慢慢补。
+     */
+    const step = () => {
+        const batch = entries.slice(cursor, cursor + 8);
+        cursor += batch.length;
+        for (const [, callback] of batch) {
+            try {
+                callback(timestamp);
+            } catch (error) {
+                reportFrameError(error);
+            }
         }
-    }
+        if (cursor < entries.length && nativeFrameRequest) {
+            nativeFrameRequest(step);
+        }
+    };
+    step();
 };
 
 /**
@@ -87,6 +102,7 @@ const installGate = () => {
     frameWindow.__foliaBackgroundCancelAnimationFrame ??= window.cancelAnimationFrame.bind(window);
     const nativeRequest = frameWindow.__foliaBackgroundRequestAnimationFrame;
     const nativeCancel = frameWindow.__foliaBackgroundCancelAnimationFrame;
+    nativeFrameRequest = nativeRequest;
     if (!nativeRequest || !nativeCancel) return;
 
     window.requestAnimationFrame = (callback: FrameCallback) => {

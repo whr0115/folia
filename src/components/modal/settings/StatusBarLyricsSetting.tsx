@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { RangeInput, Reveal, Row, Segmented, Toggle, Value } from './kit';
 import { WALLPAPER } from './pages/appearance/options';
 import { useVisualizerSettingsStore } from '../../../stores/useVisualizerSettingsStore';
+import { ensureOverlayPermission } from '../../../platform/overlayPermissionGate';
 
 // src/components/modal/settings/StatusBarLyricsSetting.tsx
 // 连接与集成 → 系统歌词：酷狗式「状态栏歌词」。
@@ -31,13 +32,27 @@ export const StatusBarLyricsSetting: React.FC = () => {
 
     if (!isAndroidNativeRuntime()) return null;
 
+    /*
+     * 打开前先要权限：没给 SYSTEM_ALERT_WINDOW 时原生浮层是静默不画的，
+     * 用户只会看到「开关开了但状态栏什么都没有」。
+     */
+    const handleToggle = (next: boolean) => {
+        if (!next) {
+            toggleOverSafeArea(false);
+            return;
+        }
+        void ensureOverlayPermission(t('options.statusBarLyricsHint', '状态栏歌词')).then((granted) => {
+            if (granted) toggleOverSafeArea(true);
+        });
+    };
+
     return (
         <>
             <Row
                 option={WALLPAPER.floatingOverSafeArea}
                 hint={t('options.statusBarLyricsHint', '像酷狗那样把歌词贴在状态栏那一条；用本应用自己的悬浮窗，不需要 root。')}
             >
-                <Toggle checked={overSafeArea} onChange={toggleOverSafeArea} />
+                <Toggle checked={overSafeArea} onChange={handleToggle} />
             </Row>
             <Row option={WALLPAPER.floatingFontSize}>
                 <Segmented

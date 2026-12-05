@@ -771,6 +771,26 @@ class FoliaWallpaperPlugin : Plugin() {
     }
 
     /**
+     * 跳到系统的「无障碍」设置页。
+     *
+     * 部分 ROM 除了悬浮窗权限，还要求无障碍 / 后台弹出界面 / 自启动才能让
+     * 状态栏歌词那类浮层稳定显示。应用内不声明无障碍服务，这里只把系统
+     * 设置页打开，由用户自己决定要不要给，不谎称「已授权」。
+     */
+    @PluginMethod
+    fun openAccessibilitySettings(call: PluginCall) {
+        try {
+            val intent = android.content.Intent(
+                    android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            call.resolve()
+        } catch (error: Throwable) {
+            call.reject("无法打开无障碍设置")
+        }
+    }
+
+    /**
      * 把「简易悬浮歌词」那颗小窗恢复默认（位置 / 大小 / 锁一起清掉）。
      *
      * 设置页那颗按钮走这里。见 FloatingLyricsOverlay.resetLayout 里为什么必须留这个出口。

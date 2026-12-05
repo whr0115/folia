@@ -167,6 +167,23 @@ const HelpPage: React.FC<HelpPageProps> = ({ onOpenReleaseNotes, onOpenAiHelp, o
                 */}
                 {isCapacitorAndroid() && <AndroidUpdatePanel />}
                 <ChinaDrivesRow sub quiet />
+                {/* 日志平时收在后台；这里随时能把面板叫回来。 */}
+                <Row
+                    sub
+                    label="运行日志"
+                    hint="确认过正式页面后日志按钮会收起来，出错时自动出现；点这里随时打开。"
+                >
+                    <Button
+                        onClick={() => {
+                            const diag = (window as unknown as {
+                                __foliaDiag?: { showButton?: () => void };
+                            }).__foliaDiag;
+                            diag?.showButton?.();
+                        }}
+                    >
+                        查看日志
+                    </Button>
+                </Row>
                 <Row
                     label={(
                         // The settings window counts the clicks and shows the cat at the seventh.

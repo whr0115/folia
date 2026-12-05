@@ -11,10 +11,10 @@ import {
     getWallpaperOverlayEventLog,
     hasWallpaperOverlayPermission,
     openRomPermissionPage,
-    openWallpaperOverlaySettings,
     type WallpaperLockScreenStatus,
 } from '../../../platform/foliaWallpaper';
 import { Button as UiButton } from '@/components/ui';
+import { ensureOverlayPermission } from '../../../platform/overlayPermissionGate';
 
 // src/components/modal/settings/LyricsWallpaperOverlayRows.tsx
 // 可视化叠层那一段：权限入口、总开关、透明度，以及锁屏 / 暂停 / 无歌词时的显隐，
@@ -127,11 +127,10 @@ const LyricsWallpaperOverlayRows: React.FC<{ isDaylight: boolean }> = ({ isDayli
     }, [isAndroid]);
 
     const handleOpenOverlaySettings = () => {
-        void openWallpaperOverlaySettings();
-        // 授权页是系统界面，用户回来之后才生效，延后复查一次。
-        window.setTimeout(() => {
-            void hasWallpaperOverlayPermission().then(setHasOverlayPermission);
-        }, 3000);
+        // 先弹说明再跳系统页，回来由守卫复查权限，结果同步回按钮状态。
+        void ensureOverlayPermission(t('options.lyricsWallpaperOverlayDesc')).then((granted) => {
+            setHasOverlayPermission(granted);
+        });
     };
 
     return (

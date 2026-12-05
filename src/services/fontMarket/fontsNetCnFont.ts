@@ -1,17 +1,17 @@
 // src/services/fontMarket/fontsNetCnFont.ts
 //
-// 把市场下载的字体变成「用户上传的字体」。
+// 把市场里选中的开源字体变成「用户上传的字体」。
 //
-// 为什么不自己注册 FontFace：应用里字体要生效的地方不止一处（主歌词、字幕、
-// PV 拼贴的装饰字、系统壁纸），各自都有一份缓存与冷启动恢复逻辑。
-// 自己新开一条注册路径，必然出现「这里变了那里没变」。
+// 以前这条路是：原生下载 zip → 解压 → 读成 base64 过桥 → File。商业字库会在
+// 下载接口回「需购买 / 需授权」，能下的整包又常大到过桥被截断。现在清单里
+// 全是 OFL 直链 TTF，直接在 WebView 里 fetch 成 File 即可，不再碰原生桥。
 //
-// 所以走同一条路：原生下载 → 读成 File → handleUploadLyricsCustomFont(file)。
-// 那条链路内部已经处理了注册、落盘、缓存、通知以及所有生效点。
+// 注册、落盘、通知以及所有生效点仍然复用 handleUploadLyricsCustomFont，
+// 不另开一条 FontFace 路径 —— 否则会出现「这里变了那里没变」。
 
-import { downloadMarketFont, readMarketFontFile } from '../../platform/foliaWallpaper';
-import { useTypographySettingsStore } from '../../stores/useTypographySettingsStore';
+import { findOpenSourceFont } from './openSourceFonts';
 import { describeFontsCnError } from './fontsNetCn';
+import { useTypographySettingsStore } from '../../stores/useTypographySettingsStore';
 
 export interface InstallMarketFontResult {
     ok: boolean;
@@ -19,105 +19,88 @@ export interface InstallMarketFontResult {
     family: string | null;
     error: string | null;
     fileName: string;
-    /**
-     * 读出来的字体文件。
-     *
-     * 交给调用方是为了推给原生 —— 桌面 / 锁屏歌词由原生渲染，
-     * 拿不到网页注册的 FontFace，必须把字节送过去（见 applyFontTargets）。
-     */
+    /** 读出来的字体文件，交给调用方推给原生（桌面 / 状态栏歌词）。 */
     file: File | null;
 }
 
+/** 单字体上限：超过这个数多半是拿错了文件，别让 WebView 扛着。 */
+const MAX_FONT_BYTES = 24 * 1024 * 1024;
+
+export interface InstallMarketFontOptions {
+    /** 是否把它设成 App 内歌词字体。默认 false：只给原生悬浮窗用。 */
+    applyToApp?: boolean;
+    /** 下载进度 0..1，用来顶掉以前原生 zip 下载那套进度事件。 */
+    onProgress?: (progress: number) => void;
+}
+
+const failure = (code: string): InstallMarketFontResult => ({
+    ok: false,
+    family: null,
+    error: describeFontsCnError(code),
+    fileName: '',
+    file: null,
+});
+
 /**
- * 下载并安装一个字体天下的字体。
+ * 下载并安装一款开源字体。
  *
- * @param fontId  字体天下的数字 ID
- * @param label   展示名，会成为上传后的字体标签
- * @param options applyToApp 是否把它设成 **App 内歌词字体**。
- *                默认 false：桌面歌词（悬浮窗）和 App 内是两套东西，
- *                只勾了悬浮窗时不该顺手把播放页的歌词字体也改掉。
- *                文件本身总会被下载并返回，调用方拿去推给原生。
+ * @param fontId 清单里的 id（oss-xxx）
+ * @param label  展示名，会成为上传后的字体标签
  */
 export const installFontsCnFont = async (
     fontId: string,
     label?: string,
-    options?: { applyToApp?: boolean },
+    options?: InstallMarketFontOptions,
 ): Promise<InstallMarketFontResult> => {
+    const font = findOpenSourceFont(fontId);
+    if (!font) return failure('FontNotFound');
+
     const applyToApp = options?.applyToApp === true;
-    const download = await downloadMarketFont(fontId);
-    if (!download.downloaded || !download.path) {
-        return {
-            ok: false,
-            family: null,
-            error: describeFontsCnError(download.error ?? 'DownloadFailed'),
-            fileName: '',
-            file: null,
-        };
+    const onProgress = options?.onProgress;
+    let file: File;
+    try {
+        onProgress?.(0.08);
+        const response = await fetch(font.url, {
+            method: 'GET',
+            headers: { Accept: 'font/ttf,font/woff2,application/octet-stream;q=0.9,*/*;q=0.1' },
+        });
+        if (!response.ok) return failure('HttpError');
+        const blob = await response.blob();
+        onProgress?.(0.72);
+        if (!blob.size || blob.size > MAX_FONT_BYTES) return failure('InvalidFont');
+        // 文件名带展示名，上传后的标签就是字体本名而不是一串 id。
+        const extension = font.fileName.slice(font.fileName.lastIndexOf('.')) || '.ttf';
+        file = new File([blob], `${label || font.name}${extension}`, { type: 'font/ttf' });
+    } catch {
+        return failure('NetworkError');
     }
 
-    const read = await readMarketFontFile(download.path, download.fileName);
-    if (!read.file) {
+    onProgress?.(0.86);
+
+    if (!applyToApp) {
+        /*
+         * 只给桌面 / 状态栏歌词用：不碰 App 内歌词字体。
+         * 文件照常带出去，由 applyFontTargets 推给原生。
+         */
         return {
-            ok: false,
-            family: null,
-            error: read.error ?? '读不到下载好的字体文件',
-            fileName: download.fileName,
-            file: null,
+            ok: true,
+            family: label ?? font.name,
+            error: null,
+            fileName: font.fileName,
+            file,
         };
     }
-    const file = read.file;
-
-    /*
-     * 上传接口只认 File，不认「这是市场来的」。
-     * 把展示名塞进文件名，上传后的标签就是字体本名而不是 folia_market_font_xxx。
-     */
-    const extension = download.fileName.includes('.')
-        ? download.fileName.slice(download.fileName.lastIndexOf('.'))
-        : '.ttf';
-    const named = label
-        ? new File([file], `${label}${extension}`, { type: file.type })
-        : file;
 
     try {
-        if (!applyToApp) {
-            /*
-             * 只给悬浮窗 / 桌面歌词用：**不碰 App 内歌词字体**。
-             *
-             * 以前这里无条件调 handleUploadLyricsCustomFont，而它会把
-             * lyricsCustomFont 整个换掉 —— 于是「只勾悬浮窗」也会把播放页
-             * 的歌词字体一起改掉。用户看到的就是「两个地方都被覆盖了」。
-             *
-             * 文件照常带出去，由 applyFontTargets 推给原生。
-             */
-            return {
-                ok: true,
-                family: label ?? null,
-                error: null,
-                fileName: download.fileName,
-                file: named,
-            };
-        }
-
-        const result = await useTypographySettingsStore.getState().handleUploadLyricsCustomFont(named);
-        if (!result.ok) {
-            return {
-                ok: false,
-                family: null,
-                error: result.error ?? '注册失败',
-                fileName: download.fileName,
-                file: null,
-            };
-        }
+        const result = await useTypographySettingsStore.getState().handleUploadLyricsCustomFont(file);
+        if (!result.ok) return failure(result.error ?? 'InvalidFont');
         const family = useTypographySettingsStore.getState().lyricsCustomFont?.family ?? null;
-        // 把文件带出去：网页侧已经注册好了，但原生那边还没拿到字节。
-        return { ok: true, family, error: null, fileName: download.fileName, file: named };
+        onProgress?.(0.96);
+        return { ok: true, family, error: null, fileName: font.fileName, file };
     } catch (error) {
         return {
-            ok: false,
-            family: null,
-            error: (error as Error)?.message ?? '注册失败',
-            fileName: download.fileName,
-            file: null,
+            ...failure('InvalidFont'),
+            error: (error as Error)?.message ?? describeFontsCnError('InvalidFont'),
         };
     }
 };

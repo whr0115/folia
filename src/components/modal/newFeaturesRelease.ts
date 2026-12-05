@@ -1,4 +1,4 @@
-import { Atom, Gauge, Radio, Shuffle, Sparkles } from 'lucide-react';
+import { Activity, Globe2, Layers, Palette, ShieldCheck, Smartphone, Sparkles, Type } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 // src/components/modal/newFeaturesRelease.ts
@@ -17,15 +17,18 @@ type NewFeaturesRelease = {
 };
 
 // Defines the current release's cards; their localized text lives under i18nKey in every locale.
-// 与上游 v0.7.22 一致：六张。花火（含它需要的智能动感模式）曾被 60b70efc 砍掉，现已按用户要求恢复。
+// 本仓库 2026.12 维护版：八张卡片、长篇说明。文案在四个 locale 的 releaseNotes.whr0115_2026_12 下。
 export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
-    i18nKey: 'releaseNotes.v0_7_29',
-    majorUpdate: { codename: 'Feynman' },
+    i18nKey: 'releaseNotes.whr0115_2026_12',
+    majorUpdate: { codename: 'Aurora' },
     features: [
-        { id: 'radioWall', icon: Radio },
-        { id: 'metaphor', icon: Atom },
-        { id: 'perfCheck', icon: Gauge },
-        { id: 'shuffleSearch', icon: Shuffle },
-        { id: 'moreDetails', icon: Sparkles },
+        { id: 'identity', icon: ShieldCheck },
+        { id: 'olderWebView', icon: Smartphone },
+        { id: 'startup', icon: Activity },
+        { id: 'statusBarLyrics', icon: Layers },
+        { id: 'fontMarket', icon: Type },
+        { id: 'aiProviders', icon: Palette },
+        { id: 'loginCleanup', icon: Globe2 },
+        { id: 'diagnostics', icon: Sparkles },
     ],
 };
