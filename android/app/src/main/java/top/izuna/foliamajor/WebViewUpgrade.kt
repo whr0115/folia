@@ -43,18 +43,17 @@ import java.util.regex.Pattern
 class WebViewUpgrade private constructor() {
 
     /**
-     * Folia 能正常跑的最低 Chromium 主版本。
+     * Folia 前端产物的语法下限，只用于日志分类和「手动升级」入口，不再拦截启动。
      *
-     * 原先定 100，是因为构建产物默认 esnext（顶层 await / `??=`）、以及
-     * `Intl.Segmenter`(87) / `AbortSignal.timeout`(103) / CSS `:has()`(105) 都是硬门槛，
-     * 低版本开屏直接语法错误白屏。现在三件事同时改掉了：
-     *   - vite.config.ts 把 build.target 降到 es2018、cssTarget 降到 chrome61，
-     *     esbuild 会转译 `??=` / `?.` / 顶层 await 之类的新语法；
-     *   - index.html 内联 ES5 兜底脚本 + src/utils/webViewCompat.ts 补齐
-     *     Promise.allSettled / Array.at / String.replaceAll / structuredClone /
-     *     requestIdleCallback / AbortSignal.timeout / Intl.Segmenter 降级；
-     *   - 87~99 不再拦在门外，只在低于 87（连 Intl.Segmenter 都没有）时弹升级框。
-     * 低于门槛时前端还会把白屏换成「引擎版本过低」的加载态提示，而不是一片空白。
+     * 历史：最早钉在 100，因为 esnext 产物里的顶层 await / `??=` / `?.` 与
+     * Intl.Segmenter(87) / AbortSignal.timeout(103) / CSS :has()(105) 会让低版本
+     * 开屏直接语法错误白屏；后来降到 87 并加了兼容层。
+     *
+     * 现在 80~99 由前端兼容层接管（vite.config.ts 的 es2018 + index.html 内联 ES5
+     * 兜底 + src/utils/webViewCompat.ts 补齐内建 API），启动不再弹「版本过低」错误框。
+     * 61 是 <script type="module"> 的语法下限：低于它的引擎连 bundle 都不会执行，
+     * 由 index.html 的启动日志屏给出可读诊断，而不是一个挡在前面的对话框。
+     * 60 级要完整使用需要另一套 ES5/IIFE 产物与 UI 降级，属于独立工程，未在此实现。
      */
     class Info internal constructor(
         val packageName: String?,
@@ -88,10 +87,10 @@ class WebViewUpgrade private constructor() {
     companion object {
 
         /**
-         * 见类注释：87 是 Intl.Segmenter 的下限；87~99 由前端兼容层接管。
-         * 要放宽或收紧只改这一个常量。
+         * 仅用于日志里的「低于基线」标记与手动升级弹框的推荐值；启动检查不再据此拦截。
+         * 61 = ES module 的语法下限；80+ 是实际可完整运行的区间。
          */
-        const val MIN_CHROMIUM_MAJOR = 87
+        const val MIN_CHROMIUM_MAJOR = 61
 
         /** 兜底包名：`getCurrentWebViewPackage()` 拿不到时，商店页面至少要指到它。 */
         private const val DEFAULT_WEBVIEW_PACKAGE = "com.google.android.webview"
@@ -222,29 +221,30 @@ class WebViewUpgrade private constructor() {
         }
 
         /**
-         * 启动检查：不支持就弹框并告诉用户去升级。
+         * 启动检查：只记录版本，不再因为版本低就弹「版本过低」错误框或阻断初始化。
          *
-         * 只在**同一进程内**弹一次 —— 从商店切回来会走 onResume，反复弹就成了骚扰。
-         * 返回 true 表示「已判定为不支持并弹了框」，调用方据此决定要不要继续后面的初始化。
+         * 低版本（80~99）由前端兼容层接管；61 以下连 module 脚本都不会执行，
+         * index.html 的启动日志屏会把停在哪一步显示出来，比一个挡在前面的对话框
+         * 更有用。用户仍可主动调用 prompt() 打开升级引导。
+         * 同进程只记录一次，避免 onResume 反复刷日志。
          */
         @JvmStatic
         fun check(activity: Activity?, webView: WebView?): Boolean {
             if (activity == null || prompted) {
                 return false
             }
+            prompted = true
             val info = inspect(activity, webView)
             if (info.isSupported()) {
                 if (info.isKnown()) {
                     Log.i(TAG, "WebView ok: " + info.describe())
                 } else {
-                    Log.w(TAG, "WebView version unknown, skipping the gate: " + info.describe())
+                    Log.w(TAG, "WebView version unknown, continuing in compatibility mode: " + info.describe())
                 }
                 return false
             }
-            prompted = true
-            Log.w(TAG, "WebView too old: " + info.describe())
-            showPrompt(activity, info)
-            return true
+            Log.w(TAG, "WebView below the module baseline, continuing in compatibility mode: " + info.describe())
+            return false
         }
 
         /** 供外部（以及将来的设置页入口）直接拉起升级流程。 */

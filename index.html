@@ -29,6 +29,175 @@
             catch (e) { obj[key] = value; }
           }
         }
+        // ---- Chromium 60~79 缺失的内建 API（保持 ES5；只保证不抛异常，不追求功能等价） ----
+        // 这段必须早于下面的 AbortSignal.timeout / Intl.Segmenter 兜底：60 级没有
+        // AbortController，若先补 timeout 会构造出一个永远不会被 abort 的信号。
+        if (typeof w.globalThis === 'undefined') { try { w.globalThis = w; } catch (e) {} }
+        define(Object, 'entries', function (o) {
+          var out = [], k;
+          for (k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) out.push([k, o[k]]); }
+          return out;
+        });
+        define(Object, 'values', function (o) {
+          var out = [], k;
+          for (k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) out.push(o[k]); }
+          return out;
+        });
+        define(String.prototype, 'padStart', function (n, fill) {
+          var s = String(this), len = Number(n) || 0, pad = fill === undefined ? ' ' : String(fill), out = '';
+          if (len <= s.length || pad === '') return s;
+          while (out.length < len - s.length) out += pad;
+          return out.slice(0, len - s.length) + s;
+        });
+        define(String.prototype, 'padEnd', function (n, fill) {
+          var s = String(this), len = Number(n) || 0, pad = fill === undefined ? ' ' : String(fill), out = '';
+          if (len <= s.length || pad === '') return s;
+          while (out.length < len - s.length) out += pad;
+          return s + out.slice(0, len - s.length);
+        });
+        define(String.prototype, 'trimStart', function () { return String(this).replace(/^\s+/, ''); });
+        define(String.prototype, 'trimEnd', function () { return String(this).replace(/\s+$/, ''); });
+        define(Array.prototype, 'includes', function (item) {
+          var i, n = this.length;
+          for (i = 0; i < n; i++) { if (this[i] === item || (this[i] !== this[i] && item !== item)) return true; }
+          return false;
+        });
+        define(Array.prototype, 'flat', function (depth) {
+          var d = depth === undefined ? 1 : Number(depth) || 0, out = [], i, j, v;
+          for (i = 0; i < this.length; i++) {
+            v = this[i];
+            if (d > 0 && Object.prototype.toString.call(v) === '[object Array]') {
+              var sub = v.flat(d - 1);
+              for (j = 0; j < sub.length; j++) out.push(sub[j]);
+            } else out.push(v);
+          }
+          return out;
+        });
+        define(Array.prototype, 'flatMap', function (fn, thisArg) {
+          return this.map(fn, thisArg).flat(1);
+        });
+        if (P && typeof P.prototype.finally !== 'function') {
+          P.prototype.finally = function (fn) {
+            var self = this;
+            return self.then(function (v) {
+              return P.resolve(fn && fn()).then(function () { return v; });
+            }, function (e) {
+              return P.resolve(fn && fn()).then(function () { throw e; });
+            });
+          };
+        }
+        if (typeof w.AggregateError !== 'function') {
+          w.AggregateError = function (errors, message) {
+            var e = new Error(message || 'All promises were rejected');
+            e.name = 'AggregateError'; e.errors = errors || [];
+            return e;
+          };
+        }
+        if (P && typeof P.any !== 'function') {
+          P.any = function (items) {
+            return new P(function (resolve, reject) {
+              var list = [].slice.call(items || []), errors = [], left = list.length, i;
+              if (!left) { reject(new w.AggregateError([], 'All promises were rejected')); return; }
+              for (i = 0; i < list.length; i++) {
+                (function (idx) {
+                  P.resolve(list[idx]).then(resolve, function (e) {
+                    errors[idx] = e; left -= 1;
+                    if (!left) reject(new w.AggregateError(errors, 'All promises were rejected'));
+                  });
+                })(i);
+              }
+            });
+          };
+        }
+        if (typeof w.AbortController !== 'function') {
+          var FoliaAbortSignal = function () {
+            this.aborted = false; this.reason = undefined; this._listeners = []; this.onabort = null;
+          };
+          FoliaAbortSignal.prototype.addEventListener = function (type, fn) {
+            if (type === 'abort' && typeof fn === 'function') this._listeners.push(fn);
+          };
+          FoliaAbortSignal.prototype.removeEventListener = function (type, fn) {
+            var i = this._listeners.indexOf(fn);
+            if (i >= 0) this._listeners.splice(i, 1);
+          };
+          FoliaAbortSignal.prototype.dispatchEvent = function () { return true; };
+          FoliaAbortSignal.prototype.throwIfAborted = function () { if (this.aborted) throw this.reason; };
+          w.AbortSignal = FoliaAbortSignal;
+          w.AbortController = function () {
+            var signal = new FoliaAbortSignal();
+            this.signal = signal;
+            this.abort = function (reason) {
+              if (signal.aborted) return;
+              signal.aborted = true; signal.reason = reason;
+              var list = signal._listeners.slice(), i;
+              for (i = 0; i < list.length; i++) {
+                try { list[i].call(signal, { type: 'abort', target: signal }); } catch (e) {}
+              }
+              if (typeof signal.onabort === 'function') {
+                try { signal.onabort({ type: 'abort', target: signal }); } catch (e) {}
+              }
+            };
+          };
+        }
+        if (typeof w.Symbol !== 'undefined' && typeof w.Symbol.asyncIterator === 'undefined') {
+          try { w.Symbol.asyncIterator = w.Symbol('Symbol.asyncIterator'); } catch (e) {}
+        }
+        if (typeof w.ResizeObserver !== 'function') {
+          w.ResizeObserver = function (cb) {
+            this.observe = function () {}; this.unobserve = function () {};
+            this.disconnect = function () {}; this._cb = cb;
+          };
+        }
+        if (typeof w.IntersectionObserver !== 'function') {
+          w.IntersectionObserver = function (cb) {
+            this.observe = function (el) {
+              if (cb) cb([{ target: el, isIntersecting: true, intersectionRatio: 1 }], this);
+            };
+            this.unobserve = function () {}; this.disconnect = function () {};
+          };
+        }
+        if (typeof w.Intl !== 'undefined') {
+          var intlNames = ['PluralRules', 'RelativeTimeFormat', 'ListFormat'], ii;
+          for (ii = 0; ii < intlNames.length; ii++) {
+            (function (name) {
+              if (typeof w.Intl[name] !== 'function') {
+                w.Intl[name] = function () {
+                  this.select = function () { return 'other'; };
+                  this.format = function (v) { return String(v); };
+                  this.formatToParts = function (v) { return [{ type: 'literal', value: String(v) }]; };
+                  this.resolvedOptions = function () { return { locale: 'zh-CN' }; };
+                };
+              }
+            })(intlNames[ii]);
+          }
+        }
+        if (w.crypto && typeof w.crypto.randomUUID !== 'function') {
+          w.crypto.randomUUID = function () {
+            var b = new Uint8Array(16), k, hex = [];
+            if (w.crypto.getRandomValues) w.crypto.getRandomValues(b);
+            else for (k = 0; k < 16; k++) b[k] = Math.floor(Math.random() * 256);
+            b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+            for (k = 0; k < 16; k++) hex.push(('0' + b[k].toString(16)).slice(-2));
+            return hex.slice(0, 4).join('') + '-' + hex.slice(4, 6).join('') + '-' +
+                   hex.slice(6, 8).join('') + '-' + hex.slice(8, 10).join('') + '-' +
+                   hex.slice(10, 16).join('');
+          };
+        }
+        if (w.NodeList && typeof w.NodeList.prototype.forEach !== 'function') {
+          w.NodeList.prototype.forEach = Array.prototype.forEach;
+        }
+        if (w.CSS && typeof w.CSS.escape !== 'function') {
+          w.CSS.escape = function (s) { return String(s).replace(/([^\w-])/g, '\\$1'); };
+        }
+        if (typeof w.CustomEvent !== 'function') {
+          w.CustomEvent = function (type, params) {
+            params = params || {};
+            var e = document.createEvent('CustomEvent');
+            e.initCustomEvent(type, !!params.bubbles, !!params.cancelable, params.detail);
+            return e;
+          };
+        }
+        // ---- 补充结束 ----
         // Promise.allSettled
         if (P && typeof P.allSettled !== 'function') {
           P.allSettled = function (items) {
@@ -124,14 +293,14 @@
             : (event && event.target && (event.target.src || event.target.href)) || '未知资源加载错误';
           w.__foliaBootLog('error', msg, true);
           if (/SyntaxError|Unexpected token|not a function|is not defined/i.test(msg)) {
-            showHint('系统 WebView 版本偏低，已启用兼容模式；若持续无法打开，请升级 Android System WebView。');
+            showHint('兼容模式已启用：加载脚本时遇到语法差异，详情见下方启动日志。');
           }
         }, true);
         w.addEventListener('unhandledrejection', function (event) {
           var r = event && event.reason ? String(event.reason) : '未处理的 Promise 拒绝';
           w.__foliaBootLog('error', 'Promise 未处理：' + r, true);
           if (/SyntaxError|Unexpected token|module/i.test(r)) {
-            showHint('加载组件失败，已启用兼容模式；请升级 Android System WebView 后重试。');
+            showHint('组件加载异常：详情见下方启动日志，应用会尝试继续启动。');
           }
         });
       })();
@@ -317,12 +486,14 @@
     </script>
     <div id="root"></div>
     <script nomodule>
-      // 连 <script type="module"> 都不认的引擎（Chromium 61 以下）：写进日志，别白屏。
+      // 连 <script type="module"> 都不认的引擎（Chromium 61 以下）：不弹错误框，
+      // 把原因写进启动日志屏，用户能看到具体停在哪一步，而不是一片白屏。
       (function () {
-        var text = '系统 WebView 版本过低，请升级 Android System WebView 后重试。';
+        var text = '当前 WebView 不支持应用脚本模块，已停留在启动日志屏；下方日志显示已完成的步骤。更新 Android System WebView 后可完整使用。';
         var el = document.getElementById('app-splash-hint');
         if (el) { el.textContent = text; el.style.opacity = '1'; }
-        if (window.__foliaBootLog) window.__foliaBootLog('error', text, true);
+        if (window.__foliaBootLog) window.__foliaBootLog('compat', text);
+        if (window.__foliaBootStep) window.__foliaBootStep('compat', '已切换到兼容诊断模式');
       })();
     </script>
     <script type="module" src="/src/index.tsx"></script>

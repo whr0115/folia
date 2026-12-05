@@ -238,10 +238,13 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
     },
     build: {
       /*
-       * 低版本 Android System WebView 兼容（原来 WebViewUpgrade.kt 把门槛钉在 100）。
-       * esnext 产物里的顶层 await / ??= / ?. / :has() 在 87~99 上会直接语法错误白屏；
-       * 降到 es2018 后 oxc 会把这些语法转译掉，再配合 index.html 的 ES5 兜底脚本
-       * 与 src/utils/webViewCompat.ts 补齐缺失的内建 API。
+       * 低版本 Android System WebView 兼容（原生侧最早把门槛钉在 100，现已取消拦截）。
+       * esnext 产物里的 ??= / ?. / 顶层 await / :has() 会让 80~99 直接语法错误白屏；
+       * 降到 es2018 后 oxc 转译这些语法，再配合 index.html 的内联 ES5 兜底脚本与
+       * src/utils/webViewCompat.ts 补齐缺失的内建 API（80+ 可完整运行）。
+       * 注意：Chromium 61 以下连 <script type="module"> / 动态 import 都不认，
+       * 产物不会执行，只能靠启动日志屏诊断；要让它完整跑需要另一套 ES5/IIFE
+       * 产物与 UI 降级，是独立工程，不在本次改动内。
        */
       target: 'es2018',
       cssTarget: 'chrome61',
