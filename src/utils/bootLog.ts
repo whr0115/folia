@@ -24,6 +24,10 @@ export const bootStep = (stage: string, detail?: string): void => {
     try {
         if (window.__foliaBootStep) window.__foliaBootStep(stage, detail);
         else bootLog(stage, detail);
+        // 阶段推进走启动屏自己的 step，不经过 __foliaBootLog；同步补进常驻日志，
+        // 遮罩移除后仍能回看完整启动过程。
+        const diag = (window as unknown as { __foliaDiag?: { add?: (level: string, msg: string) => void } }).__foliaDiag;
+        diag?.add?.(stage, detail || '');
     } catch (_e) {
         // 同上。
     }
