@@ -9,7 +9,6 @@ import ObsBrowserSourceApp from './components/obs/ObsBrowserSourceApp';
 import ObsNowPlayingSourceApp from './components/obs/ObsNowPlayingSourceApp';
 import ObsPlayerCapSourceApp from './components/obs/ObsPlayerCapSourceApp';
 import { initializeLocalCoverRuntime } from './services/localCoverRuntime';
-import { installFoliumHomePageDismissal } from './components/app/home/foliumHomePageDismissal';
 import { installLibrarySuiteChromeCommands } from './library/app/installLibrarySuiteChromeCommands';
 // P0-1：模组启动链整体移除；改为等 i18n 动态语言包 + 当前样式的 lazy 实现就绪。
 import { i18nReady } from './i18n/config';
@@ -78,7 +77,73 @@ const FirstScreenMounted: React.FC<{ children: React.ReactNode }> = ({ children 
     return <>{children}</>;
 };
 
+// 整个应用之前没有任何 ErrorBoundary：渲染或 useEffect 里只要抛一个错，
+// React 19 就会把整个 root 卸载，启动屏 600ms 后照常移除，只剩一片黑屏。
+// 这里兜住：出错时显示可读的错误界面（而不是黑屏），并把完整堆栈写进常驻日志。
+type BootBoundaryState = { error: Error | null };
+class BootErrorBoundary extends React.Component<{ children: React.ReactNode }, BootBoundaryState> {
+    state: BootBoundaryState = { error: null };
+
+    static getDerivedStateFromError(error: Error): BootBoundaryState {
+        return { error };
+    }
+
+    componentDidCatch(error: Error, info: React.ErrorInfo) {
+        const detail = `${error?.stack || error?.message || String(error)}\n${info?.componentStack || ''}`;
+        try {
+            (window as unknown as { __foliaDiag?: { add?: (l: string, m: string) => void } }).__foliaDiag?.add?.('fatal', detail);
+        } catch (_e) { /* 日志系统不可用时不能二次抛错 */ }
+        bootLog('error', 'React 渲染异常：' + detail, true);
+    }
+
+    private copyLog = () => {
+        try {
+            const diag = (window as unknown as { __foliaDiag?: { copy?: () => void; dump?: () => string } }).__foliaDiag;
+            if (diag?.copy) { diag.copy(); return; }
+            const ta = document.createElement('textarea');
+            ta.value = diag?.dump?.() || this.state.error?.stack || '';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+        } catch (_e) { /* ignore */ }
+    };
+
+    render() {
+        const error = this.state.error;
+        if (!error) return this.props.children;
+        const detail = error.stack || error.message || String(error);
+        return (
+            <div style={{
+                position: 'fixed', inset: 0, zIndex: 2147483000, background: '#09090b', color: '#fafafa',
+                padding: '22px 18px', boxSizing: 'border-box', overflow: 'auto', font: '14px/1.6 system-ui, sans-serif',
+            }}>
+                <h1 style={{ fontSize: 18, margin: '0 0 10px' }}>Folia 运行出错</h1>
+                <p style={{ color: '#a1a1aa', margin: '0 0 12px' }}>
+                    界面渲染被中断，已用错误页代替黑屏。请复制下面内容发给开发者；右下角「日志」按钮可看完整启动日志。
+                </p>
+                <pre style={{
+                    whiteSpace: 'pre-wrap', wordBreak: 'break-all', background: '#111113', border: '1px solid #27272a',
+                    borderRadius: 8, padding: 12, color: '#f87171', fontSize: 12, userSelect: 'text',
+                }}>{detail}</pre>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
+                    <button type="button" onClick={this.copyLog} style={btnStyle}>复制日志</button>
+                    <button type="button" onClick={() => window.location.reload()} style={btnStyle}>重新加载应用</button>
+                    <button type="button" onClick={() => {
+                        (window as unknown as { __foliaDiag?: { open?: () => void } }).__foliaDiag?.open?.();
+                    }} style={btnStyle}>打开完整日志</button>
+                </div>
+            </div>
+        );
+    }
+}
+const btnStyle: React.CSSProperties = {
+    padding: '8px 14px', border: '1px solid #3f3f46', borderRadius: 8,
+    background: '#27272a', color: '#fafafa', fontSize: 13,
+};
+
 const renderApp = () => root.render(
+    <BootErrorBoundary>
     <React.StrictMode>
       <AppSplashGate>
         {isNowPlayingObsSource
@@ -94,6 +159,7 @@ const renderApp = () => root.render(
                   : <FirstScreenMounted><App /></FirstScreenMounted>}
       </AppSplashGate>
     </React.StrictMode>
+    </BootErrorBoundary>
   );
 
 // Library suites declare their chrome actions in their manifests; the palette cannot import the

@@ -23,6 +23,178 @@
       (function () {
         var w = window;
         var P = w.Promise;
+        // ===== 常驻诊断层 diag-v3：最早安装、纯 ES5、不依赖任何 bundle / React / 启动屏 =====
+        // 之前启动日志屏会被 hideAppSplash 移除，React 根一旦被清空就只剩黑屏，
+        // 用户既看不到界面也找不到日志。这里在 body 下挂一个永远存在的小按钮，
+        // 所有打点、未捕获错误、Promise 拒绝、console.error/warn 都汇进同一份日志，
+        // 点开可看、「复制全部」可粘贴，黑屏时也能定位。
+        var LOG_LIMIT = 400, logs = [], t0 = Date.now(), opened = false, autoOpenDone = false;
+        function stamp() { return '+' + ((Date.now() - t0) / 1000).toFixed(3) + 's'; }
+        function asText(v) {
+          if (v == null) return String(v);
+          if (v && v.stack) return String(v.stack);
+          if (v instanceof Error) return String(v.message || v);
+          if (typeof v === 'object') { try { return JSON.stringify(v); } catch (e) { return String(v); } }
+          return String(v);
+        }
+        function joinArgs(a) {
+          var out = [], i;
+          for (i = 0; i < a.length; i++) out.push(asText(a[i]));
+          return out.join(' ');
+        }
+        var btn = null, panel = null, pre = null, badge = null;
+        function ensureDom() {
+          if (btn || !document.body) return;
+          try {
+            btn = document.createElement('button');
+            btn.id = 'folia-diag-btn';
+            btn.setAttribute('type', 'button');
+            btn.textContent = '日志 LOG';
+            btn.setAttribute('style', 'position:fixed;right:10px;bottom:10px;z-index:2147483647;' +
+              'padding:9px 14px;border:1px solid #f59e0b;border-radius:999px;background:rgba(24,24,27,.92);' +
+              'color:#fbbf24;font:600 13px/1 system-ui,sans-serif;letter-spacing:.5px;' +
+              'box-shadow:0 2px 10px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;');
+            btn.onclick = function () { toggle(true); };
+            document.body.appendChild(btn);
+
+            panel = document.createElement('div');
+            panel.id = 'folia-diag-panel';
+            panel.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483646;' +
+              'background:#09090b;color:#fafafa;padding:14px;box-sizing:border-box;display:none;' +
+              'flex-direction:column;font:13px/1.5 system-ui,sans-serif;');
+            var head = document.createElement('div');
+            head.setAttribute('style', 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;');
+            var title = document.createElement('strong');
+            title.textContent = 'Folia 运行日志 · 诊断 v3';
+            title.setAttribute('style', 'font-size:16px;');
+            badge = document.createElement('span');
+            badge.textContent = '构建标记：diag-v3（有这行说明是新包）';
+            badge.setAttribute('style', 'color:#a1a1aa;font-size:12px;');
+            head.appendChild(title); head.appendChild(badge);
+
+            var bar = document.createElement('div');
+            bar.setAttribute('style', 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;');
+            function mkBtn(label, fn, color) {
+              var b = document.createElement('button');
+              b.type = 'button'; b.textContent = label;
+              b.setAttribute('style', 'padding:7px 13px;border:1px solid #3f3f46;border-radius:8px;' +
+                'background:#27272a;color:' + (color || '#fafafa') + ';font-size:13px;');
+              b.onclick = fn; bar.appendChild(b); return b;
+            }
+            mkBtn('复制全部', function () { copyAll(this); }, '#4ade80');
+            mkBtn('清空', function () { logs.length = 0; render(); }, '#fafafa');
+            mkBtn('重新加载应用', function () { try { w.location.reload(); } catch (e) {} }, '#fbbf24');
+            mkBtn('关闭', function () { toggle(false); }, '#a1a1aa');
+
+            pre = document.createElement('pre');
+            pre.id = 'folia-diag-pre';
+            pre.setAttribute('style', 'flex:1;min-height:0;overflow:auto;margin:0;padding:10px;' +
+              'background:#111113;border:1px solid #27272a;border-radius:8px;white-space:pre-wrap;' +
+              'word-break:break-all;color:#d4d4d8;font:12px/1.6 monospace;' +
+              '-webkit-user-select:text;user-select:text;');
+            panel.appendChild(head); panel.appendChild(bar); panel.appendChild(pre);
+            document.body.appendChild(panel);
+            render();
+          } catch (e) {}
+        }
+        function render() {
+          try { if (pre) { pre.textContent = logs.join('\n'); pre.scrollTop = pre.scrollHeight; } } catch (e) {}
+        }
+        function toggle(force) {
+          ensureDom();
+          if (!panel) return;
+          opened = force === undefined ? !opened : !!force;
+          panel.style.display = opened ? 'flex' : 'none';
+          if (opened) render();
+        }
+        function copyAll(button) {
+          var text = logs.join('\n');
+          var done = false;
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('style', 'position:fixed;left:-9999px;top:0;');
+            document.body.appendChild(ta);
+            ta.focus(); ta.select();
+            done = document.execCommand('copy');
+            document.body.removeChild(ta);
+          } catch (e) {}
+          if (!done && w.navigator && w.navigator.clipboard && w.navigator.clipboard.writeText) {
+            try { w.navigator.clipboard.writeText(text); done = true; } catch (e) {}
+          }
+          if (button) button.textContent = done ? '已复制 ✓' : '请长按选择文本';
+        }
+        var diag = {
+          version: 'diag-v3',
+          logs: logs,
+          add: function (level, msg) {
+            var line = '[' + stamp() + '] ' + level + ' · ' + asText(msg);
+            logs.push(line);
+            if (logs.length > LOG_LIMIT) logs.shift();
+            render();
+            try { w.localStorage.setItem('folia.diag.log', logs.join('\n')); } catch (e) {}
+            if (level === 'fatal' || level === 'error') flagFatal();
+          },
+          dump: function () { return logs.join('\n'); },
+          copy: function () { copyAll(null); },
+          open: function () { toggle(true); },
+          close: function () { toggle(false); }
+        };
+        w.__foliaDiag = diag;
+        function flagFatal() {
+          w.__foliaBootFatal = true;
+          try {
+            if (btn) {
+              btn.style.background = '#7f1d1d';
+              btn.style.borderColor = '#f87171';
+              btn.style.color = '#fecaca';
+              btn.textContent = '日志 ⚠ 有错误';
+            }
+          } catch (e) {}
+          maybeAutoOpen();
+        }
+        function maybeAutoOpen() {
+          if (autoOpenDone) return;
+          var delays = [300, 1200, 3500];
+          delays.forEach(function (ms) {
+            w.setTimeout(function () {
+              if (autoOpenDone || !document.body) return;
+              var r = document.getElementById('root');
+              var splash = document.getElementById('app-splash');
+              // 只有界面确实没了（启动屏移除 + React 根空）才自动弹出，绝不遮挡正常界面。
+              if (!splash && (!r || !r.firstChild)) { autoOpenDone = true; toggle(true); }
+            }, ms);
+          });
+        }
+        // 未捕获的同步脚本错误 / 资源错误
+        w.addEventListener('error', function (e) {
+          var isScript = !!(e && e.message);
+          var msg = isScript ? String(e.message)
+            : (e && e.target && (e.target.src || e.target.href)) || '未知资源加载错误';
+          diag.add(isScript ? 'fatal' : 'error', msg);
+        }, true);
+        // 未处理的 Promise 拒绝（完整堆栈）
+        w.addEventListener('unhandledrejection', function (e) {
+          diag.add('fatal', 'Promise 未处理：' + asText(e && e.reason));
+        });
+        // React / 三方库常走 console.error，记成 warn，不误判为致命、不自动弹面板
+        ['error', 'warn'].forEach(function (k) {
+          try {
+            var orig = w.console && w.console[k];
+            if (typeof orig !== 'function') return;
+            w.console[k] = function () {
+              try { diag.add('console.' + k, joinArgs(arguments)); } catch (e) {}
+              return orig.apply(w.console, arguments);
+            };
+          } catch (e) {}
+        });
+        // body 还没解析出来时轮询挂载按钮
+        (function wait() {
+          if (!document.body) { w.setTimeout(wait, 16); return; }
+          ensureDom();
+        })();
+        diag.add('diag', '常驻诊断层已启用 diag-v3');
+
         function define(obj, key, value) {
           if (obj && typeof obj[key] !== 'function') {
             try { Object.defineProperty(obj, key, { configurable: true, writable: true, value: value }); }
@@ -277,6 +449,7 @@
           (w.__foliaBootPending || (w.__foliaBootPending = [])).push({
             stage: stage, detail: detail || '', err: !!isError, t: Date.now()
           });
+          if (w.__foliaDiag) w.__foliaDiag.add(isError ? 'error' : stage, detail || '');
         };
         function showHint(text) {
           try {
@@ -325,25 +498,13 @@
           if (/SyntaxError|Unexpected token|Unexpected reserved word/i.test(msg)) {
             showHint('兼容模式已启用：加载脚本时遇到语法差异，详情见下方启动日志。');
           }
-          if (isScriptError) {
-            // 同步脚本错误一律标记致命：保留尚未移除的启动日志屏，并写「启动失败」。
-            w.__foliaBootFatal = true;
-            if (!document.getElementById('app-splash')) {
-              // 只有 React 根确实被清空（界面没了）才盖错误面板；
-              // 界面仍在时只是使用期普通报错，绝不遮挡应用。
-              var reactRoot = document.getElementById('root');
-              if (!reactRoot || !reactRoot.firstChild) showFatal(msg);
-              else w.__foliaBootLog('error', '运行期错误（界面仍在）：' + msg, true);
-            } else {
-              if (w.__foliaBootFail) w.__foliaBootFail(msg);
-              else showHint('运行期异常：详情见下方启动日志。');
-            }
-          }
+          if (isScriptError && w.__foliaBootFail) w.__foliaBootFail(msg);
         }, true);
         w.addEventListener('unhandledrejection', function (event) {
           var reason = event && event.reason;
           var r = reason && reason.stack ? String(reason.stack)
                 : reason ? String(reason) : '未处理的 Promise 拒绝';
+          if (w.__foliaDiag) w.__foliaDiag.add('fatal', 'Promise 未处理：' + r);
           w.__foliaBootLog('error', 'Promise 未处理：' + r, true);
           if (/SyntaxError|Unexpected token|module/i.test(r)) {
             showHint('组件加载异常：详情见下方启动日志，应用会尝试继续启动。');
@@ -465,6 +626,7 @@
           push: push,
           log: function (stage, detail, err) {
             push({ stage: stage, detail: detail || '', err: !!err, t: Date.now() });
+            if (w.__foliaDiag) w.__foliaDiag.add(err ? 'error' : stage, detail || '');
           },
           step: function (key, detail) {
             var idx = order[key] === undefined ? currentIdx : order[key];
