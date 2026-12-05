@@ -16,10 +16,13 @@
 
 ## 构建命令（TRAE / 云端电脑）
 ```bash
-npm install
-npx cap sync android
+npm ci
+npm run cap:sync:android
 cd android && ./gradlew assembleRelease
 ```
+`npm run cap:sync:android` 是仓库自带的正确链路（`build:capacitor` 前端构建 →
+`models:android` 模型校验/补齐 → `cap sync android`），不要拆开手写。
+模型已在仓库内，脚本校验通过会直接跳过、不会联网下载。
 产物：`android/app/build/outputs/apk/release/app-release.apk`
 
 ## 为保证「clone 完就能 build」做的取舍（重要）
