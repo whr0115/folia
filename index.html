@@ -101,7 +101,14 @@
             };
           };
         }
-        // 加载态提示（允许改 UI）：把白屏换成一行可读文字。
+        // 启动日志：早于任何 module bundle 安装，先缓存打点，body 里的日志屏就绪后一次性补显。
+        w.__foliaBootStart = Date.now();
+        w.__foliaBootPending = [{ stage: 'html', detail: 'HTML 开始解析', err: false, t: Date.now() }];
+        w.__foliaBootLog = function (stage, detail, isError) {
+          (w.__foliaBootPending || (w.__foliaBootPending = [])).push({
+            stage: stage, detail: detail || '', err: !!isError, t: Date.now()
+          });
+        };
         function showHint(text) {
           try {
             var el = document.getElementById('app-splash-hint');
@@ -109,16 +116,20 @@
             var inner = document.querySelector('#app-splash .app-splash-inner');
             if (inner) inner.style.opacity = '1';
           } catch (e) {}
+          w.__foliaBootLog('hint', text);
         }
         w.__foliaShowBootHint = showHint;
         w.addEventListener('error', function (event) {
-          var msg = event && event.message ? String(event.message) : '';
+          var msg = event && event.message ? String(event.message)
+            : (event && event.target && (event.target.src || event.target.href)) || '未知资源加载错误';
+          w.__foliaBootLog('error', msg, true);
           if (/SyntaxError|Unexpected token|not a function|is not defined/i.test(msg)) {
             showHint('系统 WebView 版本偏低，已启用兼容模式；若持续无法打开，请升级 Android System WebView。');
           }
         }, true);
         w.addEventListener('unhandledrejection', function (event) {
-          var r = event && event.reason ? String(event.reason) : '';
+          var r = event && event.reason ? String(event.reason) : '未处理的 Promise 拒绝';
+          w.__foliaBootLog('error', 'Promise 未处理：' + r, true);
           if (/SyntaxError|Unexpected token|module/i.test(r)) {
             showHint('加载组件失败，已启用兼容模式；请升级 Android System WebView 后重试。');
           }
@@ -140,313 +151,153 @@
   }
 }
 </script>
-    <!-- 首屏加载遮罩：内联样式，随 HTML 首帧一起绘制，不等 index.css 与 JS bundle。
-         由 src/utils/appSplash.ts 在 React 挂载后淡出并移除。 -->
+    <!-- 启动日志屏：无动画、无渐变、无淡入，随 HTML 首帧一起绘制。
+         状态卡片显示「走到哪一步 / 已等待 / 是否卡住」，下方空白区域逐行输出启动日志。
+         由 src/utils/appSplash.ts 在 React 首帧挂载后移除。 -->
     <style>
-      html,
-      body {
-        background-color: #09090b;
-      }
-
+      html, body { background-color: #09090b; }
       #app-splash {
-        position: fixed;
-        inset: 0;
-        z-index: 2147483000;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background-color: #09090b;
-        font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-        transition: opacity 320ms ease;
+        position: fixed; inset: 0; z-index: 2147483000;
+        display: flex; flex-direction: column;
+        background-color: #09090b; color: #fafafa;
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        padding: 24px 18px 18px; padding-top: calc(24px + env(safe-area-inset-top));
+        box-sizing: border-box;
+        -webkit-user-select: text; user-select: text;
       }
-
-      #app-splash.is-hiding {
-        opacity: 0;
-        pointer-events: none;
-      }
-
-      #app-splash .app-splash-hint {
-        position: absolute;
-        bottom: 12vh;
-        max-width: 80vw;
-        text-align: center;
-        color: #a1a1aa;
-        font-size: 13px;
-        line-height: 1.6;
-        opacity: 0;
-        transition: opacity 200ms ease;
-      }
-
+      #app-splash.is-hiding { display: none; }
       #app-splash .app-splash-inner {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 28px;
-        opacity: 0;
-        /* 延迟淡入：命中缓存的秒开不会闪一下遮罩内容。 */
-        animation: app-splash-in 420ms ease 180ms forwards;
+        opacity: 1; flex: 0 0 auto;
+        border: 1px solid #2a2a30; border-radius: 14px;
+        background-color: #141418; padding: 18px 16px 14px;
       }
-
-      /* 四块色块拼成的 F（版型同 public/icon.svg，配色同 build/icon-color.svg）。
-         容器按 250:340 的比例定宽，色块用百分比定位，跟着视口缩放。
-         循环动画：色块从上到下一块接一块向右滑一格，整个 F 像履带一样往右爬；
-         容器同时匀速向左退同样的距离，所以 F 留在原地、色块一直单向滑动，不走回头路。 */
-      #app-splash .app-splash-blocks {
-        position: relative;
-        width: clamp(88px, 15vw, 150px);
-        aspect-ratio: 250 / 340;
-        animation: app-splash-drift 2400ms linear infinite;
+      #app-splash .boot-title { font-size: 17px; font-weight: 600; letter-spacing: .5px; }
+      #app-splash .boot-stage { font-size: 14px; color: #e4e4e7; margin-top: 10px; line-height: 1.5; word-break: break-all; }
+      #app-splash .boot-meta { font-size: 12px; color: #a1a1aa; margin-top: 8px; }
+      #app-splash .boot-meta span + span { margin-left: 14px; }
+      #app-splash .boot-state { font-size: 12px; margin-top: 8px; color: #4ade80; }
+      #app-splash .boot-state.is-stuck { color: #fbbf24; }
+      #app-splash .boot-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; }
+      #app-splash .boot-bar { height: 3px; background: #2a2a30; border-radius: 2px; margin-top: 12px; overflow: hidden; }
+      #app-splash .boot-bar-fill { height: 100%; width: 4%; background-color: #60a5fa; }
+      #app-splash .app-splash-hint { font-size: 11px; color: #71717a; margin-top: 12px; line-height: 1.5; opacity: 1; }
+      #app-splash .boot-log {
+        flex: 1 1 auto; margin-top: 14px; min-height: 0;
+        border: 1px solid #232328; border-radius: 12px;
+        background-color: #0e0e12; padding: 10px 12px;
+        overflow-y: auto; -webkit-overflow-scrolling: touch;
+        font-family: ui-monospace, 'Roboto Mono', monospace;
+        font-size: 11px; line-height: 1.65; color: #a1a1aa;
+        word-break: break-all;
       }
-
-      /* 每块两个动画：位移一圈 2400ms，颜色四圈换完一轮（每滑一次换一个颜色）。 */
-      #app-splash .app-splash-blocks span {
-        position: absolute;
-        border-radius: clamp(4px, 0.6vw, 6px);
-        animation-duration: 2400ms, 9600ms;
-        animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-        animation-iteration-count: infinite;
-      }
-
-      #app-splash .app-splash-blocks .is-top {
-        left: 40%;
-        top: 0;
-        width: 60%;
-        height: 24.71%;
-        background-color: #f7c918;
-        animation-name: app-splash-top-slide, app-splash-top-color;
-      }
-
-      #app-splash .app-splash-blocks .is-stem {
-        left: 0;
-        top: 0;
-        width: 35.2%;
-        height: 45.88%;
-        background-color: #e3342a;
-        animation-name: app-splash-stem-slide, app-splash-stem-color;
-      }
-
-      #app-splash .app-splash-blocks .is-middle {
-        left: 0;
-        top: 49.41%;
-        width: 80%;
-        height: 23.53%;
-        background-color: #1f5bc6;
-        animation-name: app-splash-middle-slide, app-splash-middle-color;
-      }
-
-      #app-splash .app-splash-blocks .is-foot {
-        left: 0;
-        top: 76.47%;
-        width: 35.2%;
-        height: 23.53%;
-        background-color: #ffffff;
-        animation-name: app-splash-foot-slide, app-splash-foot-color;
-      }
-
-      @keyframes app-splash-in {
-        to {
-          opacity: 1;
-        }
-      }
-
-      /* 一圈里四块各向右滑 100/250 = 40% 的容器宽度，容器就向左退 40%，首尾相接。 */
-      @keyframes app-splash-drift {
-        from {
-          transform: translateX(20%);
-        }
-        to {
-          transform: translateX(-20%);
-        }
-      }
-
-      /* 位移是色块自身宽度的百分比，都等于容器宽度的 40%。 */
-      @keyframes app-splash-top-slide {
-        0% {
-          transform: translateX(0);
-        }
-        22%,
-        100% {
-          transform: translateX(66.67%);
-        }
-      }
-
-      @keyframes app-splash-top-color {
-        0% {
-          background-color: #f7c918;
-        }
-        5.5% {
-          background-color: #1f5bc6;
-        }
-        25% {
-          background-color: #1f5bc6;
-        }
-        30.5% {
-          background-color: #ffffff;
-        }
-        50% {
-          background-color: #ffffff;
-        }
-        55.5% {
-          background-color: #e3342a;
-        }
-        75% {
-          background-color: #e3342a;
-        }
-        80.5%,
-        100% {
-          background-color: #f7c918;
-        }
-      }
-
-      /* 位移是色块自身宽度的百分比，都等于容器宽度的 40%。 */
-      @keyframes app-splash-stem-slide {
-        0%,
-        25% {
-          transform: translateX(0);
-        }
-        47%,
-        100% {
-          transform: translateX(113.64%);
-        }
-      }
-
-      @keyframes app-splash-stem-color {
-        0%,
-        6.25% {
-          background-color: #e3342a;
-        }
-        11.75% {
-          background-color: #f7c918;
-        }
-        31.25% {
-          background-color: #f7c918;
-        }
-        36.75% {
-          background-color: #1f5bc6;
-        }
-        56.25% {
-          background-color: #1f5bc6;
-        }
-        61.75% {
-          background-color: #ffffff;
-        }
-        81.25% {
-          background-color: #ffffff;
-        }
-        86.75%,
-        100% {
-          background-color: #e3342a;
-        }
-      }
-
-      /* 位移是色块自身宽度的百分比，都等于容器宽度的 40%。 */
-      @keyframes app-splash-middle-slide {
-        0%,
-        50% {
-          transform: translateX(0);
-        }
-        72%,
-        100% {
-          transform: translateX(50%);
-        }
-      }
-
-      @keyframes app-splash-middle-color {
-        0%,
-        12.5% {
-          background-color: #1f5bc6;
-        }
-        18% {
-          background-color: #ffffff;
-        }
-        37.5% {
-          background-color: #ffffff;
-        }
-        43% {
-          background-color: #e3342a;
-        }
-        62.5% {
-          background-color: #e3342a;
-        }
-        68% {
-          background-color: #f7c918;
-        }
-        87.5% {
-          background-color: #f7c918;
-        }
-        93%,
-        100% {
-          background-color: #1f5bc6;
-        }
-      }
-
-      /* 位移是色块自身宽度的百分比，都等于容器宽度的 40%。 */
-      @keyframes app-splash-foot-slide {
-        0%,
-        75% {
-          transform: translateX(0);
-        }
-        97%,
-        100% {
-          transform: translateX(113.64%);
-        }
-      }
-
-      @keyframes app-splash-foot-color {
-        0%,
-        18.75% {
-          background-color: #ffffff;
-        }
-        24.25% {
-          background-color: #e3342a;
-        }
-        43.75% {
-          background-color: #e3342a;
-        }
-        49.25% {
-          background-color: #f7c918;
-        }
-        68.75% {
-          background-color: #f7c918;
-        }
-        74.25% {
-          background-color: #1f5bc6;
-        }
-        93.75% {
-          background-color: #1f5bc6;
-        }
-        99.25%,
-        100% {
-          background-color: #ffffff;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        #app-splash .app-splash-inner {
-          opacity: 1;
-          animation: none;
-        }
-
-        /* 不动，保持拼好的 F。 */
-        #app-splash .app-splash-blocks,
-        #app-splash .app-splash-blocks span {
-          animation: none;
-        }
-      }
+      #app-splash .boot-line { margin: 0; white-space: pre-wrap; }
+      #app-splash .boot-line .t { color: #52525b; }
+      #app-splash .boot-line .s { color: #93c5fd; }
+      #app-splash .boot-line.is-error { color: #f87171; }
+      #app-splash .boot-line.is-error .s { color: #fca5a5; }
     </style>
 </head>
   <body>
-    <div id="app-splash" role="status" aria-live="polite" aria-label="Loading Folia">
+    <div id="app-splash" role="status" aria-live="polite" aria-label="Folia 启动日志">
       <div class="app-splash-inner">
-        <div class="app-splash-blocks" aria-hidden="true">
-          <span class="is-stem"></span>
-          <span class="is-top"></span>
-          <span class="is-middle"></span>
-          <span class="is-foot"></span>
-        </div>
+        <div class="boot-title">Folia 启动中</div>
+        <div class="boot-stage" id="boot-stage">（1/11）解析页面 · 页面已开始绘制</div>
+        <div class="boot-meta"><span id="boot-elapsed">已等待 0s</span><span id="boot-remaining">剩余 90s</span></div>
+        <div class="boot-state" id="boot-state"><span class="boot-dot"></span><span id="boot-state-text">运行中</span></div>
+        <div class="boot-bar"><div class="boot-bar-fill" id="boot-bar-fill"></div></div>
+        <div class="app-splash-hint" id="app-splash-hint">数字在走但阶段不变 = 卡在异步等待；数字也停了 = 主线程卡死</div>
       </div>
-      <div class="app-splash-hint" id="app-splash-hint" aria-live="polite">正在加载 Folia…</div>
+      <div class="boot-log" id="boot-log" aria-live="polite"></div>
     </div>
+    <script>
+      /* 启动日志屏（纯 ES5，不依赖任何 bundle）：状态卡片 + 下方滚动日志。
+         心跳每 500ms 刷新「已等待 / 剩余 / 是否卡住」；数字不动 = 主线程卡死，
+         数字在走但阶段不变 = 卡在某个异步等待（语言包、数据库、桥调用等）。 */
+      (function () {
+        var w = window;
+        var STEPS = [
+          ['html', '解析页面'], ['compat', '兼容层'], ['module', '加载脚本'],
+          ['shims', '运行时补丁'], ['bootstrap', '启动模块'], ['i18n', '语言包'],
+          ['visualizer', '歌词样式'], ['library', '曲库套件'], ['mount', '渲染界面'],
+          ['first-frame', '首帧'], ['done', '完成']
+        ];
+        var labels = {}, order = {}, i;
+        for (i = 0; i < STEPS.length; i++) { labels[STEPS[i][0]] = STEPS[i][1]; order[STEPS[i][0]] = i; }
+        var q = function (id) { return document.getElementById(id); };
+        var elStage = q('boot-stage'), elElapsed = q('boot-elapsed'), elRemaining = q('boot-remaining'),
+            elState = q('boot-state'), elStateText = q('boot-state-text'), elFill = q('boot-bar-fill'),
+            elLog = q('boot-log'), elSplash = q('app-splash');
+        if (!elSplash || !elLog || !elStage) return;
+        var start = w.__foliaBootStart || Date.now();
+        var lastLogAt = start, currentIdx = 0, stopped = false;
+        var pending = w.__foliaBootPending || [];
+        function push(item) {
+          if (stopped) return;
+          var line = document.createElement('div');
+          line.className = 'boot-line' + (item.err ? ' is-error' : '');
+          var t = document.createElement('span'); t.className = 't';
+          t.textContent = '[+' + ((item.t - start) / 1000).toFixed(3) + 's] ';
+          var s = document.createElement('span'); s.className = 's';
+          s.textContent = (labels[item.stage] || item.stage) + ' · ';
+          line.appendChild(t); line.appendChild(s);
+          line.appendChild(document.createTextNode(item.detail || ''));
+          elLog.appendChild(line);
+          while (elLog.childNodes.length > 200) elLog.removeChild(elLog.firstChild);
+          elLog.scrollTop = elLog.scrollHeight;
+          lastLogAt = item.t;
+        }
+        var boot = {
+          push: push,
+          log: function (stage, detail, err) {
+            push({ stage: stage, detail: detail || '', err: !!err, t: Date.now() });
+          },
+          step: function (key, detail) {
+            var idx = order[key] === undefined ? currentIdx : order[key];
+            if (idx > currentIdx) currentIdx = idx;
+            elStage.textContent = '（' + (currentIdx + 1) + '/' + STEPS.length + '）' +
+              (labels[key] || key) + (detail ? ' · ' + detail : '');
+            elFill.style.width = Math.max(4, ((currentIdx + 1) / STEPS.length) * 100) + '%';
+            push({ stage: key, detail: detail || '', err: false, t: Date.now() });
+          },
+          done: function () {
+            boot.step('done', '启动完成，即将进入应用');
+            elState.className = 'boot-state';
+            elStateText.textContent = '启动完成';
+          },
+          stop: function () {
+            stopped = true;
+            w.clearInterval(timer);
+            if (elSplash.parentNode) elSplash.parentNode.removeChild(elSplash);
+          }
+        };
+        for (i = 0; i < pending.length; i++) push(pending[i]);
+        w.__foliaBootPending = [];
+        w.__foliaBoot = boot;
+        w.__foliaBootLog = function (stage, detail, isError) { boot.log(stage, detail, isError); };
+        w.__foliaBootStep = function (stage, detail) { boot.step(stage, detail); };
+        w.__foliaBootDone = function () { boot.done(); };
+        w.__foliaBootStop = function () { boot.stop(); };
+        w.__foliaShowBootHint = function (text) {
+          var el = q('app-splash-hint');
+          if (el) { el.textContent = text; el.style.opacity = '1'; }
+          boot.log('hint', text);
+        };
+        var timer = w.setInterval(function () {
+          if (stopped) return;
+          var now = Date.now(), sec = Math.floor((now - start) / 1000), left = 90 - sec;
+          elElapsed.textContent = '已等待 ' + sec + 's';
+          elRemaining.textContent = left > 0 ? ('剩余 ' + left + 's') : '已超过 90s';
+          var gap = Math.floor((now - lastLogAt) / 1000);
+          if (gap >= 15) {
+            elState.className = 'boot-state is-stuck';
+            elStateText.textContent = '疑似卡住：' + gap + 's 无新日志';
+          } else {
+            elState.className = 'boot-state';
+            elStateText.textContent = '运行中';
+          }
+        }, 500);
+      })();
+    </script>
     <script>
       (function () {
         try {
@@ -454,10 +305,9 @@
           // Electron 的透明播放背景 / 壁纸窗口（main.cjs 传 splash=0）会在桌面上闪一个黑块。
           var params = new URLSearchParams(window.location.search);
           if (params.get('obs') === '1' || window.location.pathname === '/obs' || params.get('splash') === '0') {
+            if (window.__foliaBootStop) window.__foliaBootStop();
             var splash = document.getElementById('app-splash');
-            if (splash) {
-              splash.remove();
-            }
+            if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
             return;
           }
         } catch (error) {
@@ -467,10 +317,12 @@
     </script>
     <div id="root"></div>
     <script nomodule>
-      // 连 <script type="module"> 都不认的引擎（Chromium 61 以下）：直接给提示，别白屏。
+      // 连 <script type="module"> 都不认的引擎（Chromium 61 以下）：写进日志，别白屏。
       (function () {
+        var text = '系统 WebView 版本过低，请升级 Android System WebView 后重试。';
         var el = document.getElementById('app-splash-hint');
-        if (el) { el.textContent = '系统 WebView 版本过低，请升级 Android System WebView 后重试。'; el.style.opacity = '1'; }
+        if (el) { el.textContent = text; el.style.opacity = '1'; }
+        if (window.__foliaBootLog) window.__foliaBootLog('error', text, true);
       })();
     </script>
     <script type="module" src="/src/index.tsx"></script>

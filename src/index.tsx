@@ -1,5 +1,6 @@
 // 必须是第一行的副作用 import：低版本 WebView 的 API 补齐要赶在任何模块求值之前。
 import './utils/webViewCompat';
+import { bootLog, bootStep } from './utils/bootLog';
 import { Buffer } from 'buffer';
 import { ensureBackgroundRenderGateInstalled } from './utils/backgroundRenderGate';
 import { installGlobalVisualizerFrameRateLimiter } from './utils/frameRateLimiter';
@@ -17,9 +18,11 @@ import { isPerfCheckSurface } from './utils/appSurface';
 // import { installCoverSizeAudit } from './services/debug/coverSizeSamples';
 // @ts-ignore
 globalThis.Buffer = Buffer;
+bootStep('module', '脚本已解析并开始执行');
 // First, so the debug overlay's console tab has the startup lines too - they are where a failure
 // to reach a library or restore a session shows up.
 installConsoleLogCapture();
+bootLog('shims', '日志捕获已安装');
 // Right after it, so the startup lines reach the runtime log file too and not only the in-memory
 // buffer. Both no-op off Electron. See services/debug/debugModule.ts.
 // Not in the performance check's window: the log pipe is the first-party windows' (the main process
@@ -46,6 +49,7 @@ if (!isPerfCheckSurface) {
 ensureBackgroundRenderGateInstalled();
 installGlobalVisualizerFrameRateLimiter();
 installRenderPixelRatioLimit();
+bootLog('shims', '帧率与分辨率限制器已安装');
 /*
  * 帧耗时 / 长任务采样。用户报「卡顿」时靠它区分「我们的渲染开销」与「设备性能不足」，
  * 在调试面板的 Perf 页看。必须装在帧率限制器之后：它优先用限制器保存的原生 rAF，
@@ -84,6 +88,7 @@ installHdrProjectionPreference();
 
 
 
+bootStep('bootstrap', '动态加载启动模块');
 void import('./bootstrap');
 // window.__foliaDev and the ?skipStartup / ?mockSong launch flags (src/dev/devLaunchFlags.ts).
 if (import.meta.env.DEV) void import('./dev/devTools');

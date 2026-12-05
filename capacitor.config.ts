@@ -23,7 +23,8 @@ const config: CapacitorConfig = {
   plugins: {
     SplashScreen: {
       launchAutoHide: true,
-      launchShowDuration: 900,
+      // 0：原生启动图立即让位，WebView 里的启动日志屏尽早可见；日志屏本身无动画。
+      launchShowDuration: 0,
       backgroundColor: '#09090b',
       showSpinner: false,
     },

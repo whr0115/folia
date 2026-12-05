@@ -20,6 +20,7 @@ import { bootNavidromeServerPreset } from './services/navidromeServerPreset';
 import { isNavidromeEnabled } from './services/navidromeService';
 import { setNavidromeEnabledState } from './stores/useLibraryStore';
 import { isMainAppSurface, isObsBrowserSourceSurface, isPerfCheckSurface, isRemoteControlSurface, obsSourceKind } from './utils/appSurface';
+import { bootLog, bootStep } from './utils/bootLog';
 // 手机适配的整套覆盖样式。规则全部由 <html data-folia-phone-fit='true'> 门控，
 // 开关关着时这里等于一张空表，上游桌面布局不会被碰到。放在 bootstrap 而不是 App 里，
 // 是为了让下面按 URL 挂的几个根（远程控制 / OBS）也能拿到同样的属性语义。
@@ -45,6 +46,7 @@ import './stores/useGlassSurfaceSettingsStore';
 // here, for every surface this bundle mounts, rather than inside App so the remote-control and OBS
 // roots are covered too and App.tsx does not grow. See utils/nativeDragGuard.ts.
 installNativeDragGuard();
+bootStep('bootstrap', '启动模块已加载');
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -103,14 +105,22 @@ if (isMainApp) prewarmSavedVisualizer();
 
 // P0-2 / P0-4：等当前语言包与当前样式的实现加载完再撤首屏遮罩。
 // 两者都是动态 import，失败也不能卡住启动（下面的 8s 兜底仍在）。
+void i18nReady.then(() => bootLog('i18n', '当前语言包就绪'));
+void librarySuitesReady.then(() => bootLog('library', '曲库套件就绪'));
 const bootStartupAssets = async () => {
+    bootStep('i18n', '加载当前语言包与曲库套件');
     await Promise.all([i18nReady, librarySuitesReady]);
     if (!isMainApp) return;
     try {
         const saved = window.localStorage.getItem('visualizer_mode');
-        if (saved) await ensureVisualizerLoaded(saved);
+        if (saved) {
+            bootStep('visualizer', '加载已保存的歌词样式：' + saved);
+            await ensureVisualizerLoaded(saved);
+            bootLog('visualizer', '已保存样式就绪');
+        }
     } catch (error) {
         // 存储不可用或样式未就绪都不阻塞首屏。
+        bootLog('visualizer', '已保存样式加载失败（不阻塞启动）', true);
     }
 };
 
@@ -118,9 +128,11 @@ const bootStartupAssets = async () => {
 // 和 mod 加载并行跑，自带超时，失败只是这次不套用。
 const bootNavidrome = async () => {
     if (!isMainApp) return;
+    bootLog('bootstrap', '检查 Navidrome 预置');
     const result = await bootNavidromeServerPreset();
     // useLibraryStore 在模块加载时就读过开关，这里补一次同步。
     if (result === 'applied') setNavidromeEnabledState(isNavidromeEnabled());
+    bootLog('bootstrap', 'Navidrome 预置检查完成');
 };
 
 // allSettled：语言包/样式实现加载失败也要等预置写完再渲染，失败原因单独打出来，不吞掉。
@@ -133,17 +145,28 @@ let hasRendered = false;
 const renderOnce = () => {
     if (hasRendered) return;
     hasRendered = true;
+    bootStep('mount', '挂载 React 界面');
     renderApp();
 };
-const bootFallbackTimer = setTimeout(renderOnce, BOOT_RENDER_FALLBACK_MS);
+const bootFallbackTimer = setTimeout(() => {
+    bootLog('bootstrap', '8 秒兜底触发：启动链未结束，强制渲染界面', true);
+    renderOnce();
+}, BOOT_RENDER_FALLBACK_MS);
 
 void Promise.allSettled([bootStartupAssets(), bootNavidrome()])
     .then(([folium, navidrome]) => {
-        if (folium.status === 'rejected') console.error('[Bootstrap] startup assets failed:', folium.reason);
-        if (navidrome.status === 'rejected') console.warn('[Navidrome] Server preset boot failed:', navidrome.reason);
+        if (folium.status === 'rejected') {
+            console.error('[Bootstrap] startup assets failed:', folium.reason);
+            bootLog('bootstrap', '启动资源加载失败：' + String(folium.reason), true);
+        }
+        if (navidrome.status === 'rejected') {
+            console.warn('[Navidrome] Server preset boot failed:', navidrome.reason);
+            bootLog('bootstrap', 'Navidrome 预置失败：' + String(navidrome.reason), true);
+        }
     })
     .finally(() => {
         clearTimeout(bootFallbackTimer);
+        bootLog('bootstrap', '启动链结束，准备渲染');
         // Not in the performance check's window: the cover migration it may start writes through a
         // first-party channel (the main window runs it).
         if (!isPerfCheckSurface) initializeLocalCoverRuntime();
