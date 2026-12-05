@@ -222,13 +222,8 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
     .digest('hex')
     .slice(0, 12)}`;
 
-  // P0-3：release 的 Android 包不再把 console 全量走桥，也不带 debugger 语句。
-  // 只在 vite build + capacitor 目标生效，dev / web 构建保持原样。
-  const dropReleaseConsole = isCapacitorBuild && _config.command === 'build';
-
   return {
     base: process.env.ELECTRON === 'true' || isCapacitorBuild ? './' : '/',
-    ...(dropReleaseConsole ? { esbuild: { drop: ['console', 'debugger'] as ('console' | 'debugger')[] } } : {}),
     worker: {
       format: 'es'
     },
@@ -245,14 +240,17 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
       /*
        * 低版本 Android System WebView 兼容（原来 WebViewUpgrade.kt 把门槛钉在 100）。
        * esnext 产物里的顶层 await / ??= / ?. / :has() 在 87~99 上会直接语法错误白屏；
-       * 降到 es2018 后 esbuild 会把这些语法转译掉，再配合 index.html 的 ES5 兜底脚本
+       * 降到 es2018 后 oxc 会把这些语法转译掉，再配合 index.html 的 ES5 兜底脚本
        * 与 src/utils/webViewCompat.ts 补齐缺失的内建 API。
        */
       target: 'es2018',
       cssTarget: 'chrome61',
       // release 包不出 sourcemap：省体积，也省首屏解析。
       sourcemap: false,
-      minify: 'esbuild',
+      // 不要设置 esbuild 选项、也不要用 minify: 'esbuild'：本仓库 Vite 8 走 oxc，
+      // package-lock 里没有 esbuild 包，一旦注册 vite:esbuild-transpile，worker 打包
+      // 会调 transformWithEsbuild 直接报 ERR_MODULE_NOT_FOUND。release 控制台日志
+      // 由 capacitor.config.ts 的 loggingBehavior: 'none' 关闭，不依赖这里。
       // 动态 import 的预加载 polyfill 必须在（老 WebView 没有 modulepreload）。
       modulePreload: { polyfill: true },
       // 低端机首屏 JS 解析量：把大 chunk 的阈值提示调低，构建时能看见回归。

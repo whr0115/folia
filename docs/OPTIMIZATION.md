@@ -44,7 +44,8 @@
   V8 inspector 不常驻，`chrome://inspect` 不可见。
 - `capacitor.config.ts`：`loggingBehavior: 'debug'` -> `'none'`（官方合法取值
   `none / debug / production`），release 不再把 console 全量走桥。
-- `vite.config.ts`：capacitor 的 `vite build` 额外 `esbuild.drop = ['console','debugger']`。
+- release 关调试由 `BuildConfig.DEBUG` + `loggingBehavior: 'none'` 完成；**不再使用
+  `esbuild.drop`**（Vite 8 走 oxc，仓库未装 esbuild 包，设置它会让 worker 打包直接失败）。
 
 ### P0-4 样式 / 调参实现 lazy
 - 新增 `src/components/visualizer/visualizerMeta.ts`：从 21 个 `entry.tsx` 自动提取的
@@ -118,8 +119,8 @@ chrome://inspect、五套语言与全部样式逐一切换这些需要打包后�
 4. `visualizerMeta.ts` 的 `glyph`（JSX 图标）来自 lazy 实现，加载完成前样式选择器显示
    通用图标；样式清单、顺序、默认参数、命令、拍点效果均已在元数据里，不受影响。
 5. 设置项旁「默认 1×（省电）」这行 UI 文案本包未改（未拿到对应设置面板文件）。
-6. `esbuild.drop: ['console','debugger']` 只在 capacitor 的 `vite build` 生效；若某个
-   调试面板依赖 `console` 存在，把它改成 `pure: ['console.log','console.debug']`。
+6. 构建修复记录：`vite.config.ts` 不再设置 `esbuild` 选项与 `minify: 'esbuild'`；
+   `tuningRegistry.ts` 的块注释改为行注释（`./*/tuning.ts` 里的 `*/` 会提前闭合注释）。
 
 ## 推送到 GitHub
 

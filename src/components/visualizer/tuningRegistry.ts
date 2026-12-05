@@ -75,13 +75,11 @@ export const getVisualizerTuningModes = (): string[] => [...adaptersByMode.keys(
 export const getVisualizerTuning = (mode: string): VisualizerTuningAdapter | undefined => adaptersByMode.get(mode);
 
 // The backgrounds' tunings are stored the same way, but ride no bundle: a background reads its own from the background config.
-/*
- * P0-4（背景部分）：背景调参只 eager TUNING_META 里的纯字段，实现走 lazy glob；
- * 切换背景时才加载对应 tuning.ts。样式主体（./*/tuning.ts）仍保留 eager——
- * 它的 storage.read / merge / reset 是 store 启动时恢复用户数据的同步实现，
- * 一旦 lazy 就会破坏「数据读写结果保持不变」这条硬前提，收益由
- * visualizer/registry.tsx 与 library/registry.ts 两个大头承担。
- */
+// P0-4（背景部分）：背景调参只 eager TUNING_META 里的纯字段，实现走 lazy glob；
+// 切换背景时才加载对应 tuning.ts。样式主体（各样式目录下的 tuning.ts）仍保留 eager：
+// 它的 storage.read / merge / reset 是 store 启动时恢复用户数据的同步实现，
+// 一旦 lazy 就会破坏「数据读写结果保持不变」这条硬前提，收益由
+// visualizer/registry.tsx 与 library/registry.ts 两个大头承担。
 const backgroundTuningLoaders = import.meta.glob<{ default: BackgroundTuningDefinition }>('./backgrounds/*/tuning.ts');
 const backgroundTunings: BackgroundTuningDefinition[] = TUNING_META
     .filter(meta => meta.background)
