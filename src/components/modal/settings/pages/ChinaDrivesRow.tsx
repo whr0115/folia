@@ -19,8 +19,10 @@ type ChinaDrivesRowProps = {
 };
 
 /** The drives hold the stable channel's Windows and macOS installers only. */
-export const offersChinaDrives = (updateStatus: ElectronUpdateStatus | null, channel: string): boolean => (
-    channel === 'realeco' && updateStatus?.platform !== 'linux'
+export const offersChinaDrives = (_updateStatus: ElectronUpdateStatus | null, _channel: string): boolean => (
+    // 上游作者的夸克 / 百度网盘分发渠道不是本仓库的发布来源，整体停用：
+    // 新版本一律从 whr0115/folia 的 GitHub Releases 更新。
+    false
 );
 
 export const ChinaDrivesRow: React.FC<ChinaDrivesRowProps> = ({ sub, quiet }) => {

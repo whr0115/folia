@@ -11,11 +11,11 @@ import { iconLabel } from './settings/pages/iconLabel';
 // The 遇到问题？ dialog of the Help page: where to read and where to ask, and a prompt to copy for
 // an AI model, which names the guide and the repository.
 
-const FOLIA_GUIDE_URL = 'https://folia-site.cielaniska.top/guide/llm-routing';
-const FOLIA_DOCS_URL = 'https://folia-site.cielaniska.top/guide/';
-// fork 的仓库，不是上游 chthollyphile/folia-major —— 同步上游时被带回原版过，
+const FOLIA_GUIDE_URL = 'https://github.com/whr0115/folia#readme';
+const FOLIA_DOCS_URL = 'https://github.com/whr0115/folia#readme';
+// 本仓库维护者的地址，不是上游 上游原版仓库 —— 同步上游时被带回原版过，
 // 别再让它落回去。
-const FOLIA_REPOSITORY_URL = 'https://github.com/Folia-CE/folia-sonnet';
+const FOLIA_REPOSITORY_URL = 'https://github.com/whr0115/folia';
 
 const LINKS: SettingsGroupDef = { id: 'aiHelpLinks', titleKey: 'aiHelp.title' };
 const ASK_AI: SettingsGroupDef = { id: 'aiHelpPrompt', titleKey: 'aiHelp.askAiTitle' };

@@ -30,13 +30,22 @@ type LoginHostProps = {
 const selectCompletion = (snapshot: LibraryAccountSnapshot) => snapshot.lastLoginCompletion;
 const selectSetup = (snapshot: LibraryAccountSnapshot) => snapshot.setup;
 
+/**
+ * 登录窗口不再列出国外平台。只在这一层过滤：底层 provider 仍注册着，
+ * 老用户本机存着的账号、已收藏的歌不会因为「平台没了」而在启动时报错。
+ */
+const HIDDEN_LOGIN_PROVIDER_IDS: ReadonlySet<string> = new Set(['spotify', 'ytm', 'appleMusic']);
+
 const LoginHost: React.FC<LoginHostProps> = ({ account }) => {
     const { t } = useTranslation();
     const requestId = useLoginWindowStore(state => state.requestId);
     const isOpen = useLoginWindowStore(state => state.isOpen);
     const origin = useLoginWindowStore(state => state.origin);
     const { providers, activeProviderId } = useLibraryAccountProviders(account);
-    const rows = useMemo(() => orderRows(providers, activeProviderId), [providers, activeProviderId]);
+    const rows = useMemo(
+        () => orderRows(providers.filter(row => !HIDDEN_LOGIN_PROVIDER_IDS.has(row.providerId)), activeProviderId),
+        [providers, activeProviderId],
+    );
     const login = useLibraryAccountLogin(account);
     const completion = useLibraryAccountSelector(account, selectCompletion);
     const syncingProviderId = useLibraryAccountSelector(account, selectAccountSyncProviderId);

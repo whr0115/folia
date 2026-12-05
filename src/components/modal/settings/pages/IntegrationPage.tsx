@@ -10,7 +10,7 @@ import { O, LX_SOURCE, SERVICES, STREAMING, SYSTEM_LYRICS } from './integration/
 import { MARKET, M } from './integration/market';
 import MarketPage from './integration/MarketPage';
 import { openMarketPanel } from './integration/market/MarketEntryButton';
-import AndroidLyriconSetting from '../AndroidLyriconSetting';
+import StatusBarLyricsSetting from '../StatusBarLyricsSetting';
 import AndroidColorOsLyricsSetting from '../AndroidColorOsLyricsSetting';
 import { hasElectronBridge, isCapacitorAndroid } from '../../../../platform/runtime';
 import { DesktopStageRows, WebStageRows } from './integration/StageModeRows';
@@ -160,15 +160,14 @@ const IntegrationPage: React.FC = () => {
             </Group>
 
             {/*
-             * 系统歌词（安卓）：状态栏歌词（Lyricon）与 ColorOS 原生锁屏歌词。
+             * 系统歌词（安卓）：酷狗式状态栏歌词（应用自己的悬浮窗，不需要 root）
+             * 与 ColorOS 原生锁屏歌词（ROM 原生，也不需要 root）。
              *
-             * 上游把设置子页重写成 pages/* 时，原来挂着这两项的 IntegrationSettingsSubview
-             * 被删了 —— 运行时链路（App 里的 useLyriconFeed / useColorOsLyricFeed、原生插件
-             * 注册）全都还在，只是设置里找不到入口。两个组件自己判运行时：非安卓返回 null。
+             * 原来那条「状态栏歌词（Lyricon）」依赖第三方 root / Xposed 模块，已整体从设置页去掉。
              */}
             {isCapacitorAndroid() && (
                 <Group def={SYSTEM_LYRICS}>
-                    <AndroidLyriconSetting />
+                    <StatusBarLyricsSetting />
                     <AndroidColorOsLyricsSetting />
                 </Group>
             )}

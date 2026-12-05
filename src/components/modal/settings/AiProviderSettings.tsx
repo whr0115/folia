@@ -221,10 +221,11 @@ const AiProviderSettings: React.FC<AiProviderSettingsProps> = ({ settingsCardCla
 
     const provider = settings.provider;
     /*
-     * 免费渠道（foliawork）：密钥是本机的机器码，模型与地址写死。
-     * 其余服务商照旧 —— 这是「默认选免费」，不是「只能免费」。
+     * FOLIA 官方免费渠道（foliawork）已停用：它从 AI_PROVIDER_IDS 里移除，
+     * 下面那一整块（机器码 / 剩余额度 / 签到 / 打开贡献页面）永远不再渲染。
+     * 保留这个常量是为了不改动其余设置行的结构，零编译风险。
      */
-    const isFreeChannel = provider === 'foliawork';
+    const isFreeChannel = false;
     const machineCode = isFreeChannel ? ensureMachineCode() : '';
     const preset = aiPresetOf(provider);
     const protocol = aiProtocolOf(provider);

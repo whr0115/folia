@@ -29,13 +29,13 @@ import {
  *
  * fork 自己的更新走 GitHub Releases 的 latest —— 上游那份静态清单（cdn.tangbot.xyz/update.json）
  * 里的 download_url 不带扩展名，解析出来是「没有可安装的 APK」；而且上面写的是上游的版本号，
- * 与本 fork 的 0.7.29.x 对不上。CI 打出来的产物名是 `folia-sonnet-<version>-release.apk`，
+ * 与本 fork 的 0.7.29.x 对不上。CI 打出来的产物名是 `folia-<version>-release.apk`，
  * 正好能被下面按后缀挑产物的逻辑认出来。
  */
-export const APP_UPDATE_MANIFEST_URL = 'https://api.github.com/repos/Folia-CE/folia-sonnet/releases/latest';
+export const APP_UPDATE_MANIFEST_URL = 'https://api.github.com/repos/whr0115/folia/releases/latest';
 
 /** 打开发布页的兜底入口：清单里给了 page_url 就用清单的。 */
-export const APP_UPDATE_RELEASES_PAGE = `https://github.com/Folia-CE/folia-sonnet/releases`;
+export const APP_UPDATE_RELEASES_PAGE = `https://github.com/whr0115/folia/releases`;
 
 /**
  * 请求超时。检查更新是个后台动作，网络对不上时不该让用户对着转圈等，
@@ -178,7 +178,7 @@ export const compareAppVersions = (a: string, b: string): number => {
 };
 
 /**
- * 解析产物后缀名。`folia-sonnet-0.7.19-release.apk` → `apk`。
+ * 解析产物后缀名。`folia-0.7.19-release.apk` → `apk`。
  * 带查询串的地址也认（GitHub 的 browser_download_url 不带，但别的地方可能带）。
  */
 const assetExtensionOf = (name: string): string => {
@@ -190,7 +190,7 @@ const assetExtensionOf = (name: string): string => {
 /**
  * 从 Release 的产物里挑出要装的那一个。
  *
- * 只按后缀挑，不认文件名格式：CI 现在叫 `folia-sonnet-<version>-release.apk`，
+ * 只按后缀挑，不认文件名格式：CI 现在叫 `folia-<version>-release.apk`，
  * 但名字会变（换版本号拼法、加渠道后缀），而后缀不会。同一后缀有多个时优先带
  * `release` 的，其次取体积大的（真正的安装包总比校验文件大）。
  */
@@ -216,7 +216,7 @@ export const pickReleaseAsset = (
     };
 };
 
-/** 从下载地址里取文件名：`.../folia-sonnet-0.7.19-release.apk?x=1` → `folia-sonnet-0.7.19-release.apk`。 */
+/** 从下载地址里取文件名：`.../folia-0.7.19-release.apk?x=1` → `folia-0.7.19-release.apk`。 */
 const fileNameOf = (url: string): string => {
     const withoutQuery = url.split(/[?#]/)[0];
     const slash = withoutQuery.lastIndexOf('/');
@@ -395,7 +395,7 @@ export const downloadUpdateApk = async (
     downloadUrl: string,
     version: string,
 ): Promise<UpdateDownloadOutcome> => {
-    const fileName = `folia-sonnet-${version}.apk`;
+    const fileName = `folia-${version}.apk`;
     try {
         const result = await downloadUpdate({ url: downloadUrl, fileName });
         const path = typeof result?.path === 'string' ? result.path : '';

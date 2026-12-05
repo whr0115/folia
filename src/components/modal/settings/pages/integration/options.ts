@@ -15,7 +15,7 @@ export const SERVICES: SettingsGroupDef = { id: 'services', titleKey: 'options.s
  */
 export const STREAMING: SettingsGroupDef = { id: 'streaming', titleKey: 'options.settingsHeadingStreaming' };
 /**
- * 系统歌词（fork 独有，安卓）：状态栏歌词（Lyricon）与 ColorOS 原生锁屏歌词。
+ * 系统歌词（安卓）：酷狗式状态栏歌词（悬浮窗）与 ColorOS 原生锁屏歌词。
  *
  * 两者都是「连到系统 / 另一个 App」，所以放在连接与集成页，而不是外观页。
  * 桌面端这两项自己判运行时返回 null，整组空着不好看 —— 由页面按平台决定是否渲染。
@@ -81,9 +81,12 @@ export const O = {
      *  锁歌词  —— 只有探测到 ColorOS 16+ 才渲染，而探测是异步的，所以拿缓存里的结论
      *             （peekColorOsLyricsSupport）；还没探测过就先不列，比列了却点不到强。
      */
+    // Lyricon 依赖第三方 root / Xposed 模块，设置入口已移除；搜索也不再列它。
+    // 保留声明只是因为 原来的 Lyricon 设置组件 仍 import 它（那个文件已成死代码，
+    // 删声明会连带编译失败）。
     lyricon: option(SYSTEM_LYRICS, 'lyricon', 'options.enableLyricon', {
         noteKey: 'options.lyriconDesc',
-        available: isCapacitorAndroid,
+        available: () => false,
     }),
     colorOsLyrics: option(SYSTEM_LYRICS, 'colorOsLyrics', 'options.colorOsLyrics', {
         noteKey: 'options.colorOsLyricsDesc',

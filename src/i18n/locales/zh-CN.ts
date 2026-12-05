@@ -3633,7 +3633,7 @@ export default {
         "communityDiscord": "Discord 社区",
         "communityDiscordHint": "打开邀请链接",
         "joinDiscord": "加入 Discord 社区",
-        "communityQq": "QQ 自助交流群",
+        "communityQq": "项目仓库",
         "communityQqHint": "{{number}} · 点击复制群号",
         "qqGroupNumberCopied": "群号已复制",
         "releaseNotes": "版本更新",
@@ -3875,7 +3875,7 @@ export default {
     "options": {
         "aiProvider_gemini": "Google Gemini",
         "aiProvider_deepseek": "DeepSeek",
-        "aiProvider_foliawork": "Folia 免费渠道（无需密钥）",
+        "aiProvider_foliawork": "（已停用）Folia 免费渠道",
         "aiProvider_mimo": "小米 MiMo",
         "aiProvider_qwen": "阿里云 Qwen",
         "aiProvider_tencentcloud": "腾讯云 TokenHub",
@@ -7965,10 +7965,10 @@ export default {
         "freeForever": "Folia 完全免费，所有功能对所有人开放。",
         "noPaidTier": "官方没有付费会员、激活码或「解锁版」，也永远不会向您收取任何费用。",
         "paidIsScam": "如果您是从第三方渠道付费获得的，那不是官方行为，请尽快申请退款。",
-        "joinGroup": "加入官方 QQ 群",
-        "joinGroupHint": "官方 QQ 群 {{number}} · 点击复制群号",
+        "joinGroup": "打开项目仓库",
+        "joinGroupHint": "项目地址：github.com/whr0115/folia",
         "groupCopied": "群号已复制",
-        "officialChannels": "软件内与官方 QQ 群是我们唯一发布消息的地方。",
+        "officialChannels": "本版本只在 github.com/whr0115/folia 发布。",
         "acknowledge": "我知道了"
     },
     "ponder": {
