@@ -16,7 +16,6 @@ import type {
 } from '../../types';
 import type { VisualizerSharedProps } from './definition';
 import type { BackgroundSettingsSlice, BackgroundTuningDefinition, StoredTuning, StoredTuningAdapter, VisualizerTuningAdapter } from './tuningDefinition';
-import { TUNING_META } from './tuningMeta';
 
 // src/components/visualizer/tuningRegistry.ts
 // Pure-data registry for transporting heterogeneous visualizer tuning without importing renderers.
@@ -75,29 +74,23 @@ export const getVisualizerTuningModes = (): string[] => [...adaptersByMode.keys(
 export const getVisualizerTuning = (mode: string): VisualizerTuningAdapter | undefined => adaptersByMode.get(mode);
 
 // The backgrounds' tunings are stored the same way, but ride no bundle: a background reads its own from the background config.
-// P0-4（背景部分）：背景调参只 eager TUNING_META 里的纯字段，实现走 lazy glob；
-// 切换背景时才加载对应 tuning.ts。样式主体（各样式目录下的 tuning.ts）仍保留 eager：
-// 它的 storage.read / merge / reset 是 store 启动时恢复用户数据的同步实现，
-// 一旦 lazy 就会破坏「数据读写结果保持不变」这条硬前提，收益由
-// visualizer/registry.tsx 与 library/registry.ts 两个大头承担。
-const backgroundTuningLoaders = import.meta.glob<{ default: BackgroundTuningDefinition }>('./backgrounds/*/tuning.ts');
-const backgroundTunings: BackgroundTuningDefinition[] = TUNING_META
-    .filter(meta => meta.background)
-    .map(meta => ({
-        mode: meta.mode,
-        settingsKey: meta.settingsKey,
-        settingsSetterKey: meta.settingsSetterKey,
-        settingsResetterKey: meta.settingsResetterKey,
-    } as unknown as BackgroundTuningDefinition));
+// 背景调参必须 eager，不能走 lazy：
+// useVisualizerSettingsStore 在**模块求值期**就遍历 getStoredVisualizerTunings()，
+// 同步调用 readStoredTuning -> localStorage.getItem(storage.key) 并展开 defaults。
+// P0-4 曾把这里换成静态元数据造的占位对象（只有 4 个字段名，没有 defaults/storage），
+// 于是启动期读 undefined.key 抛 TypeError，bootstrap 的动态 import 变成未处理拒绝，
+// 开屏日志停在 (5/11) 不再前进。背景 settings.ts 同理：store 求值期就要拿到分片函数。
+// 这 6 个 tuning.ts / 若干 settings.ts 都是纯数据加小函数，eager 的解析成本可忽略；
+// 换回来后默认值、存储键、merge/reset 与上游完全一致，用户设置不会丢。
+const backgroundTuningModules = import.meta.glob<{ default: BackgroundTuningDefinition }>(
+    './backgrounds/*/tuning.ts', { eager: true });
+const backgroundTunings: BackgroundTuningDefinition[] = Object.values(backgroundTuningModules)
+    .map(module => module.default)
+    .filter((tuning): tuning is BackgroundTuningDefinition => Boolean(tuning));
 
-/** 切背景时把该背景的真实实现合并进来（settingsKey 等元数据已在静态表里）。 */
-export const ensureBackgroundTuningLoaded = async (mode: string): Promise<void> => {
-    const loader = backgroundTuningLoaders[`./backgrounds/${mode}/tuning.ts`];
-    if (!loader) return;
-    const module = await loader();
-    const impl = module.default;
-    const index = backgroundTunings.findIndex(item => item.mode === mode);
-    if (index >= 0 && impl) backgroundTunings[index] = impl;
+/** 实现已随主 chunk eager 加载，保留导出名兼容调用方；无需再按 mode 合并。 */
+export const ensureBackgroundTuningLoaded = async (_mode: string): Promise<void> => {
+    // no-op: every background tuning is already present in backgroundTunings.
 };
 
 /** The tunings the backgrounds declared, each under its background's id. */
@@ -120,28 +113,20 @@ export const backgroundTuningActions = (settings: Record<string, unknown>): Reco
     }]),
 );
 
-const backgroundSettingsLoaders = import.meta.glob<{ default: BackgroundSettingsSlice }>('./backgrounds/*/settings.ts');
-const backgroundSettingsCache = new Map<string, BackgroundSettingsSlice>();
+const backgroundSettingsModules = import.meta.glob<{ default: BackgroundSettingsSlice }>(
+    './backgrounds/*/settings.ts', { eager: true });
+const backgroundSettingsSlices: BackgroundSettingsSlice[] = Object.values(backgroundSettingsModules)
+    .map(module => module.default)
+    .filter((slice): slice is BackgroundSettingsSlice => Boolean(slice));
 
-/** 背景设置分片也走 lazy；首次取用时发起加载，返回已缓存的实现（缺失时为空，不阻塞启动）。 */
+/** 同上：启动期已同步可用，保留导出名兼容调用方。 */
 export const ensureBackgroundSettingsLoaded = async (): Promise<void> => {
-    await Promise.all(Object.entries(backgroundSettingsLoaders).map(async ([path, load]) => {
-        try {
-            const module = await load();
-            if (module.default) backgroundSettingsCache.set(path, module.default);
-        } catch (error) {
-            console.error('[TuningRegistry] background settings failed:', path, error);
-        }
-    }));
+    // no-op: every settings slice is already loaded eagerly.
 };
 
 /** The backgrounds' stored settings that are no tuning object: each builds its own store fields. */
-export const getBackgroundSettingsSlices = (): BackgroundSettingsSlice[] => {
-    void ensureBackgroundSettingsLoaded();
-    return [...backgroundSettingsCache.values()];
-};
+export const getBackgroundSettingsSlices = (): BackgroundSettingsSlice[] => backgroundSettingsSlices;
 
-/** The tunings that declare where they are stored, the styles' and the backgrounds': the settings store builds its fields and actions from these. */
 export const getStoredVisualizerTunings = (): StoredTuning[] => [
     ...adapters.filter((adapter): adapter is StoredTuningAdapter => Boolean(adapter.storage && adapter.settingsResetterKey)),
     ...backgroundTunings,

@@ -297,7 +297,9 @@
           }
         }, true);
         w.addEventListener('unhandledrejection', function (event) {
-          var r = event && event.reason ? String(event.reason) : '未处理的 Promise 拒绝';
+          var reason = event && event.reason;
+          var r = reason && reason.stack ? String(reason.stack)
+                : reason ? String(reason) : '未处理的 Promise 拒绝';
           w.__foliaBootLog('error', 'Promise 未处理：' + r, true);
           if (/SyntaxError|Unexpected token|module/i.test(r)) {
             showHint('组件加载异常：详情见下方启动日志，应用会尝试继续启动。');
@@ -398,7 +400,7 @@
             elLog = q('boot-log'), elSplash = q('app-splash');
         if (!elSplash || !elLog || !elStage) return;
         var start = w.__foliaBootStart || Date.now();
-        var lastLogAt = start, currentIdx = 0, stopped = false;
+        var lastLogAt = start, currentIdx = 0, stopped = false, failed = false;
         var pending = w.__foliaBootPending || [];
         function push(item) {
           if (stopped) return;
@@ -451,8 +453,16 @@
           if (el) { el.textContent = text; el.style.opacity = '1'; }
           boot.log('hint', text);
         };
+        w.__foliaBootFail = function (detail) {
+          failed = true;
+          elState.className = 'boot-state is-stuck';
+          elStateText.textContent = '启动失败：模块加载异常';
+          var hint = q('app-splash-hint');
+          if (hint) { hint.textContent = '启动失败，详情见下方日志；重启应用可再试。'; hint.style.opacity = '1'; }
+          boot.log('error', '启动失败：' + (detail || '模块加载异常'), true);
+        };
         var timer = w.setInterval(function () {
-          if (stopped) return;
+          if (stopped || failed) return;
           var now = Date.now(), sec = Math.floor((now - start) / 1000), left = 90 - sec;
           elElapsed.textContent = '已等待 ' + sec + 's';
           elRemaining.textContent = left > 0 ? ('剩余 ' + left + 's') : '已超过 90s';

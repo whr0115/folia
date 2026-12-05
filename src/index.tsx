@@ -89,6 +89,14 @@ installHdrProjectionPreference();
 
 
 bootStep('bootstrap', '动态加载启动模块');
-void import('./bootstrap');
+// 动态 import 的 rejection 必须接住：模块求值期抛错（例如某个 store 启动时读不到字段）
+// 会让整条启动链断在这里、8 秒兜底都来不及注册，开屏就永远停在「动态加载启动模块」。
+// 把堆栈写进启动日志屏，下次一眼能定位到具体文件，而不是只看到一句「疑似卡住」。
+void import('./bootstrap').catch((error: unknown) => {
+    const detail = error instanceof Error ? (error.stack || error.message) : String(error);
+    bootLog('bootstrap', '启动模块加载失败：' + detail, true);
+    const fail = (window as unknown as { __foliaBootFail?: (d: string) => void }).__foliaBootFail;
+    if (fail) fail(detail);
+});
 // window.__foliaDev and the ?skipStartup / ?mockSong launch flags (src/dev/devLaunchFlags.ts).
 if (import.meta.env.DEV) void import('./dev/devTools');
