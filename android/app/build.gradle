@@ -50,6 +50,12 @@ android {
     compileSdk {
         version = release(37)
     }
+    // AGP 8.13 起 BuildConfig 默认不生成。MainActivity 用 BuildConfig.DEBUG 控制
+    // WebView 调试口（release 关 / debug 开），必须显式开启，否则干净环境会在
+    // MainActivity.kt 报 Unresolved reference 'BuildConfig'。
+    buildFeatures {
+        buildConfig = true
+    }
     defaultConfig {
         applicationId "top.izuna.foliamajor"
         minSdkVersion rootProject.ext.minSdkVersion
