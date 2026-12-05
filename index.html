@@ -22,7 +22,7 @@
     <script>
       (function () {
         var w = window;
-        // 常驻诊断层 diag-v4：独立 IIFE，不与后面的 polyfill 共用作用域。
+        // 常驻诊断层 diag-v5：独立 IIFE，不与后面的 polyfill 共用作用域。
         // 所有 DOM 都是 index.html 里写死的静态元素，即使本段之后的任何脚本
         // 全部抛错、React 根被清空、启动屏被移除，按钮和日志依然在。
         var LOG_LIMIT = 400, logs = [], t0 = Date.now(), autoOpenDone = false, ready = false;
@@ -52,17 +52,16 @@
           if (logs.length > LOG_LIMIT) logs.shift();
           render();
           try { w.localStorage.setItem('folia.diag.log', logs.join('\n')); } catch (e) {}
-          if (level === 'fatal' || level === 'error') flagFatal();
+          if (level === 'fatal') flagFatal();
         }
         function flagFatal() {
-          w.__foliaBootFatal = true;
           try {
             if (!btn) ensure();
             if (btn) {
               btn.style.background = '#7f1d1d';
               btn.style.borderColor = '#f87171';
               btn.style.color = '#fecaca';
-              btn.textContent = '日志 v4 ⚠ 有错误';
+              btn.textContent = '日志 v5 ⚠ 有错误';
             }
           } catch (e) {}
           maybeAutoOpen();
@@ -97,7 +96,7 @@
           return done;
         }
         var diag = {
-          version: 'diag-v4', logs: logs, add: add,
+          version: 'diag-v5', logs: logs, add: add,
           dump: function () { return logs.join('\n'); },
           copy: copy, open: open, close: close, toggle: toggle
         };
@@ -124,13 +123,21 @@
           })(levels[k]);
         }
         (function wait() { if (!document.body) { w.setTimeout(wait, 16); return; } ensure(); })();
-        add('diag', '常驻诊断层已启用 diag-v4');
+        add('diag', '常驻诊断层已启用 diag-v5');
       })();
       </script>
       <script>
       (function () {
         var w = window;
         var P = w.Promise;
+        // diag-v5 拆分脚本时误把下面这个辅助函数切掉了，导致 define is not defined，
+        // 整段 polyfill 及其后的 __foliaBootLog / error 监听全部没执行。这里补回。
+        function define(obj, key, value) {
+          if (obj && typeof obj[key] !== 'function') {
+            try { Object.defineProperty(obj, key, { configurable: true, writable: true, value: value }); }
+            catch (e) { obj[key] = value; }
+          }
+        }
         // ---- Chromium 60~79 缺失的内建 API（保持 ES5；只保证不抛异常，不追求功能等价） ----
         // 这段必须早于下面的 AbortSignal.timeout / Intl.Segmenter 兜底：60 级没有
         // AbortController，若先补 timeout 会构造出一个永远不会被 abort 的信号。
@@ -399,7 +406,6 @@
           if (/SyntaxError|Unexpected token|Unexpected reserved word/i.test(msg)) {
             showHint('兼容模式已启用：加载脚本时遇到语法差异，详情见下方启动日志。');
           }
-          if (isScriptError && w.__foliaBootFail) w.__foliaBootFail(msg);
         }, true);
         w.addEventListener('unhandledrejection', function (event) {
           var reason = event && event.reason;
@@ -485,7 +491,7 @@
         <div class="boot-state" id="boot-state"><span class="boot-dot"></span><span id="boot-state-text">运行中</span></div>
         <div class="boot-bar"><div class="boot-bar-fill" id="boot-bar-fill"></div></div>
         <div class="app-splash-hint" id="app-splash-hint">
-      <div style="position:absolute;right:14px;top:12px;z-index:3;color:#a1a1aa;font:11px/1 system-ui,sans-serif;letter-spacing:.5px;pointer-events:none;">构建 diag-v4</div>数字在走但阶段不变 = 卡在异步等待；数字也停了 = 主线程卡死</div>
+      <div style="position:absolute;right:14px;top:12px;z-index:3;color:#a1a1aa;font:11px/1 system-ui,sans-serif;letter-spacing:.5px;pointer-events:none;">构建 diag-v5</div>数字在走但阶段不变 = 卡在异步等待；数字也停了 = 主线程卡死</div>
       </div>
       <div class="boot-log" id="boot-log" aria-live="polite"></div>
     </div>
@@ -604,15 +610,15 @@
         }
       })();
     </script>
-      <!-- diag-v4：纯静态 HTML，不依赖任何 JS 执行。黑屏时右下角这个按钮一定在。 -->
+      <!-- diag-v5：纯静态 HTML，不依赖任何 JS 执行。黑屏时右下角这个按钮一定在。 -->
   <button id="folia-diag-btn" type="button"
     style="position:fixed;right:10px;bottom:10px;z-index:2147483647;padding:9px 14px;border:1px solid #f59e0b;border-radius:999px;background:rgba(24,24,27,.92);color:#fbbf24;font:600 13px/1 system-ui,sans-serif;letter-spacing:.5px;box-shadow:0 2px 10px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;"
-    onclick="(function(){var p=document.getElementById('folia-diag-panel');if(p){p.style.display=(p.style.display==='flex'?'none':'flex');}})()">日志 v4</button>
+    onclick="(function(){var p=document.getElementById('folia-diag-panel');if(p){p.style.display=(p.style.display==='flex'?'none':'flex');}})()">日志 v5</button>
   <div id="folia-diag-panel"
     style="position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483646;background:#09090b;color:#fafafa;padding:14px;box-sizing:border-box;display:none;flex-direction:column;font:13px/1.5 system-ui,sans-serif;">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-      <strong style="font-size:16px;">Folia 运行日志 · 诊断 v4</strong>
-      <span id="folia-diag-badge" style="color:#a1a1aa;font-size:12px;">构建标记：diag-v4（看到这行 = 新包）</span>
+      <strong style="font-size:16px;">Folia 运行日志 · 诊断 v5</strong>
+      <span id="folia-diag-badge" style="color:#a1a1aa;font-size:12px;">构建标记：diag-v5（看到这行 = 新包）</span>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
       <button id="folia-diag-copy" type="button" style="padding:7px 13px;border:1px solid #3f3f46;border-radius:8px;background:#27272a;color:#4ade80;font-size:13px;"
