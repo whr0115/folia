@@ -6800,7 +6800,7 @@ export default {
             },
             "startup": {
                 "title": "3. Startup is steadier and the log steps back",
-                "description": "Fixed a branch bug. The boot path is cleaner now: the splash leaves on schedule, a real failure shows the full stack with a reload button, and there is no black screen left to guess at. The log layer is static markup, so it survives even if a script fails. Once the real page is up I ask once whether you can see it; confirm, and the floating button retreats into the background and stops getting in the way. It is not switched off — a fatal error brings it back in red, and Help can open it at any time."
+                "description": "Fixed a branch bug. The app now opens straight into the main screen instead of leaving you on a black one. I moved the log into the background: once you confirm the page is visible, the floating button stops getting in the way, and it comes back on its own if anything breaks. Help can open it at any time."
             },
             "statusBarLyrics": {
                 "title": "4. Status-bar lyrics, on my own terms",
