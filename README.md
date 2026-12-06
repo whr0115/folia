@@ -1,116 +1,196 @@
-# Folia-Sonnet
+<p align="center">
+  <strong>Folia · Android 维护分支</strong><br/>
+  沉浸式歌词播放器 · 由 <a href="https://github.com/whr0115/folia">whr0115/folia</a> 独立维护
+</p>
 
-将 Folia 打包到 Android 平台的实验性项目。它不是官方 Android 客户端，也不代表 Folia 主项目的移动端计划；本仓库版本基于 **Folia-major 0.7.29**（社区版 `0.7.29.2`），仓库地址 [Folia-CE/folia-sonnet](https://github.com/Folia-CE/folia-sonnet)。
+<p align="center">
+  <a href="https://github.com/whr0115/folia/releases"><img alt="release" src="https://img.shields.io/github/v/release/whr0115/folia?label=release"/></a>
+  <a href="https://github.com/whr0115/folia/blob/main/LICENSE"><img alt="license" src="https://img.shields.io/github/license/whr0115/folia"/></a>
+  <a href="https://github.com/whr0115/folia/stargazers"><img alt="stars" src="https://img.shields.io/github/stars/whr0115/folia?style=social"/></a>
+</p>
 
-> [!IMPORTANT]  
-> **装上去就能用，不需要自建后端。**
+> [!IMPORTANT]
+> **装上去就能用，不需要自建后端，也不需要登录我的账号。**
 >
-> 本版本已内置**本地登录**：网易云、QQ 音乐（QQ 扫码与微信扫码）、酷狗的接口代码都打进了包里，  
-> 由 Android 原生桥（OkHttp + 系统 Cookie 罐）直接代发请求。扫码登录后，搜索、歌单、歌词、封面、  
-> 播放地址全部由 App 自己向官方服务器取，**不经过任何第三方中转服务器**。
+> 网易云、QQ 音乐、酷狗的登录接口代码已打进包里，由 Android 原生桥直接代发请求；
+> 扫码登录后，搜索、歌单、歌词、封面、播放地址全部由 App 自己向官方服务器取，
+> **不经过任何第三方中转服务器**。未配置可选 AI 主题服务时，只有 AI 主题生成等少量功能不可用，
+> 听歌、歌词、封面、本地音乐不受影响。
 >
-> 源码本身不含任何内置的第三方后端地址。未配置可选的 AI 主题服务时，只有 AI 主题生成与少量歌词  
-> 代理不可用，听歌、歌词、封面、本地音乐等其余功能不受影响。
+> 版本检查与下载统一走 **本仓库的 GitHub Releases**：
+> <https://github.com/whr0115/folia/releases>。应用内「设置 → 帮助 → 检查更新」读的是同一份 latest。
 
-## 项目简介
+## 目录
 
-Folia 是一个以全屏沉浸式歌词播放为核心的在线音乐播放器，支持网易云、QQ 音乐、酷狗、汽水音乐、Navidrome  
-与本地音乐库，通过智能歌词匹配、AI 生成配色主题以及多种全屏歌词动画提供独特的听歌体验。
+- [这是什么](#这是什么)
+- [本仓库维护了什么](#本仓库维护了什么)
+- [功能一览](#功能一览)
+- [安装与更新](#安装与更新)
+- [需要的权限](#需要的权限)
+- [兼容性与已知边界](#兼容性与已知边界)
+- [常见问题](#常见问题)
+- [从源码构建](#从源码构建)
+- [反馈与问题](#反馈与问题)
+- [来源与许可证](#来源与许可证)
+- [法律与免责声明](#法律与免责声明)
 
-这个仓库做的是同一套 Web 代码的 Android 容器（Capacitor），并补齐移动 / 壁纸场景才需要的那部分：
+## 这是什么
 
-| 模块        | 说明                                                                 |
-| --------- | ------------------------------------------------------------------ |
-| 本地登录      | 内置接口代码 + 原生桥，扫码登录三家平台，不依赖任何自建后端。                                   |
-| 动态歌词壁纸    | 可作为系统动态壁纸运行；「跟随」模式下壁纸画的就是播放页那套可视化。背景支持模糊封面 / 主题色 / 自选图片 / 自选视频。    |
-| 可视化叠层     | 壁纸之上的一层 WebView，跑的是播放页同一个渲染器，画面与播放页一致。                             |
-| 音乐锁屏      | 锁屏界面上也挂同一层叠层，与桌面叠层完全一致；底部控制条自上有退出（ˇ）/ 封面 / 歌名 / 进度条 / 上一首·播放暂停·下一首，也可设成「只在锁屏上出现」。 |
-| 原生锁屏歌词    | ColorOS 16+ 上把歌词写进 `MediaMetadata["lyricInfo"]`，交给系统锁屏 / AOD 原生渲染。 |
-| 安全区避让     | 挖孔 / 状态栏 / 底部导航栏由原生算好写进 `--folia-safe-area-*`，只挪落在里面的控件，背景照旧铺到边。 |
-| 刘海 / 挖孔适配 | 清掉系统垫给 decor 的 cutout padding，沉浸式下不再留黑边。                           |
-| 状态栏歌词     | 与 Lyricon 同步：换歌、播放暂停、拖动跳变、转屏等事件推送，段内推进归原生。                         |
-| 前台播放      | 前台服务 + 媒体通知，通知栏 / 锁屏 / 耳机按键的控制回到 App。                              |
-| 播放时保持常亮   | 可选开关：只在播放中钉住屏幕，暂停 / 退到后台立刻交还给系统。                                   |
-| 模组系统（Node 宿主） | 模组在手机上跑在 APK 内置的 Node.js 运行时里（`folia-node` assets + libnode），桌面版能装的 Folium 模组这里也能装。 |
-| 原生分析模型    | 智能动感模式的两个分析模型（拍点 `beat_this`、分轨 `htdemucs`）在原生侧跑 onnxruntime：熄屏、后台切歌都不断，分析的峰值负载也压得住。 |
-| 内置释出策略    | 原生库压缩进 APK（`jniLibs.useLegacyPackaging`），整包从 266MB 降到约 196MB；代价是安装时系统解压，占用比下载大。 |
-| AI 歌词动画导演  | 由 AI 按歌曲挑动画样式并调参，只对**上游自带**的样式开放；本仓库自加的与模组投稿的一律锁定，避免 AI 选到预期之外的画面。 |
+Folia 是一个以**全屏沉浸式歌词播放**为核心的音乐播放器：搜索并播放网易云、QQ 音乐、酷狗、汽水音乐、
+Navidrome 与本地曲库，用智能歌词匹配、AI 生成配色主题和多种全屏歌词动画营造听歌画面。
 
-上游 Folia 本身具备的能力：
+这个仓库是同一套 Web 代码的 **Android 容器（Capacitor）**，并补齐手机 / 壁纸场景才需要的能力：
+原生登录桥、动态歌词壁纸、可视化叠层、音乐锁屏、状态栏歌词、前台播放服务与老设备兼容。
 
-| 模块             | 说明                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------ |
-| 在线搜索与播放        | 搜索歌曲、歌手或专辑后即可播放，并自动加载相关封面与歌词。                                                              |
-| 本地音乐支持         | 可导入本地音频文件，在本地保存索引信息，不上传文件内容。                                                               |
-| 智能歌词匹配         | 本地歌曲可自动匹配在线歌词与封面，也支持手动修正匹配结果。                                                              |
-| 本地歌词文件识别       | 自动加载同目录同名 `.lrc`、`.vtt`、`.ttml`、`.qrc`、`.yrc`、`.krc` 歌词文件，或内嵌 LRC 歌词；适配 LDDC 生成的增强型逐字歌词格式。 |
-| Now Playing 接入 | 通过本机 [Now Playing](https://github.com/Widdit/now-playing-service/) 服务接入外部播放器的歌曲、时间轴与歌词信息。  |
-| AI 主题生成        | 基于歌曲情绪与歌词内容生成沉浸式背景与视觉参数。                                                                   |
-| 多端体验           | 提供 Web 部署方式，同时支持桌面端打包分发。                                                                   |
-| 模组系统（实验性）      | 桌面版可通过 Folium 模组添加歌词动画、背景、播放页图层、命令等，详见 [模组开发与贡献指南](docs/folium/contributing.md)。           |
+它由我个人维护，不是官方 Android 客户端，也不代表 Folia 主项目的移动端计划。
+当前基线为社区版 **0.7.29.2**，包名 `top.izuna.foliamajor`。
 
-## 参考项目
+| 项目 | 值 |
+| --- | --- |
+| 仓库 | <https://github.com/whr0115/folia> |
+| 发布 / 更新 | [Releases](https://github.com/whr0115/folia/releases) |
+| 默认分支 | `main` |
+| 许可证 | [AGPL-3.0](LICENSE) |
+| 主要技术栈 | React + TypeScript + Vite / Capacitor / Kotlin |
 
-本仓库站在这些项目之上，按来源分别对应上游主线、Web 版本、原生歌词协议、移动端适配参考，以及 Android 上 YouTube Music 登录那一套的移植出处：
+## 本仓库维护了什么
 
-| 项目                                                                                                | 关系                                                                              |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [chthollyphile/folia-major](https://github.com/chthollyphile/folia-major)                         | Folia 主线仓库。本仓库的 Web 代码跟随它演进，当前对应 **0.7.28**。                                    |
-| [Folia-CE/folia-sonnet](https://github.com/Folia-CE/folia-sonnet)                                 | 本仓库（社区版）。上游 Web / 桌面版的 fork，Android 容器与社区改动都在这里。                    |
-| [chthollyphile/folia-sonnet](https://github.com/chthollyphile/folia-sonnet)                       | Folia 的 Web / 桌面版本，本仓库最初 fork 自它。                                                |
-| [2706521883-lgtm/folia-qishui](https://github.com/2706521883-lgtm/folia-qishui)                   | 「汽水音乐」在线音源最先由它接入 Folia；**上游主线现已内置汽水**，本仓库跟随上游拿到这一音源（协议层、签名宿主与音频解密的原实现出自该项目）。 |
-| [Andrea-lyz/ColorOS-Live-Lyrics-Bridge](https://github.com/Andrea-lyz/ColorOS-Live-Lyrics-Bridge) | ColorOS 原生锁屏歌词（「媒体与播放」歌词页）的桥接协议参考。原生锁屏歌词那部分按它的协议写 `MediaMetadata["lyricInfo"]`。 |
-| [RemnantCloudGodofWar/folia-android](https://github.com/RemnantCloudGodofWar/folia-android)       | 同为 Folia 的 Android 化尝试，手机适配（紧凑布局、竖屏 / 横屏）与 AI 主题等做法参考了它。                        |
-| [EasonLai96/folia-major](https://github.com/EasonLai96/folia-major)                               | Android 上 YouTube Music 的真账号登录整套来自它的 [`android-v23`](https://github.com/EasonLai96/folia-major/releases/tag/android-v23) 版本：原生登录 Activity、Android Keystore 加密的会话持久化、secure-only Cookie 的签名与 canonical Origin 修复，以及 BotGuard poToken 加整首下载的音频路线。 |
-| [LBEILC/RhineLabUI](https://github.com/LBEILC/RhineLabUI)                                         | 莱茵生命终端界面的复刻（Three.js 三维档案阵列）。播放页的玻璃质感叠层、档案式排版与滚动数字 / 滚动标题等动效细节参考了它的设计与实现。 |
-| [maimai993/koishi-plugin-kkk](https://github.com/maimai993/koishi-plugin-kkk)                     | 同作者的多平台短视频 / 图文解析与动态推送插件。B 站内容解析（BV 号识别、视频信息、封面与作者字段）的取数思路参考了它。 |
-| [852wa/JIZURA](https://github.com/852wa/JIZURA)                                                   | 歌词 PV 自動構成ツール：逐字歌词动画的表达方式（拍点对齐、逐字入场 / 退场、滚动文字、按 seed 变化的自动排版）在歌词动效调优时参考。 |
-| [Timingyyds/Mineradio-Android](https://github.com/Timingyyds/Mineradio-Android)                   | 同类 Android 音乐客户端（横屏 H5 + Kotlin 壳 + Node.js 桥接 + Native C++）。把 Node.js 运行时打进 APK 的 assets 布局、H5 界面加密装载与原生桥的分层方式参考了它的结构。 |
+这一分支不追新平台，重点是把「装得上、开得开、看得见、改得动」做扎实。
+2026 年 12 月的 **Aurora Update** 把这些改动一次性收拢，应用内「设置 → 帮助 → 版本更新」里有完整八节说明：
 
-## Android 上的 YouTube Music
+1. **身份与发布源归位** — 首次启动的 QQ 群弹窗、原作者网盘分发、帮助页项目地址、更新检查、
+   AI 帮助与诊断反馈链接，全部指向 `whr0115/folia`；品牌名与包名保留，避免旧包装不上新包。
+2. **老 WebView 不再被拦** — 原生层不再按 Chromium 版本弹「版本过低」；前端语法目标降到 es2018，
+   补齐 `Object.entries`、`AbortController`、`Promise.finally / any`、`Intl.*`、`ResizeObserver`、
+   `randomUUID` 等老机缺失的内建 API。
+3. **启动链路可观测** — 补回被切丢的 `define` 辅助函数，启动屏 600ms 后无条件移除，
+   错误边界显示完整堆栈与「重新加载应用」，常驻诊断层在 HTML 里写死、不依赖脚本执行。
+4. **状态栏歌词换了一条干净的路** — 去掉依赖第三方 root / Xposed 模块的 Lyricon 入口；
+   新增的「状态栏歌词」用应用自己的悬浮窗贴到屏幕最顶上，开关、字号模式、自定义字号、宽度都能调。
+5. **字体市场只留能下的字体** — 换成本地 12 款 OFL 开源字体直链，不再解析第三方 HTML、
+   不再下载十几 MB 的整包 zip、不再触发「需购买 / 需授权」；列表、搜索、分页全在本地完成。
+6. **AI 生成主题清理** — 已停用的 FOLIA 官方免费渠道、机器码、额度、签到与贡献页面整块移除，
+   只留自己填 Key 的几家 AI。
+7. **登录页只留用得上的平台** — Spotify、YouTube Music、Apple Music 从登录窗口过滤；
+   过滤只在界面层，底层 provider 仍在，老账号与收藏不会在启动时报错。
+8. **日志退到后台** — 启动后弹一次「能看见正式页面了吗」，确认后日志按钮收起；
+   错误仍持续写进 localStorage，致命错误时按钮自动回来，帮助页可随时叫出日志。
 
-桌面端那几家的登录在本机能做的事，手机上不一定成立；YouTube Music 这一家现在是手机上的独一份：
+## 功能一览
 
-- 登录只能走 Google 的 cookie（YouTube 没给 YouTube Music 的 OAuth），所以由原生的一座登录 Activity（`android/app` 的 `YtmSignInActivity.java`）装自己的 WebView，登录完把 cookie 交回来。
-- **必须登录才可用**：我们不提供访客模式。会话验证过真账号才落盘，落盘由原生侧用 Android Keystore 的 AES-GCM 密钥加密（`YtmSessionStore.java`）；冷启动先读回来、问过 YouTube 确认还有效才放行。
-- 手机上行得通的：搜索、歌词、专辑、歌手、公开歌单与电台（`mix`）、播放（BotGuard 来源证明令牌 + 整首下载进缓存目录）。
-- 手机上**不支持**的：个人曲库、推荐 / 用户专辑、收藏与歌单增删、歌曲的红心。这些在界面上会直接说不支持，不返回一个空列表假装没有。
-- 已知限制：Google 可能拒绝「嵌在 App 里的浏览器」登录（页面会显示 Google 自己的提示），那种情况下没有别的退路。各处第三方协议来源记在 [`src/services/onlineMusic/UPSTREAMS.md`](src/services/onlineMusic/UPSTREAMS.md)。
+| 模块 | 说明 |
+| --- | --- |
+| 本地登录 | 内置接口代码 + 原生桥，扫码登录网易云 / QQ 音乐 / 酷狗，不依赖自建后端。 |
+| 在线与本地播放 | 搜索、歌单、专辑、歌词、封面、逐字歌词；本地音频与同目录 `.lrc` / `.ttml` / `.qrc` 等歌词文件。 |
+| 动态歌词壁纸 | 可作为系统动态壁纸运行，「跟随」模式下画的就是播放页那套可视化；背景支持模糊封面 / 主题色 / 自选图片与视频。 |
+| 可视化叠层 | 壁纸之上的 WebView，跑播放页同一个渲染器，画面与播放页一致。 |
+| 音乐锁屏 | 锁屏页挂同一层叠层，底部控制条含退出、封面、歌名、进度与播放控制；可设成只在锁屏出现。 |
+| 状态栏歌词 | 应用自己的悬浮窗贴在状态栏那一条，像酷狗那样显示单行歌词；**不需要 root**，字号与宽度可调。 |
+| 原生锁屏歌词 | ColorOS 上写 `MediaMetadata["lyricInfo"]`，交给系统锁屏 / AOD 渲染，由 ROM 决定是否显示。 |
+| 安全区与挖孔 | 挖孔 / 状态栏 / 导航栏由原生算好写进 `--folia-safe-area-*`，沉浸式下不留黑边。 |
+| 前台播放 | 前台服务 + 媒体通知，通知栏 / 锁屏 / 耳机按键控制回到 App。 |
+| 原生分析模型 | 智能动感模式的拍点与分轨模型在原生侧跑 onnxruntime，熄屏与后台切歌不断。 |
+| 字体市场 | 12 款 OFL 开源字体，直链下载，可应用到 App 内歌词与桌面歌词。 |
+| 更新日记 | 设置 → 帮助 → 版本更新，八节长文说明这一版改了什么。 |
+| 运行日志 | 设置 → 帮助 → 查看日志；出错时自动展开，可复制全部日志用于排障。 |
 
-## 汽水音乐音源
+## 安装与更新
 
-「汽水音乐」在线音源最先由 [2706521883-lgtm/folia-qishui](https://github.com/2706521883-lgtm/folia-qishui) 接入 Folia，**上游主线现已内置这一音源**，本仓库跟随上游获得它与网易云、QQ 音乐、酷狗、波点、YouTube Music 并列的完整能力：
+**安装**
 
-- 搜索、歌单、专辑、歌手、播放、歌词、扫码登录、我的喜欢、歌单收藏。
-- 封面右下角会显示汽水音乐 App 图标；「全部平台」合并视图也会把它算进去。
-- 桌面端通过 Electron 主进程内的隐藏窗口调用汽水官方签名组件（`bdms.node` / `metasecml.dll`）生成请求签名；加密音频由本机 `127.0.0.1` 随机端口代理解密后交给播放器。
-- **Android 端暂不可用**：汽水音乐的签名依赖 Windows 原生模块，Android 容器没有等效环境；在手机上选择「汽水音乐」会显示「需要桌面应用」。
+1. 到 [Releases](https://github.com/whr0115/folia/releases) 下载最新的 `folia-*-release.apk`；
+2. 允许「安装未知来源应用」后安装；
+3. 首次打开按提示登录音乐平台，需要浮层功能时按弹窗引导授权。
 
-> 注意：`electron/qishui/qishui-auth-v6/` 下的 `bdms.node` 与 `metasecml.dll` 来自汽水音乐官方客户端的 Web 安全组件，仅用于生成请求签名；它们随 folia-qishui 仓库以 AGPL-3.0 分发，版权归字节跳动与汽水音乐所有。
+**更新**
 
-## 范围与限制
+- 应用内：**设置 → 帮助 → 检查更新**，会读本仓库 Releases 的 latest 并显示下载进度；
+- 或直接在 Releases 页下载新 APK 覆盖安装。签名一致，覆盖安装不会丢账号与设置。
 
-- Android 容器基于 Capacitor。不承诺本地音乐扫描、Android Auto 或应用商店发布支持。
-- 音乐锁屏注册的是真正的锁屏页面（Activity），部分 ROM 会拦「后台弹出界面」，需要在系统设置里  
-  给本应用开「锁屏显示」；那种机型上该项无效。
-- 原生锁屏歌词只在 ColorOS 16+ 上生效，由 ROM 决定是否渲染，别的机型上是空操作。
-- 本仓库是非官方实验项目，不保证跟随 Folia-major 主仓库更新；请自行 fork、审计并维护你的副本。
-- 在线音乐、歌词、封面及其他第三方内容的版权归相应权利人所有。请遵守所在地法律及服务条款，并通过官方渠道支持正版内容。
+**注意**：包名 `top.izuna.foliamajor` 与签名保持一致，请不要混装其它来源的同名包；
+若之前装过不同签名的构建，需先卸载再安装。
 
-## 贡献者
+## 需要的权限
 
-感谢所有为本项目进行 Issue 提交、Bug 报告、想法建议、测试与代码编写的贡献者，均依据 all-contributors 规范进行统计
+| 权限 | 用途 | 不给会怎样 |
+| --- | --- | --- |
+| 网络 | 取歌曲、歌词、封面，检查更新 | 在线功能不可用，本地音乐仍可播。 |
+| 通知 | 前台播放服务与媒体通知 | 后台播放容易被系统回收。 |
+| 显示在其他应用上层 | 状态栏歌词、桌面悬浮歌词、可视化叠层 | 相关开关不会生效；点入口时会先弹引导，跳系统页授权后回来自动复查。 |
+| 无障碍设置 | 部分 ROM 还要求它才能让浮层稳定显示 | 引导弹窗里提供备用入口，由你决定是否开启；应用内不声明无障碍服务。 |
+| 后台弹出界面 / 锁屏显示 / 自启动 | ColorOS 等 ROM 上拉起音乐锁屏页 | 锁屏页可能被系统静默拦下；设置页有 ROM 自诊断与引导。 |
+| 读取本地音频 | 导入本地音乐 | 本地曲库为空。 |
 
-由于列表过长，贡献记录请见 [贡献者名单](CONTRIBUTORS.md)。
+**不需要 root，也不需要装 Xposed 模块。**
+
+## 兼容性与已知边界
+
+- **WebView 版本**：设计目标为 Chromium **87 及以上**完整可用（覆盖红米 Note 8 的 87）；
+  80~86 不再报「版本过低」，但未经真机验证；61~79 能解析模块并显示启动日志；
+  **60 及以下停在诊断页**——ESM 与动态 import 是语法门槛，要真支持需另出 ES5 包，属独立工程。
+- 音乐锁屏是真正的锁屏页面（Activity），部分 ROM 会拦「后台弹出界面」，需按系统设置放行。
+- 原生锁屏歌词只在特定 ColorOS 版本上生效，别的机型是空操作。
+- Android 容器基于 Capacitor，**不承诺**本地音乐全盘扫描、Android Auto 或应用商店分发。
+- 汽水音乐的签名依赖 Windows 原生模块，Android 端选择它会提示「需要桌面应用」。
+- 在线音乐、歌词、封面等第三方内容的版权归相应权利人所有。
+
+## 常见问题
+
+**装完打开黑屏 / 一直停在启动日志屏**
+右下角若有「日志」按钮，点开复制全部日志发到 Issue；按钮被收起时可在
+**设置 → 帮助 → 查看日志** 叫回来。确认页面能正常显示后，日志会自动退到后台，不再碍事。
+
+**状态栏歌词开关开了却什么都没有**
+检查「显示在其他应用上层」是否授权。点开关时会先弹权限引导；从系统设置页回来会自动复查。
+部分 ROM 还要额外打开「无障碍 / 后台弹出界面」，引导弹窗里有备用入口。
+
+**字体市场里的字体下载失败**
+字体直链由 jsDelivr 提供，需要能访问该 CDN；失败时弹窗会给出具体原因。
+清单里全部是 OFL 授权字体，没有购买 / 授权接口，也不会下载十几 MB 的整包。
+
+**退到后台再回来，界面卡一下**
+退后台会停掉 rAF 与动画、暂停视频、诊断层停止刷新 DOM；回前台时挂起的回调分帧补跑，
+不会在第一帧一次性堆完。若仍明显卡顿，请附上机型、Android 版本与 WebView 版本。
+
+**检查更新没反应**
+更新读的是 `api.github.com/repos/whr0115/folia/releases/latest`，国内网络可能不通；
+可直接打开 Releases 页手动下载。未认证时 GitHub API 有每 IP 每小时 60 次限流。
+
+## 从源码构建
+
+完整的环境要求、命令与产物签名见 [BUILD_README.md](BUILD_README.md)。最短路径：
+
+```bash
+npm ci
+npm run cap:sync:android
+cd android && ./gradlew assembleRelease
+```
+
+`cap:sync:android` 是仓库自带的正确链路（前端构建 → 模型校验 / 补齐 → `cap sync android`），
+不要拆开手写。产物在 `android/app/build/outputs/apk/release/`。
+
+## 反馈与问题
+
+- 提 Issue：<https://github.com/whr0115/folia/issues> —— 请附**机型 / Android 版本 / WebView 版本 / 复现步骤**，
+  有日志的话一并贴上（复制全部日志即可，不需要 root 或 logcat）。
+- 功能建议与 PR 同样欢迎；提交前请先看一下现有 Issue，避免重复。
+- 本仓库由我个人维护，回复可能不及时，但每条都会看。
+
+## 来源与许可证
+
+本仓库基于 Folia 社区版（AGPL-3.0）的 Web / 桌面代码及其 Android 容器继续维护，
+上游与协议来源的说明见源码内的 `src/services/onlineMusic/UPSTREAMS.md` 与各模块注释。
+所有指向外部的项目地址、更新源与反馈入口都收敛到本仓库；应用内不再出现原作者的群组、
+网盘分发或已停用的后台服务。
+
+字体市场收录的字体均为 **OFL 1.1** 授权，原样分发，授权详情见各字体仓库的 `OFL.txt`。
+
+本项目基于 [AGPL-3.0](LICENSE) 开源。使用、修改或分发前请阅读许可证全文；
+修改后再分发时，请同样以 AGPL-3.0 提供对应源码。
 
 ## 法律与免责声明
 
-本项目在 AI 的广泛协助下开发，因此仍可能存在细微或不易察觉的问题。若给你带来不便，敬请理解。
+本项目主要用于展示播放动效、界面设计与相关工程实现，仅供个人学习、技术交流与非营利测试使用，
+请勿用于商业盈利用途。项目在 AI 的广泛协助下开发，仍可能存在不易察觉的问题，若带来不便敬请理解。
 
-本项目主要用于展示播放动效、界面设计与相关工程实现。本仓库及其源代码仅供个人学习、技术交流与非营利测试使用，请勿将其用于商业盈利用途。
-
-请始终尊重数字版权，并在条件允许时通过官方平台支持正版音乐。
-
-## 许可证
-
-本项目基于 [AGPL-3.0](LICENSE) 许可证开源。使用、修改或分发前请阅读许可证全文。
+请始终尊重数字版权，遵守所在地法律与各音乐平台的服务条款，并在条件允许时通过官方渠道支持正版内容。

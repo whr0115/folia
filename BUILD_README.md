@@ -1,47 +1,78 @@
-# Folia 优化版 · 完整可构建仓库（0.7.29.1）
+# 构建说明 · whr0115/folia 维护分支
 
-本仓库是**完整源码**，不是补丁包。clone 下来直接构建即可。
+本仓库是**完整源码**，不是补丁包：clone 下来即可构建。当前基线为社区版 0.7.29.2，
+包名 `top.izuna.foliamajor`，更新源为本仓库的 GitHub Releases。
 
-## 基线
-`Folia-CE/folia-sonnet` tag `0.7.29.1` (commit `914a5b72861329d9c3b7761614bd6e8b2b76405c`)，
-已在本仓库把 P0/P1 优化**直接合并进源码路径**。
+## 环境要求
 
-## 已合并的改动（22 个文件，见 docs/OPTIMIZATION.md）
-- P0-1 模组功能块整体移除（原生插件 / Node 运行时 / 48MB so / 53MB 内置模组 / 启动链）
-- P0-2 i18n 按语言动态加载（五套语言、切换、回退行为不变）
-- P0-3 release 关闭 V8 inspector 与控制台桥接
-- P0-4 样式/曲库注册表改 lazy（清单、默认参数不变）
-- P1 Android 默认 1× 分辨率 + antialias off；30fps，掉帧 24、稳定回 30，不回 60
-- WebView 门槛 100 → 87，语法降到 es2018，加 ES5 兼容兜底
+| 组件 | 版本 |
+| --- | --- |
+| Node.js | 20 LTS 及以上 |
+| Java | Temurin 21（Android Gradle 插件要求 17+，实测 21 最稳） |
+| Android SDK | platform android-35 / android-36，build-tools 35.0.0，NDK（仓库内模型校验会用到） |
+| Gradle | 8.14.x（用仓库自带 wrapper 时以 `gradle/wrapper/gradle-wrapper.properties` 为准） |
+| 内存 | 建议 4GB 以上可用；Gradle 参数里已有 `-Xmx3000m -XX:+UseSerialGC`，小内存机器别删 |
 
-## 构建命令（TRAE / 云端电脑）
+`ANDROID_HOME` / `ANDROID_SDK_ROOT` 需指向 SDK 目录；首次构建会自动补齐 Gradle 依赖与 Node 依赖。
+
+## 构建命令
+
 ```bash
 npm ci
 npm run cap:sync:android
-cd android && ./gradlew assembleRelease
+cd android && ./gradlew assembleRelease --console=plain --no-daemon
 ```
-`npm run cap:sync:android` 是仓库自带的正确链路（`build:capacitor` 前端构建 →
-`models:android` 模型校验/补齐 → `cap sync android`），不要拆开手写。
-模型已在仓库内，脚本校验通过会直接跳过、不会联网下载。
-产物：`android/app/build/outputs/apk/release/app-release.apk`
 
-## 为保证「clone 完就能 build」做的取舍（重要）
-本次**物理删除**了约 101MB 的二进制与静态资源：
-`libnode.so`、`assets/folia-node/`、`public/mods/`、`mod-export.html`、cpp 三个文件。
-`src/mods/`、`modsCommands.ts`、`modsSurface.ts`、`java/.../mods/` 这几百个**纯文本源码**
-予以保留为死代码：它们不再被注册、不再启动 Node、不再复制进 APK；保留是为了让所有
-残留 import 仍能解析，避免删目录后 TS/Java 编译报 "Cannot resolve module"。
-若你要做源码级「不留残骸」，按编译报错逐条摘 import 即可（都是模组 UI 入口）。
+`npm run cap:sync:android` 是仓库自带的正确链路，依次做：
 
-## 需要你在构建后核对
-1. 五套语言逐一切换、缺省回退；全部歌词样式逐一切换、默认参数不变
-2. 分辨率/帧率设置项手动调高仍生效
-3. 设置页若仍显示模组菜单项，摘掉对应 UI 入口（允许改 UI）
-4. release 包 `chrome://inspect` 不可见、不刷控制台日志
-5. 冷启动 / 常驻内存 / APK 体积（应少约 101MB）
+1. `build:capacitor` —— 以 `FOLIA_BUILD_TARGET=capacitor` 跑 Vite 前端构建；
+2. `models:android` —— 校验 / 补齐原生分析模型，模型已在仓库内时直接跳过、不联网下载；
+3. `cap sync android` —— 把 web 产物、插件与原生配置同步进 `android/`。
 
-## 文档
-`docs/OPTIMIZATION.md` 改动说明 · `docs/删除清单.txt` 删除口径 ·
-`docs/自测结果.txt` 本机静态检查 · `docs/original/` 25 个原文件备份（不参与构建）
+**不要拆开手写这三步**：少了模型校验或用了错误的构建目标，产物会缺资源或在启动时报模型缺失。
 
-本机无 npm / Gradle / 真机，**未做实际构建与设备验收**，以上由打包方完成。
+产物：`android/app/build/outputs/apk/release/app-release-unsigned.apk`（或带签名的变体）。
+
+## 签名
+
+CI 与本地发布都用同一份 keystore，保证覆盖安装不丢数据。
+
+```bash
+zipalign -p -f -v 4 app-release-unsigned.apk folia-unsigned-aligned.apk
+apksigner sign --ks folia.jks --ks-key-alias folia \
+  --ks-pass pass:folia123 --key-pass pass:folia123 \
+  --out folia-0.7.29.2-release-signed.apk folia-unsigned-aligned.apk
+apksigner verify folia-0.7.29.2-release-signed.apk
+```
+
+**keystore 不要写进仓库**，也不要把口令贴到公开 Issue。发布产物命名沿用
+`folia-<version>-release.apk`，应用内更新检查按 `release` 后缀挑 APK。
+
+## 内存吃紧时
+
+- 保留 `-Xmx3000m -XX:MaxMetaspaceSize=512m -XX:ReservedCodeCacheSize=128m -XX:+UseSerialGC`；
+- 加 `-Pkotlin.compiler.execution.strategy=in-process -Porg.gradle.workers.max=2`；
+- 复用 `~/.gradle`、`node_modules` 与已下载的 SDK，别重新下载大文件；
+- 前端构建产物与 `android/app/src/main/assets/public/` 同步一次即可，重复 sync 会重写整个目录。
+
+## 构建后建议核对
+
+1. 五套语言逐一切换、缺省回退正常；
+2. 设置 → 帮助 → 版本更新能看到 Aurora Update 八节长文；
+3. 冷启动后弹一次「能看见正式页面了吗」，确认后右下角日志按钮收起；帮助页可手动叫回；
+4. 连接与集成 → 系统歌词里，状态栏歌词开关会先弹权限引导；
+5. 字体市场只显示 12 款 OFL 字体，点卡片能下载并应用；
+6. release 包不刷控制台日志、不暴露调试入口；
+7. 覆盖安装旧版不丢账号与设置（签名一致）。
+
+## 文档索引
+
+| 文件 | 内容 |
+| --- | --- |
+| `README.md` / `README.en.md` | 项目说明、安装更新、权限、兼容性、常见问题 |
+| `BUILD_README.md` | 本文件，构建与签名 |
+| `src/services/onlineMusic/UPSTREAMS.md` | 上游与协议来源 |
+| `docs/OPTIMIZATION.md` | 早期体积与启动优化记录 |
+| `LICENSE` | AGPL-3.0 全文 |
+
+真机验收需自行完成：仓库侧只做静态检查与构建链路校验，不代替设备测试。
