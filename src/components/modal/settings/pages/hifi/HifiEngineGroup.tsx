@@ -34,10 +34,7 @@ const LINUX_INSTALL_COMMANDS = [
  * manifest lists, unchanged, in the folder 原生音频组件. Downloaded by hand, then picked as an mpv
  * file of one's own. The Baidu link carries its extraction code.
  */
-const MPV_DRIVE_LINKS = [
-    { id: 'quark', labelKey: 'options.quarkDrive', url: 'https://pan.quark.cn/s/c6c57fff6d32' },
-    { id: 'baidu', labelKey: 'options.baiduDrive', url: 'https://pan.baidu.com/s/1VyUD0pgXam3fgd0Xqug9yg?pwd=9zcw' },
-] as const;
+const MPV_DRIVE_LINKS: readonly { id: string; labelKey: string; url: string }[] = []; // 网盘入口已移除
 
 const MIB = 1024 * 1024;
 
@@ -188,17 +185,7 @@ export const HifiEngineGroup: React.FC = () => {
                         <Reveal when={shownInstallError !== null}>
                             <Row sub label={<Status tone="error">{shownInstallError ? t(`hifi.errors.${shownInstallError}`) : ''}</Status>} />
                         </Reveal>
-                        <Reveal when={offerDrive}>
-                            <Row
-                                sub
-                                label={t('hifi.settings.driveDownload')}
-                                hint={t(HIFI_PLATFORM === 'darwin' ? 'hifi.settings.driveDownloadHintMac' : 'hifi.settings.driveDownloadHint', { version: download?.version ?? '' })}
-                            >
-                                {MPV_DRIVE_LINKS.map(link => (
-                                    <Button key={link.id} variant="quiet" onClick={() => void openOutsideLink(link.url)}>{t(link.labelKey)}</Button>
-                                ))}
-                            </Row>
-                        </Reveal>
+                        {/* 已移除：第三方网盘下载入口，统一从本仓库 Releases 获取 */}
                         <Reveal when={IS_LINUX && runtime !== null && !runtime.available}>
                             {LINUX_INSTALL_COMMANDS.map(({ distro, command }) => (
                                 <Row key={distro} sub label={distro}>

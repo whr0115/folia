@@ -14,7 +14,7 @@ import { TextField as UiTextField } from '@/components/ui';
 // export and import, the test and the save. The rows stay open while there is something unsaved,
 // so a switch just turned off can still be saved.
 
-const DEPLOY_DOCS_URL = 'https://folia-site.cielaniska.top/guide/deploy-sync';
+const DEPLOY_DOCS_URL = 'https://github.com/whr0115/folia#readme'; // 原部署文档站已停用
 
 export const SyncServerRows: React.FC = () => {
     const { t } = useTranslation();

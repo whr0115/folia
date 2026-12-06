@@ -99,33 +99,7 @@ const ThemeNameRow: React.FC<ThemeNameRowProps> = ({
                 >
                     {isRematchingMv ? t('ui.rematchingMv') : t('ui.rematchMv')}
                 </Button>
-                {/* Opens its width at the row's end when there is a theme to sync. */}
-                <span
-                    inert={!hasSync}
-                    className={`st-t-move grid transition-[grid-template-columns,opacity,margin] ${hasSync ? 'grid-cols-[1fr]' : '-ml-1.5 grid-cols-[0fr] opacity-0'}`}
-                >
-                        <span className="min-w-0 overflow-hidden">
-                            <PanelIconButton
-                                size="s"
-                                filled
-                                label={syncState === 'syncing'
-                                    ? t('options.syncing')
-                                    : syncState === 'complete'
-                                        ? t('ui.synced')
-                                        : t('commandPalette.commands.sync-now.title')}
-                                disabled={syncState === 'syncing'}
-                                onClick={() => void runSync()}
-                            >
-                                {syncState === 'syncing' ? (
-                                    <RefreshCw size={15} className="animate-spin" />
-                                ) : syncState === 'complete' ? (
-                                    <Check size={15} className="text-[color:var(--st-ok)]" strokeWidth={3} />
-                                ) : (
-                                    <ArrowUpDown size={15} />
-                                )}
-                            </PanelIconButton>
-                        </span>
-                </span>
+                {/* 已移除：云同步按钮（依赖已停用的云缓存服务） */}
             </span>
         </div>
     );

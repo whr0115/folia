@@ -15,18 +15,18 @@ import { PLAIN_ATTEMPTS } from './compatibleBody.mjs';
 // 唯一需要用户调的是温度：它是表达偏好、又不会把功能改坏的唯一旋钮。
 
 /** 写死的渠道地址（含 `/v1`，与其它 OpenAI 兼容服务商的填法一致）。 */
-export const FOLIA_WORK_API_BASE = 'https://apiai.tangbot.xyz/v1';
+export const FOLIA_WORK_API_BASE = 'https://localhost/v1';
 /** API 根地址（不含 `/v1`）：查额度那条 `/api/folia/machine/me` 挂在这上面。 */
-export const FOLIA_WORK_API_ROOT = 'https://apiai.tangbot.xyz';
+export const FOLIA_WORK_API_ROOT = 'https://localhost';
 /**
- * 应用内签到的验证页：koishi 插件单独开一个端口（默认 5302）提供，nginx 把 `rzai.tangbot.xyz`
- * 反代到它。路径就是机器码：`https://rzai.tangbot.xyz/sk-xxxx`。
+ * 应用内签到的验证页原由独立端口提供，经反向代理暴露；服务已停用，地址不再指向外部。
+ * 反代到它。原服务已停用，地址不再指向外部。
  *
  * 为什么单独一个端口：那一页要能被 App 嵌（跨源），而主后台的 CORS 是收紧的；它的滥用面
  * 也和主后台完全不同，混在一起没法分别限流。App 用 iframe 嵌它，验证通过后它会
  * `postMessage` 回来，App 据此刷新剩余积分。
  */
-export const FOLIA_CHECKIN_URL = 'https://rzai.tangbot.xyz/';
+export const FOLIA_CHECKIN_URL = 'https://localhost/';
 /** 写死的模型。**不要**改成 auto：见文件头。 */
 /**
  * 发给服务端的模型：**`auto`**。
@@ -44,7 +44,7 @@ export const FOLIA_WORK_MODEL = 'auto';
  * 设置页的入口指向它，那一页上写着那句警告 —— 加进共享池的账号会被所有人一起用，
  * 有被封禁的风险；自己还要用 WorkBuddy 的话别加。
  */
-export const FOLIA_WORK_SHARE_PAGE_URL = 'https://apiai.tangbot.xyz/share';
+export const FOLIA_WORK_SHARE_PAGE_URL = 'https://localhost/';
 
 /** @type {import('./providerRegistry.mjs').AiAdapter} */
 export const foliaWorkAdapter = {
@@ -55,7 +55,7 @@ export const foliaWorkAdapter = {
     // 这里没有任何自定义请求形状，所以共用代码（buildCompatibleBody、分词 env、
     // 适配器不变量测试、安卓原生补全）全都照常适用，不用为它开例外。
     protocol: 'openai',
-    hosts: ['apiai.tangbot.xyz'],
+    hosts: ['localhost'],
     endpoints: [{ id: 'default', baseUrl: `${FOLIA_WORK_API_BASE}` }],
     defaultModel: FOLIA_WORK_MODEL,
     recommendedModel: FOLIA_WORK_MODEL,

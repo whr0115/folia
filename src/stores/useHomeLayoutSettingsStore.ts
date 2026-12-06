@@ -75,7 +75,7 @@ export const useHomeLayoutSettingsStore = create<HomeLayoutSettingsState>((set, 
     showHomeTabAlbums: getStoredBoolean('show_home_tab_albums', true),
     showHomeTabLocal: getStoredBoolean('show_home_tab_local', true),
     showHomeTabExplore: getStoredBoolean('show_home_tab_explore', true),
-    showHomeTabCloud: getStoredBoolean('show_home_tab_cloud', true),
+    showHomeTabCloud: false, // 服务已停用，旧设备里存过的 true 也不再生效
     handleSetHomeLayoutStyle: () => {
         if (typeof window !== 'undefined') {
             localStorage.setItem('home_layout_style', 'grid');

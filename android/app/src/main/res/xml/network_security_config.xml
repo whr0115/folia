@@ -33,8 +33,7 @@
         <domain includeSubdomains="true">localhost</domain>
     </domain-config>
     <domain-config cleartextTrafficPermitted="true">
-        <!-- 自托管 API -->
-        <domain includeSubdomains="true">folia.tangbot.xyz</domain>
+        <!-- 自托管 API 域名已移除 -->
         <!-- 酷狗 fs CDN -->
         <domain includeSubdomains="true">kugou.com</domain>
         <!-- QQ 音乐媒体 CDN -->

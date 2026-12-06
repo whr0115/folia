@@ -117,8 +117,8 @@ interface SettingsModalProps {
     customTheme?: DualTheme | null;
 }
 
-const QUARK_DOWNLOAD_URL = 'https://pan.quark.cn/s/6e4c6fa3bc6f';
-const BAIDU_DOWNLOAD_URL = 'https://pan.baidu.com/s/1f0x3g-8PMcNCO-TJ5z1rPw?pwd=flia';
+const QUARK_DOWNLOAD_URL = 'https://github.com/whr0115/folia/releases'; // 统一走本仓库 Releases
+const BAIDU_DOWNLOAD_URL = 'https://github.com/whr0115/folia/releases'; // 统一走本仓库 Releases
 const DEFAULT_UPDATE_CHANNEL: 'realeco' | 'limo' | 'cielo' | 'internal' = __APP_RELEASE_CHANNEL__ === 'limo'
     ? 'limo'
     : __APP_RELEASE_CHANNEL__ === 'cielo'

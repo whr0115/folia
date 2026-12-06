@@ -125,9 +125,7 @@ export const resolveHomeTabs = ({
     ...(visibility.explore && online.canUseExplore ? [{ key: 'explore' as const, label: { key: 'home.explore' } }] : []),
     ...(visibility.albums ? [{ key: 'albums' as const, label: { key: 'home.albums' }, disabledReason: resolveOnlineTabUnavailableReason(online, 'albums') }] : []),
     ...(visibility.local ? [{ key: 'local' as const, label: { key: 'localMusic.folder' }, disabledReason: resolveLocalUnavailableReason(localAvailability) }] : []),
-    // 「AI 主题」：云端缓存里所有做过主题的歌。它排在「本地」后面 —— 两者都不是某个平台
-    // 的歌单，属于「别的来源」那一档。点它不铺墙（云端压根没有歌单），直接进曲目列表。
-    ...(visibility.cloud ? [{ key: 'cloud' as const, label: { key: 'home.aiTheme' } }] : []),
+    // 「AI 主题」页签已移除：它读的是已停用的云缓存歌单接口，留着只会是一个空页。
     ...(navidromeEnabled ? [{ key: 'navidrome' as const, label: { key: 'navidrome.title', fallback: 'Navidrome' } }] : []),
 ];
 

@@ -29,7 +29,7 @@ type ModManagerProps = {
 type Notice = { kind: 'ok' | 'error'; text: string };
 
 /** Where mods are published; linked from the toolbar and from the switched-off placeholder. */
-export const MOD_MARKET_URL = 'https://folium-compound.cielaniska.top/';
+export const MOD_MARKET_URL = 'https://github.com/whr0115/folia#readme'; // 原模组市场已停用
 
 /**
  * 随包内置、作为「歌词动画样式」直接提供给用户的模组：它们没有需要用户管理的内容，
@@ -257,20 +257,8 @@ export const ModManager: React.FC<ModManagerProps> = ({ classes, isDaylight, the
 
     const toolbarButtonClass = `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40`;
 
-    const marketLink = (
-        <a
-            href={MOD_MARKET_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={openLinkExternally}
-            className={`${toolbarButtonClass} ${classes.ghostButton}`}
-            style={{ color: 'var(--text-primary)' }}
-        >
-            <Store size={12} />
-            {t('mods.market')}
-            <ExternalLink size={11} className="opacity-50" />
-        </a>
-    );
+    // 模组市场站点已停用，按钮不再渲染。
+    const marketLink = null;
 
     if (!bridgeAvailable) {
         return (

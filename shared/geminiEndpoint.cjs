@@ -6,7 +6,7 @@
 // （test/unit/shared/geminiEndpoint.test.ts 对照两份的输出）。
 //
 // 为什么要可配：官方域名在不少网络里根本连不上，用户会自己反代一层（比如把
-// https://generativelanguage.googleapis.com 反代到 https://apig.tangbot.xyz）。
+// https://generativelanguage.googleapis.com 反代到官方地址）。
 // 地址写死的话，填了 Key 也永远发不出去 —— 而报错只会是一次「请求失败」，看不出是域名的问题。
 
 /**
@@ -14,7 +14,7 @@
  *
  * 它同时也是「设置里留空」时的回落值 —— 空字符串永远解析成这一个，改这里就等于改所有人的默认。
  */
-const GEMINI_DEFAULT_API_BASE = 'https://apig.tangbot.xyz';
+const GEMINI_DEFAULT_API_BASE = 'https://generativelanguage.googleapis.com';
 
 /** 模型是宿主决定的（设置里没有 Gemini 的模型字段），端点靠它拼出来。 */
 const GEMINI_DEFAULT_MODEL = 'gemini-3-flash-preview';
@@ -36,7 +36,7 @@ const sanitizeGeminiUrlInput = (raw) => String(raw ?? '')
  *
  * 三种填法都接受：
  *  - 留空 → 默认反代地址；
- *  - 只填域名 / 前缀（https://apig.tangbot.xyz）→ 按官方路径补成
+ *  - 只填域名 / 前缀（官方 API 域名）→ 按官方路径补成
  *    `/v1beta/models/<模型>:generateContent`。反代通常把整条路径一起反代，所以
  *    填官方域名 https://generativelanguage.googleapis.com 也能回到官方；
  *  - 已经填到动作名（.../models/xxx:generateContent）→ 原样用，不再动它。

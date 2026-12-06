@@ -27,7 +27,7 @@ import {
 /**
  * 版本清单地址。
  *
- * fork 自己的更新走 GitHub Releases 的 latest —— 上游那份静态清单（cdn.tangbot.xyz/update.json）
+ * fork 自己的更新走 GitHub Releases 的 latest —— 上游那份静态清单
  * 里的 download_url 不带扩展名，解析出来是「没有可安装的 APK」；而且上面写的是上游的版本号，
  * 与本 fork 的 0.7.29.x 对不上。CI 打出来的产物名是 `folia-<version>-release.apk`，
  * 正好能被下面按后缀挑产物的逻辑认出来。

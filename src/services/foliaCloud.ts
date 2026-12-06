@@ -2,7 +2,8 @@
 // 云服务地址与开关。云缓存（AI 主题 / AI 导演的结果复用）和字体市场共用同一份配置：
 // 它们是同一个后端提供的两项能力，用户只需要填一次地址。
 //
-// 默认指向官方那个地址，自建的用户把地址换成自己的即可。
+// 原作者提供的云服务已停用：默认关闭，且下面的开关恒为 false，
+// 所有依赖它的入口都不会再发出网络请求。
 
 /*
  * 换过一次键名，别再换回来。
@@ -17,17 +18,17 @@
 const STORAGE_KEY = 'foliaCloudSettings.v2';
 export const FOLIA_CLOUD_SETTINGS_CHANGED_EVENT = 'folia-ai-cloud-cache-settings-changed';
 
-export const DEFAULT_CLOUD_BASE_URL = 'https://apif.tangbot.xyz';
+export const DEFAULT_CLOUD_BASE_URL = 'https://localhost';
 
 export interface FoliaCloudSettings {
-    /** 云缓存开关。默认打开 —— 没填 Key 的人也能靠它拿到主题。 */
+    /** 云缓存开关。服务已停用，恒为关闭。 */
     enabled: boolean;
     /** 云服务地址（不含 /api）。 */
     baseUrl: string;
 }
 
 export const DEFAULT_FOLIA_CLOUD_SETTINGS: FoliaCloudSettings = {
-    enabled: true,
+    enabled: false,
     baseUrl: DEFAULT_CLOUD_BASE_URL,
 };
 
@@ -54,7 +55,7 @@ export const readFoliaCloudSettings = (): FoliaCloudSettings => {
         }
     }
     cachedSettings = {
-        enabled: parsed?.enabled === undefined ? true : parsed.enabled !== false,
+        enabled: false,
         baseUrl: normalizeBaseUrl(parsed?.baseUrl) || DEFAULT_CLOUD_BASE_URL,
     };
     return { ...cachedSettings };
@@ -88,7 +89,8 @@ export const subscribeFoliaCloudSettings = (listener: () => void): (() => void) 
 
 export const getFoliaCloudSettingsVersion = (): number => settingsVersion;
 
-export const isFoliaCloudCacheEnabled = (): boolean => readFoliaCloudSettings().enabled;
+// 服务已停用：无论本地存过什么值，一律不允许发请求。
+export const isFoliaCloudCacheEnabled = (): boolean => false;
 
 export const resolveCloudBaseUrl = (): string => readFoliaCloudSettings().baseUrl;
 

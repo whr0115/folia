@@ -330,6 +330,8 @@ export const highlightWordsPresent = (words: readonly string[], lyricText: strin
  * 那条路还会按歌名兜底一层。
  */
 export const fetchEntry = async (kind: AiCloudCacheKind, key: string): Promise<unknown> => {
+    // 云缓存服务已停用：任何按已知键直取都不再发出网络请求。
+    if (!isFoliaCloudCacheEnabled()) return null;
     /* 本地先看：这条键取过一次就不用再打扰服务器。 */
     const local = await readLocalCloudEntry(kind, key);
     if (local) return local.payload;

@@ -25,7 +25,7 @@ import { useSettingsPage } from './settingsPageContext';
 // Linux glow fix, the Windows render GPU), and which parts of the interface play reduced motion.
 
 /** Docs page behind the "Fix lyric animation freeze on Linux" switch. */
-const CHROMIUM_FD_EXHAUSTION_DOCS_URL = 'https://folia-site.cielaniska.top/guide/chromium-fd-exhaustion';
+const CHROMIUM_FD_EXHAUSTION_DOCS_URL = 'https://github.com/whr0115/folia#readme'; // 原文档站已停用
 
 /** The rate the frame-rate cap starts at when it is switched on. */
 const FRAME_RATE_WHEN_SWITCHED_ON = 120;

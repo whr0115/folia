@@ -11,7 +11,7 @@
 
 import { findOpenSourceFont, searchOpenSourceFonts } from './openSourceFonts';
 
-const PREVIEWER = 'https://previewer.fonts.net.cn/canvas.php';
+const PREVIEWER = 'https://localhost/'; // 原预览服务已停用，该目录层未被引用
 
 /**
  * 分类胶囊：前两组是「全部 / 中文」，中间按风格，最后按来源。

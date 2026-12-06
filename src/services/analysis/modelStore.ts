@@ -19,7 +19,7 @@
 export type DownloadableModel = 'beat_this' | 'htdemucs';
 
 /** Where the weights are hosted. They are not in the installer or the APK; this is the only source. */
-export const MODEL_CDN_BASE = 'https://cdn.tangbot.xyz/automix';
+export const MODEL_CDN_BASE = 'https://localhost/automix'; // 原 CDN 已停用；分析模型总开关本身也是关的
 
 /** The cache that holds them once downloaded, so a second launch costs nothing. */
 const CACHE_NAME = 'folia-automix-models';

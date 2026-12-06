@@ -110,7 +110,7 @@ const AiProviderSettings: React.FC<AiProviderSettingsProps> = ({ settingsCardCla
         setCredits(result);
         setCreditsState(result === null ? 'unknown' : 'ready');
     };
-    React.useEffect(() => { void refreshCredits(); }, []);
+    // 已移除：打开设置就向停服的额度接口发请求。
 
     // 即改即存：没有「保存」按钮，避免用户填完忘了提交。
     const update = (patch: Parameters<typeof writeAiSettings>[0]) => {
@@ -348,65 +348,7 @@ const AiProviderSettings: React.FC<AiProviderSettingsProps> = ({ settingsCardCla
                     </div>
                 )}
 
-                {/* 免费渠道：机器码（可复制）+ 剩余额度 + 贡献账号 */}
-                {isFreeChannel && (
-                    <>
-                        <div className="space-y-1.5 text-left">
-                            <div className="flex items-center justify-between gap-4">
-                                <span className="text-sm opacity-70 shrink-0" style={{ color: 'var(--text-secondary)' }}>
-                                    {t('options.aiMachineCodeTitle')}
-                                </span>
-                                <code className="text-[11px] break-all text-right select-all" style={{ color: 'var(--text-primary)' }}>
-                                    {machineCode}
-                                </code>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Button
-                                    onClick={() => void copyMachineCode(machineCode, t)}
-                                    className={ghostButtonClass}
-                                    style={{ color: 'var(--text-primary)' }}
-                                >
-                                    <Copy size={13} />
-                                    {t('options.aiMachineCodeCopy')}
-                                </Button>
-                                <Button
-                                    onClick={() => void refreshCredits()}
-                                    className={ghostButtonClass}
-                                    style={{ color: 'var(--text-primary)' }}
-                                >
-                                    <RefreshCw size={13} className={creditsState === 'loading' ? 'animate-spin' : ''} />
-                                    {t('options.aiCreditsRefresh')}
-                                </Button>
-                            </div>
-                            <span className="block text-[10px] opacity-45" style={{ color: 'var(--text-secondary)' }}>
-                                {t('options.aiMachineCodeHint')}
-                            </span>
-                        </div>
-                        {renderRow(
-                            t('options.aiCreditsTitle'),
-                            <span className="text-[11px] opacity-70" style={{ color: 'var(--text-primary)' }}>{creditsLabel}</span>,
-                            t('options.aiCreditsNote'),
-                        )}
-                        {/*
-                            签到：只有确认「已经绑定」才让点（没绑就签到等于对着空气点按钮），
-                            点开是内嵌的 Turnstile 小框，通过后由 koishi 那边加积分。
-                        */}
-                        <FoliaCheckinButton credits={credits} onCheckedIn={() => { void refreshCredits(); }} />
-                        <div className="space-y-1.5 text-left">
-                            <Button
-                                onClick={() => { void openExternalUrl(FOLIA_WORK_SHARE_PAGE_URL); }}
-                                className={ghostButtonClass}
-                                style={{ color: 'var(--text-primary)' }}
-                            >
-                                <ExternalLink size={13} />
-                                {t('options.aiShareAccountAction')}
-                            </Button>
-                            <span className="block text-[10px] opacity-45" style={{ color: 'var(--text-secondary)' }}>
-                                {t('options.aiShareAccountWarning')}
-                            </span>
-                        </div>
-                    </>
-                )}
+                {/* 已移除：停用的免费渠道（机器码 / 剩余额度 / 签到 / 贡献页面） */}
 
                 {!isFreeChannel && protocol !== 'gemini' && renderRow(
                     t('options.aiModel'),
@@ -536,77 +478,7 @@ const AiProviderSettings: React.FC<AiProviderSettingsProps> = ({ settingsCardCla
                 </div>
             </div>
 
-            {/* 云缓存：紧挨着 AI 歌词配置下面，默认打开；没填 Key 也能拉。
-                不再单独套一张带边框的卡 —— 外层已经是 kit 的 Group 卡片，这里再套一层
-                就是三层边框。改成组内的一行，用一条发丝线和上面分开。 */}
-            <div className="p-4">
-                <div className={`flex flex-wrap items-center justify-between gap-4 pb-4 border-b ${rowDividerClass}`}>
-                    <div className="space-y-1 text-left min-w-0">
-                        <div className="flex items-center gap-2 text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                            <Cloud size={15} className="opacity-70" aria-hidden="true" />
-                            {t('options.cloudCache')}
-                        </div>
-                        <div className="text-xs opacity-50 max-w-[420px]" style={{ color: 'var(--text-secondary)' }}>
-                            {t('options.cloudCacheDesc')}
-                        </div>
-                    </div>
-                    {/* 开关统一用 kit 那一颗：这一颗的样子本来就是照它定的。 */}
-                    <Toggle
-                        checked={cloudCache.enabled}
-                        onChange={() => updateFoliaCloudSettings({ enabled: !cloudCache.enabled })}
-                        label={t('options.cloudCache')}
-                    />
-                </div>
-
-                <div className="pt-4 space-y-3">
-                    <label className="block space-y-1 text-left">
-                        <span className="text-xs opacity-60" style={{ color: 'var(--text-secondary)' }}>
-                            {t('options.cloudCacheBaseUrl')}
-                        </span>
-                        <TextField
-                            type="text"
-                            autoComplete="off"
-                            spellCheck={false}
-                            value={cloudCache.baseUrl}
-                            onChange={(event) => updateFoliaCloudSettings({ baseUrl: event.target.value })}
-                            placeholder="https://apif.tangbot.xyz"
-                            className={fieldClass}
-                            style={{ color: 'var(--text-primary)' }}
-                        />
-                        <span className="block text-[10px] opacity-45" style={{ color: 'var(--text-secondary)' }}>
-                            {t('options.cloudCacheBaseUrlDesc')}
-                        </span>
-                    </label>
-
-                    <div className="flex flex-wrap items-center gap-3 text-left">
-                        <Button
-                            onClick={() => void runCacheProbe()}
-                            disabled={cacheProbe.state === 'running'}
-                            className={ghostButtonClass}
-                            style={{ color: 'var(--text-primary)' }}
-                        >
-                            {cacheProbe.state === 'running'
-                                ? <Loader2 size={13} className="animate-spin" />
-                                : <Cloud size={13} />}
-                            {cacheProbe.state === 'running'
-                                ? t('options.aiTestRunning')
-                                : t('options.cloudCacheProbe')}
-                        </Button>
-                        {cacheProbe.state === 'done' && (
-                            <span className="inline-flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                                {cacheProbe.ok
-                                    ? <Check size={12} className="text-green-400" />
-                                    : <X size={12} className="text-red-400" />}
-                                {cacheProbe.text}
-                            </span>
-                        )}
-                    </div>
-
-                    <div className="text-[10px] opacity-45 text-left" style={{ color: 'var(--text-secondary)' }}>
-                        {t('options.cloudCachePrivacy')}
-                    </div>
-                </div>
-            </div>
+            {/* 已移除：停用的 AI 云缓存（开关 / 服务地址 / 连通性测试） */}
         </div>
     );
 };

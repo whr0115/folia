@@ -16,9 +16,9 @@ import java.net.URLEncoder
 object AiEndpoints {
 
     private const val DEFAULT_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions"
-    private const val DEFAULT_GEMINI_API_BASE = "https://apig.tangbot.xyz"
+    private const val DEFAULT_GEMINI_API_BASE = "https://generativelanguage.googleapis.com"
 
-    /** 默认地址：官方域名的反向代理（见 shared/geminiEndpoint.mjs 的说明）。 */
+    /** 默认地址：官方域名，不再经过已停用的反向代理。 */
     private const val GEMINI_DEFAULT_MODEL = "gemini-3-flash-preview"
 
     /** DeepSeek 的兜底模型：resolveOpenAICompatibleModel 对它有特殊处理。 */

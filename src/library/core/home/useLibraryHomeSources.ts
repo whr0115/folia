@@ -63,7 +63,7 @@ export const useLibraryHomeSources = ({
         explore: state.showHomeTabExplore,
         albums: state.showHomeTabAlbums,
         local: state.showHomeTabLocal,
-        cloud: state.showHomeTabCloud,
+        cloud: false, // 云缓存服务已停用，首页不再出现「AI 主题」页签
     })));
     // The FM card doubles as the mode readout: the card is the only place the current mode shows
     // up outside the player, and the picker can change it while this grid stays mounted.
