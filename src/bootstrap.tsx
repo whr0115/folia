@@ -91,7 +91,7 @@ class BootErrorBoundary extends React.Component<{ children: React.ReactNode }, B
     componentDidCatch(error: Error, info: React.ErrorInfo) {
         const detail = `${error?.stack || error?.message || String(error)}\n${info?.componentStack || ''}`;
         try {
-            (window as unknown as { __foliaDiag?: { add?: (l: string, m: string) => void } }).__foliaDiag?.add?.('fatal', detail);
+            (window as unknown as { __foliaDiag?: { crash?: (m: string) => void } }).__foliaDiag?.crash?.(detail);
         } catch (_e) { /* 日志系统不可用时不能二次抛错 */ }
         bootLog('error', 'React 渲染异常：' + detail, true);
     }

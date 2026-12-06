@@ -22,13 +22,22 @@
     <script>
       (function () {
         var w = window;
-        // 常驻诊断层 diag-v5：独立 IIFE，不与后面的 polyfill 共用作用域。
+        // 常驻诊断层 diag-v6：独立 IIFE，不与后面的 polyfill 共用作用域。
         // 所有 DOM 都是 index.html 里写死的静态元素，即使本段之后的任何脚本
         // 全部抛错、React 根被清空、启动屏被移除，按钮和日志依然在。
         var LOG_LIMIT = 300, logs = [], t0 = Date.now(), autoOpenDone = false, ready = false;
         // 后台省内存：不刷 DOM、少写 localStorage；用户确认过就常驻隐藏。
-        var bgSaving = false, hiddenByUser = false, writeTick = 0;
-        try { hiddenByUser = w.localStorage.getItem('folia.diag.hidden') === '1'; } catch (e) {}
+        var bgSaving = false, hiddenByUser = false, writeTick = 0, askedBefore = false;
+        try {
+          askedBefore = w.localStorage.getItem('folia.diag.asked') === '1';
+          hiddenByUser = w.localStorage.getItem('folia.diag.hidden') === '1';
+          // 旧版「任何报错都把日志强制叫回来」会清掉 hidden 却留着 asked：
+          // 用户既看不到收起入口、也弹不出确认框，按钮就再也删不掉。装上新包自愈一次。
+          if (askedBefore && !hiddenByUser) {
+            hiddenByUser = true;
+            w.localStorage.setItem('folia.diag.hidden', '1');
+          }
+        } catch (e) {}
         var btn = null, panel = null, pre = null;
         function stamp() { return '+' + ((Date.now() - t0) / 1000).toFixed(3) + 's'; }
         function asText(v) {
@@ -48,7 +57,13 @@
           hiddenByUser = false;
           try { w.localStorage.removeItem('folia.diag.hidden'); } catch (e) {}
           ensure();
-          if (btn) btn.style.display = '';
+          if (btn) {
+            btn.style.display = '';
+            btn.style.background = 'rgba(24,24,27,.92)';
+            btn.style.borderColor = '#f59e0b';
+            btn.style.color = '#fbbf24';
+            btn.textContent = '日志 v6';
+          }
           open();
         }
         function ensure() {
@@ -72,23 +87,42 @@
           if (writeTick % 8 === 0 || level === 'fatal') {
             try { w.localStorage.setItem('folia.diag.log', logs.join('\n')); } catch (e) {}
           }
-          if (level === 'fatal') flagFatal();
+          if (level === 'fatal') noteFatal();
         }
-        function flagFatal() {
+        function noteFatal() {
+          // 只调度一次「界面是不是真的没了」的检查。
+          // 普通脚本错误、资源 404、Promise 拒绝都不再把右下角按钮亮出来，
+          // 否则用户点过「收起」之后，随便一个网络失败就又把它叫回来，且再也收不掉。
+          maybeAutoOpen();
+        }
+        function crash(detail) {
+          // 唯一能覆盖「用户已收起」的通道：React 渲染崩了，或启动屏撤了但 root 是空的。
           try {
-            if (!btn) ensure();
+            logs.push('[' + stamp() + '] fatal · ' + asText(detail || '界面渲染失败'));
+            if (logs.length > LOG_LIMIT) logs.shift();
+            hiddenByUser = false;
+            w.localStorage.removeItem('folia.diag.hidden');
+            ensure();
             if (btn) {
-              // 真出错时日志必须自己回来，哪怕用户之前选了「收起」。
-              hiddenByUser = false;
-              try { w.localStorage.removeItem('folia.diag.hidden'); } catch (e) {}
               btn.style.display = '';
               btn.style.background = '#7f1d1d';
               btn.style.borderColor = '#f87171';
               btn.style.color = '#fecaca';
-              btn.textContent = '日志 v5 ⚠ 有错误';
+              btn.textContent = '日志 v6 ⚠ 界面没起来';
             }
+            open();
           } catch (e) {}
-          maybeAutoOpen();
+        }
+        function hideForever() {
+          hiddenByUser = true;
+          try {
+            w.localStorage.setItem('folia.diag.hidden', '1');
+            w.localStorage.setItem('folia.diag.asked', '1');
+          } catch (e) {}
+          ensure();
+          if (btn) btn.style.display = 'none';
+          close();
+          add('diag', '已收起日志按钮；以后到 设置 → 帮助 → 运行日志 打开');
         }
         function maybeAutoOpen() {
           if (autoOpenDone) return;
@@ -97,8 +131,11 @@
             (function (ms) {
               w.setTimeout(function () {
                 if (autoOpenDone || !document.body) return;
-                var r = document.getElementById('root'), sp = document.getElementById('app-splash');
-                if (!sp && (!r || !r.firstChild)) { autoOpenDone = true; open(); }
+                var sp = document.getElementById('app-splash');
+                if (sp) return; // 启动屏还没撤，不算黑屏
+                var r = document.getElementById('root');
+                autoOpenDone = true; // 判定只做一次，不再反复起定时器
+                if (!r || !r.firstChild) crash('启动屏已移除，但界面根节点为空');
               }, ms);
             })(delays[i]);
           }
@@ -150,10 +187,11 @@
           }
         }
         var diag = {
-          version: 'diag-v5', logs: logs, add: add,
+          version: 'diag-v6', logs: logs, add: add,
           dump: function () { return logs.join('\n'); },
           copy: copy, open: open, close: close, toggle: toggle,
           setBackground: setBackground, showButton: showButton,
+          crash: crash, hideForever: hideForever,
           askBootConfirm: askBootConfirm, bootConfirm: bootConfirm
         };
         w.__foliaDiag = diag;
@@ -162,10 +200,10 @@
         w.addEventListener('error', function (e) {
           var isScript = !!(e && e.message);
           var msg = isScript ? String(e.message) : (e && e.target && (e.target.src || e.target.href)) || '未知资源加载错误';
-          add(isScript ? 'fatal' : 'error', msg);
+          add('error', msg); // 只记录；真黑屏由 maybeAutoOpen 判定
         }, true);
         w.addEventListener('unhandledrejection', function (e) {
-          add('fatal', 'Promise 未处理：' + asText(e && e.reason));
+          add('warn', 'Promise 未处理：' + asText(e && e.reason)); // 网络拒绝很常见，不抢屏幕
         });
         var levels = ['error', 'warn'], k;
         for (k = 0; k < levels.length; k++) {
@@ -181,14 +219,15 @@
           })(levels[k]);
         }
         (function wait() { if (!document.body) { w.setTimeout(wait, 16); return; } ensure(); })();
-        add('diag', '常驻诊断层已启用 diag-v5');
+        maybeAutoOpen(); // 就算一条错误都没有，界面真没起来也要能叫回日志
+        add('diag', '常驻诊断层已启用 diag-v6');
       })();
       </script>
       <script>
       (function () {
         var w = window;
         var P = w.Promise;
-        // diag-v5 拆分脚本时误把下面这个辅助函数切掉了，导致 define is not defined，
+        // 早先拆分脚本时误把下面这个辅助函数切掉了，导致 define is not defined，
         // 整段 polyfill 及其后的 __foliaBootLog / error 监听全部没执行。这里补回。
         function define(obj, key, value) {
           if (obj && typeof obj[key] !== 'function') {
@@ -469,7 +508,6 @@
           var reason = event && event.reason;
           var r = reason && reason.stack ? String(reason.stack)
                 : reason ? String(reason) : '未处理的 Promise 拒绝';
-          if (w.__foliaDiag) w.__foliaDiag.add('fatal', 'Promise 未处理：' + r);
           w.__foliaBootLog('error', 'Promise 未处理：' + r, true);
           if (/SyntaxError|Unexpected token|module/i.test(r)) {
             showHint('组件加载异常：详情见下方启动日志，应用会尝试继续启动。');
@@ -549,7 +587,7 @@
         <div class="boot-state" id="boot-state"><span class="boot-dot"></span><span id="boot-state-text">运行中</span></div>
         <div class="boot-bar"><div class="boot-bar-fill" id="boot-bar-fill"></div></div>
         <div class="app-splash-hint" id="app-splash-hint">
-      <div style="position:absolute;right:14px;top:12px;z-index:3;color:#a1a1aa;font:11px/1 system-ui,sans-serif;letter-spacing:.5px;pointer-events:none;">构建 diag-v5</div>数字在走但阶段不变 = 卡在异步等待；数字也停了 = 主线程卡死</div>
+      <div style="position:absolute;right:14px;top:12px;z-index:3;color:#a1a1aa;font:11px/1 system-ui,sans-serif;letter-spacing:.5px;pointer-events:none;">构建 diag-v6</div>数字在走但阶段不变 = 卡在异步等待；数字也停了 = 主线程卡死</div>
       </div>
       <div class="boot-log" id="boot-log" aria-live="polite"></div>
     </div>
@@ -668,15 +706,15 @@
         }
       })();
     </script>
-      <!-- diag-v5：纯静态 HTML，不依赖任何 JS 执行。黑屏时右下角这个按钮一定在。 -->
+      <!-- diag-v6：纯静态 HTML，不依赖任何 JS 执行。收起后默认隐藏，真黑屏时才自动回来。 -->
   <button id="folia-diag-btn" type="button"
     style="position:fixed;right:10px;bottom:10px;z-index:2147483647;padding:9px 14px;border:1px solid #f59e0b;border-radius:999px;background:rgba(24,24,27,.92);color:#fbbf24;font:600 13px/1 system-ui,sans-serif;letter-spacing:.5px;box-shadow:0 2px 10px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;"
-    onclick="(function(){var p=document.getElementById('folia-diag-panel');if(p){p.style.display=(p.style.display==='flex'?'none':'flex');}})()">日志 v5</button>
+    onclick="(function(){var p=document.getElementById('folia-diag-panel');if(p){p.style.display=(p.style.display==='flex'?'none':'flex');}})()">日志 v6</button>
   <div id="folia-diag-panel"
     style="position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483646;background:#09090b;color:#fafafa;padding:14px;box-sizing:border-box;display:none;flex-direction:column;font:13px/1.5 system-ui,sans-serif;">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-      <strong style="font-size:16px;">Folia 运行日志 · 诊断 v5</strong>
-      <span id="folia-diag-badge" style="color:#a1a1aa;font-size:12px;">构建标记：diag-v5（看到这行 = 新包）</span>
+      <strong style="font-size:16px;">Folia 运行日志 · 诊断 v6</strong>
+      <span id="folia-diag-badge" style="color:#a1a1aa;font-size:12px;">构建标记：diag-v6（看到这行 = 新包）</span>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
       <button id="folia-diag-copy" type="button" style="padding:7px 13px;border:1px solid #3f3f46;border-radius:8px;background:#27272a;color:#4ade80;font-size:13px;"
@@ -685,6 +723,8 @@
         onclick="(function(){var f=document.getElementById('folia-diag-pre');if(f)f.textContent='';if(window.__foliaDiag)window.__foliaDiag.logs.length=0;})()">清空</button>
       <button type="button" style="padding:7px 13px;border:1px solid #3f3f46;border-radius:8px;background:#27272a;color:#fbbf24;font-size:13px;"
         onclick="window.location.reload()">重新加载应用</button>
+      <button type="button" style="padding:7px 13px;border:1px solid #3f3f46;border-radius:8px;background:#27272a;color:#fbbf24;font-size:13px;"
+        onclick="(function(){if(window.__foliaDiag)window.__foliaDiag.hideForever();else{document.getElementById('folia-diag-panel').style.display='none';}})()">不再显示此按钮</button>
       <button type="button" style="padding:7px 13px;border:1px solid #3f3f46;border-radius:8px;background:#27272a;color:#a1a1aa;font-size:13px;"
         onclick="document.getElementById('folia-diag-panel').style.display='none'">关闭</button>
     </div>
@@ -697,7 +737,7 @@
     style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483645;background:rgba(9,9,11,.86);align-items:center;justify-content:center;padding:18px;box-sizing:border-box;font:14px/1.6 system-ui,sans-serif;color:#fafafa;">
     <div style="width:100%;max-width:340px;background:#18181b;border:1px solid #3f3f46;border-radius:16px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.6);">
       <div style="font-size:16px;font-weight:600;margin-bottom:8px;">能看见正式页面了吗？</div>
-      <div style="color:#a1a1aa;font-size:13px;">启动日志已经退到后台，出错时会自动出现。能看见就把它收起来，不再挡在右下角；看不见就打开日志排查。</div>
+      <div style="color:#a1a1aa;font-size:13px;">启动日志已经退到后台；只有界面真的没起来时才会自动出现。能看见就把它收起来，不再挡在右下角；以后想看日志，到 设置 → 帮助 → 运行日志。</div>
       <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
         <button type="button" style="flex:1;min-width:130px;padding:10px 12px;border:0;border-radius:10px;background:#60a5fa;color:#0b1220;font-weight:600;font-size:13px;"
           onclick="window.__foliaBootConfirm(true)">能看见，收起日志</button>

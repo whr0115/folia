@@ -171,7 +171,7 @@ const HelpPage: React.FC<HelpPageProps> = ({ onOpenReleaseNotes, onOpenAiHelp, o
                 <Row
                     sub
                     label="运行日志"
-                    hint="确认过正式页面后日志按钮会收起来，出错时自动出现；点这里随时打开。"
+                    hint="确认过正式页面后日志按钮会收起来；只有界面真的没起来时才会自动出现。点这里随时打开。"
                 >
                     <Button
                         onClick={() => {
