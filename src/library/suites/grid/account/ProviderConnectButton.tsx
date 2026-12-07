@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useReducedMotionFor } from '../../../../hooks/useReducedMotionFor';
 import { pillChromeClassesFor as gridChromeClassesFor } from '../../../../components/shared/pillChrome';
 import { getProviderAppIcon, PROVIDER_APP_ICONS } from '../../../../assets/providers/appIcons';
+import { isHiddenLoginProvider } from '../../../../components/login/hiddenLoginProviders';
 import type { ProviderAccountSummary } from '../../../../types/onlineMusic';
 
 // src/library/suites/grid/account/ProviderConnectButton.tsx
@@ -38,7 +39,8 @@ export default function ProviderConnectButton({ providers, isDaylight, getAction
     const chrome = gridChromeClassesFor(isDaylight);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const hoverLockedUntil = useRef(0);
-    const visible = providers.filter(provider => provider.availability.reason !== 'runtime-unavailable');
+    const visible = providers.filter(provider =>
+        provider.availability.reason !== 'runtime-unavailable' && !isHiddenLoginProvider(provider.providerId));
     // 选中项被移除（如 Mod 卸载）时回落到第一个可用平台。
     const selected = visible.find(provider => provider.providerId === selectedId)
         ?? visible.find(provider => provider.availability.configured)

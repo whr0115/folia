@@ -38,7 +38,7 @@
 ## What this is
 
 Folia is a music player built around **full-screen immersive lyrics**: search and play from NetEase
-Cloud Music, QQ Music, KuGou, Qishui, Navidrome and a local library, with smart lyric matching,
+Cloud Music, QQ Music, KuGou, Spotify, YouTube Music, Apple Music, Navidrome and a local library, with smart lyric matching,
 AI-generated color themes and a range of full-screen lyric animations.
 
 This repository is the **Android (Capacitor) container** for that same web codebase, plus everything
@@ -81,8 +81,10 @@ one release; the in-app **Settings → Help → Release notes** carries the full
    purchase / authorization endpoints. Browsing, search and paging happen locally.
 6. **Retired AI channels are retired** — the stopped FOLIA free channel, its machine code, credits,
    check-in and contribute page are removed; only providers with your own API key remain.
-7. **Only useful platforms in sign-in** — Spotify, YouTube Music and Apple Music are filtered from
-   the platform column. The filter is presentation-only, so existing accounts and liked songs survive.
+7. **Sign-in platforms, sorted out again** — Spotify, YouTube Music and Apple Music are back;
+   Qishui's upstream service has stopped, so it is removed from every platform picker. Data already
+   on the device is untouched, so startup will not complain. Overseas platforms need network access
+   and an account of their own.
 8. **Logs step back** — after startup a single prompt asks whether the real page is visible;
    confirming hides the floating log button. Errors keep writing to localStorage, a fatal error brings
    the button back in red, and Help can open the log at any time.
@@ -145,7 +147,7 @@ else; if you previously installed one, uninstall it first.
 - The music lock screen is a real lock-screen Activity; some ROMs block background Activity starts.
 - Native lock-screen lyrics only work on certain ColorOS versions; elsewhere it is a no-op.
 - The Capacitor container does **not** promise full-disk library scanning, Android Auto or store distribution.
-- Qishui signing depends on a Windows native module; selecting it on Android shows "desktop app required".
+- Qishui's upstream service has stopped; this branch no longer offers sign-in or playback for it.
 - Copyright for online music, lyrics and artwork belongs to the respective rights holders.
 
 ## Troubleshooting

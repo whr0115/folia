@@ -11,6 +11,7 @@ import { omni } from '../../services/onlineMusic/omni';
 import { useKitReducedMotion } from '../modal/settings/kit/motion';
 import { loginDoneLanding, loginDonePlays } from './done/loginDoneFrame';
 import { createLoginHostState } from './loginHostState';
+import { HIDDEN_LOGIN_PROVIDER_IDS } from './hiddenLoginProviders';
 import { closeLoginWindow, loginHostMounted, setLoginLanding, useLoginWindowStore } from './loginWindowStore';
 import { orderRows } from './platformRows';
 import { syncAccountData } from './syncAccountData';
@@ -30,11 +31,8 @@ type LoginHostProps = {
 const selectCompletion = (snapshot: LibraryAccountSnapshot) => snapshot.lastLoginCompletion;
 const selectSetup = (snapshot: LibraryAccountSnapshot) => snapshot.setup;
 
-/**
- * 登录窗口不再列出国外平台。只在这一层过滤：底层 provider 仍注册着，
- * 老用户本机存着的账号、已收藏的歌不会因为「平台没了」而在启动时报错。
- */
-const HIDDEN_LOGIN_PROVIDER_IDS: ReadonlySet<string> = new Set(['spotify', 'ytm', 'appleMusic']);
+// 国外三家（Spotify / YouTube Music / Apple Music）恢复显示；
+// 名单里现在只有上游已停用的汽水，见 hiddenLoginProviders.ts。
 
 const LoginHost: React.FC<LoginHostProps> = ({ account }) => {
     const { t } = useTranslation();

@@ -14,6 +14,7 @@ import {
 } from '../../../core/directory/useLibraryOnlineProviderScopeStore';
 import { playerBottomBarLiveOffset } from '../../../../stores/motionSignals';
 import { Button } from '../../../../components/ui';
+import { isHiddenLoginProvider } from '../../../../components/login/hiddenLoginProviders';
 import {
     PLAYER_BOTTOM_BAR_BASE_OFFSET_PX,
     resolvePlayerBottomComponentBottomPx,
@@ -38,7 +39,7 @@ const AVATAR_BADGE_BY_PROVIDER: Record<string, { label: string; iconUrl?: string
     qq: { label: 'Q', iconUrl: getProviderAppIcon('qq'), className: 'bg-emerald-600' },
     bodian: { label: '波', iconUrl: getProviderAppIcon('bodian'), className: 'bg-teal-600' },
     feiniu: { label: '飞', iconUrl: getProviderAppIcon('feiniu'), className: 'bg-zinc-600' },
-    qishui: { label: '汽', iconUrl: getProviderAppIcon('qishui'), className: 'bg-cyan-600' },
+    // 汽水上游已停用，不再分配徽标。
     // 洛雪免登录，也没有账号头像：亮它自己的应用图标。
     lxmusic: { label: '雪', iconUrl: getProviderAppIcon('lxmusic'), className: 'bg-zinc-600' },
 };
@@ -80,7 +81,8 @@ const OnlineProviderSwitcher: React.FC<OnlineProviderSwitcherProps> = ({
     const rootRef = useRef<HTMLDivElement>(null);
     const baseBottomPxRef = useRef(16);
     const previousProviderIdRef = useRef(activeProviderId);
-    const visibleProviders = providers.filter(provider => provider.availability.reason !== 'runtime-unavailable');
+    const visibleProviders = providers.filter(provider =>
+        provider.availability.reason !== 'runtime-unavailable' && !isHiddenLoginProvider(provider.providerId));
     /*
      * 「全部」：不是一家平台，是「首页这一屏看谁的数据」的范围（见
      * core/directory/useLibraryOnlineProviderScopeStore）—— 当前平台不变，登录 / 搜索 / 播放

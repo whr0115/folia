@@ -260,8 +260,7 @@ class MainActivity : BridgeActivity() {
         // Automix 的两个分析模型：权重内置在 assets 里，这个插件负责把它们落到私有目录，
         // 并把「模型是否就绪」告诉 Web 层（设置页的模型区块据此显示已安装/正在安装）。
         registerPlugin(top.izuna.foliamajor.automix.FoliaAutomixModelsPlugin::class.java)
-        // 汽水音乐：签名宿主（隐藏 WebView + bdms.js）的原生桥。
-        registerPlugin(FoliaQishuiPlugin::class.java)
+        // 汽水音乐上游已停用：原生桥不再注册，隐藏 WebView 与签名宿主不会再起。
         // bilibili：MV 背景要搜索和取播放地址，而 api.bilibili.com 不给 CORS 头，
         // WebView 直连必然被拦。这个桥用 OkHttp 代发只读 GET（不需要登录态）。
         registerPlugin(FoliaBilibiliPlugin::class.java)

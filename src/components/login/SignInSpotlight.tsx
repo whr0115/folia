@@ -7,6 +7,7 @@ import { KIT_EASE, KIT_MOTION, kitMotionTokens, useKitReducedMotion } from '../m
 import { settingsTokens, useSettingsKitTheme } from '../modal/settings/kit/kitTheme';
 import { openLoginWindow } from './loginWindowStore';
 import { PlatformMark } from './PlatformMark';
+import { isHiddenLoginProvider } from './hiddenLoginProviders';
 import { orderRows, rowStatus } from './platformRows';
 import { Button } from '../ui/Button';
 import { useGlassSurfaceSettingsStore } from '../../stores/useGlassSurfaceSettingsStore';
@@ -51,7 +52,7 @@ const SignInSpotlight: React.FC<SignInSpotlightProps> = ({ isOpen, account, onPr
     const glassOn = useGlassSurfaceSettingsStore(state => state.liquidGlassEnabled);
     const { providers, activeProviderId } = useLibraryAccountProviders(account);
     // 按钮前面那几个记号：与首页那个按钮同一个来路（排好序、去掉不能登录的、取前三家）。
-    const rows = orderRows(providers, activeProviderId);
+    const rows = orderRows(providers.filter(row => !isHiddenLoginProvider(row.providerId)), activeProviderId);
     const marks = rows.filter(row => rowStatus(row) !== 'off').slice(0, 3);
     const buttonRef = useRef<HTMLButtonElement>(null);
 

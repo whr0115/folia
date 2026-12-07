@@ -6852,9 +6852,9 @@ export default {
                 "description": "I cleared several external services that no longer respond out of the interface: the idle AI Theme tab on the home screen, the cloud-cache switch and its connectivity test, the free channel's machine code, credits, check-in and contribution page, and the cloud-sync button beside the theme name. I also closed the underlying switch, so no request is quietly sent any more. AI theme generation now keeps only the providers where you supply your own key, with DeepSeek as the default. Something that no longer works should not keep occupying a row, and it certainly should not make you think you configured it wrong."
             },
             "loginCleanup": {
-                "title": "7. Only useful platforms in sign-in",
-                "description": "Spotify, YouTube Music and Apple Music are gone from the platform column — if it is not usable here, it should not be on display. The filter is presentation-only, so accounts, liked songs and listening history already on your device do not break at startup when a platform seems to vanish. NetEase, QQ Music, KuGou, Bodian, Qishui, Feiniu, LX Music sources and the local library are unchanged."
-            },
+                    "title": "7. Sign-in platforms, sorted out again",
+                    "description": "I put Spotify, YouTube Music and Apple Music back in the sign-in list — hiding them earlier was too narrow a call on my part, and anyone who needs them can sign in again. Qishui's upstream service has stopped, so I took it out of every platform picker rather than leave a row that only ends in a failure; data already on your device is untouched, so startup will not complain. NetEase, QQ Music, KuGou, Bodian, Feiniu, LX Music sources and the local library are unchanged."
+                },
             "diagnostics": {
                 "title": "8. Documentation and feedback, also mine",
                 "description": "I filled in the repository description, both READMEs and the build notes: install, update, permissions, older-device limits, common questions and building from source, all on one page. Feedback goes to my Issues; a device model, Android version, WebView version and the copied log are enough — no root, no logcat. I maintain this alone, so replies may be slow, but I read every report. In the end this release says one thing: what I hand you should be the part I can stand behind."
