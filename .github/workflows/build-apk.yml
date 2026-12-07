@@ -1,0 +1,170 @@
+name: Build APK
+
+# 平时出包走这一条：拉最新 main → 前端构建 + 模型 + cap sync → 签名 release APK →
+# 上传 artifact。不发版、不涨版本号、不跑 PR 门禁，唯一目的就是拿到能装的包。
+#
+# 与 android-release.yml 的区别：那个是正式发版（校验版本、typecheck、单测、AAB、
+# 建 Release），任何一个门禁挂了就拿不到包。这条只负责「把包做出来」。
+#
+# 触发：在 Actions 页手动 Run workflow，或由元宝在改完仓库后调用 dispatches 接口。
+# 以后默认走这条，不再依赖本机 TRAE 沙盒出包。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build signed release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.parallel=false
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Restore node_modules
+        id: node-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: node-modules-ubuntu-latest-node24-${{ hashFiles('package-lock.json') }}
+
+      - name: npm ci
+        if: steps.node-cache.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # 用环境里装好的 Gradle，而不是 wrapper 指向的腾讯镜像（那个地址在 CI 上会超时）。
+      # 8.14.6 与仓库要求的 8.14.3 同属 8.14，AGP 8.13 兼容。
+      - name: Setup Gradle 8.14.6
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.6'
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          SM="$(command -v sdkmanager || true)"
+          if [[ -z "$SM" && -n "${ANDROID_HOME:-}" ]]; then
+            SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          [[ -x "$SM" ]] || { echo "::error::找不到 sdkmanager"; exit 1; }
+          echo "sdkmanager: $SM   ANDROID_HOME: ${ANDROID_HOME:-}"
+          yes | "$SM" --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
+          "$SM" --sdk_root="$ANDROID_HOME" \
+            "platform-tools" \
+            "platforms;android-37.0" \
+            "build-tools;35.0.0" \
+            "ndk;29.0.14206865"
+          "$SM" --sdk_root="$ANDROID_HOME" --list_installed | grep -E 'android-37|35\.0\.0|29\.0\.14206865' || true
+
+      - name: Cache analysis models
+        uses: actions/cache@v4
+        with:
+          path: android/app/src/main/assets/models
+          key: android-models-${{ hashFiles('scripts/fetchAndroidModels.mjs', 'android/app/src/main/java/top/izuna/foliamajor/automix/AutomixModels.kt') }}
+
+      - name: Build web assets and sync to Android
+        # vite build + 两份 ONNX 权重 + cap sync android，必须连着跑，漏一步包里就是旧前端。
+        run: npm run cap:sync:android
+
+      - name: Restore signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [[ -n "$KEYSTORE_BASE64" ]] || { echo "::error::ANDROID_KEYSTORE_BASE64 未配置"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/folia-release.jks
+          test -s android/folia-release.jks || { echo "::error::keystore 解出来是空的"; exit 1; }
+          # storeFile 在 app 模块的 build.gradle 里解析，所以是 ../ 开头。
+          cat > android/keystore.properties <<EOF
+          storeFile=../folia-release.jks
+          storePassword=${KEYSTORE_PASSWORD}
+          keyAlias=${KEY_ALIAS}
+          keyPassword=${KEY_PASSWORD}
+          EOF
+          keytool -list -keystore android/folia-release.jks -storetype PKCS12 \
+            -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null \
+            || { echo "::error::keystore 口令或 alias 不符"; exit 1; }
+          echo "签名密钥已就位"
+
+      - name: Build release APK
+        working-directory: ./android
+        # 沿用已验证过的内存参数：cgroup 紧张的机器上 -Xmx4096m 会被 OOM kill。
+        run: |
+          set -euo pipefail
+          gradle assembleRelease --console=plain --no-daemon \
+            -Dorg.gradle.jvmargs="-Xmx3000m -XX:MaxMetaspaceSize=512m -XX:ReservedCodeCacheSize=128m -XX:+UseSerialGC" \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            -Porg.gradle.workers.max=2
+          ls -l app/build/outputs/apk/release/
+
+      - name: Verify packaged web assets and signature
+        env:
+          EXPECTED_CERT_SHA256: '1E:C3:24:A6:01:8F:87:D2:04:85:7B:17:50:C5:2B:C7:E8:20:73:FC:EF:FC:D8:FF:B7:01:EA:1F:58:61:54:14'
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          [[ -f "$APK" ]] || { echo "::error::没产出 app-release.apk"; exit 1; }
+          unzip -l "$APK" | grep -E "assets/public/index\.html|assets/public/assets/bootstrap-.*\.js" \
+            || { echo "::error::前端产物没进包，cap sync 可能没跑"; exit 1; }
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          [[ -n "$APKSIGNER" ]] || { echo "::error::找不到 apksigner"; exit 1; }
+          CERTS="$("$APKSIGNER" verify --print-certs "$APK")"
+          echo "$CERTS" | grep -i 'SHA-256' | head -3
+          ACTUAL="$(echo "$CERTS" | grep -i 'certificate SHA-256 digest' | head -1 \
+            | sed -E 's/.*digest: *//' | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          EXPECTED="${EXPECTED_CERT_SHA256//:/}"
+          [[ "$ACTUAL" == "$EXPECTED" ]] \
+            || { echo "::error::签名证书指纹不符：得到 $ACTUAL"; exit 1; }
+          echo "APK 已签名，证书指纹一致"
+
+      - name: Name artifact
+        id: name
+        run: |
+          set -euo pipefail
+          VERSION="$(node -e "process.stdout.write(require('./package.json').version)")"
+          mkdir -p dist-android
+          cp android/app/build/outputs/apk/release/app-release.apk \
+             "dist-android/folia-${VERSION}-release.apk"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          ls -lh dist-android
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f android/folia-release.jks android/keystore.properties
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: folia-apk-${{ steps.name.outputs.version }}
+          path: dist-android/*.apk
+          if-no-files-found: error
+          retention-days: 30
