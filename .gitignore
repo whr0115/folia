@@ -53,6 +53,7 @@ commit.md
 .codebuff-ai/reasson/conf.jsonc
 scripts/*
 !scripts/generate-android-assets.mjs
+!scripts/generate-ios-assets.mjs
 docs/TODO.md
 design/
 plan/
@@ -142,6 +143,17 @@ android/.cxx/
 android/app/src/main/assets/public/
 android/app/src/main/assets/capacitor.config.json
 android/app/src/main/assets/capacitor.plugins.json
+
+# ---- iOS / Xcode 本地产物 ----
+ios/App/App/public/
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+ios/**/xcuserdata/
+ios/**/*.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings
+ios/App/App/capacitor.config.json
+*.ipa
+*.dSYM.zip
 
 # ---- 本地配置与环境变量 ----
 # 只提交示例文件，其余 .env* 都是本机配置（含密钥）。

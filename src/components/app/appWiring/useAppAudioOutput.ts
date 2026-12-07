@@ -6,7 +6,11 @@ import { hifiEngine } from '../../../services/hifi/hifiEngine';
 import { isHifiRoute } from '../../../services/hifi/hifiPlayback';
 import { selectHifiEngineConfig, useHifiSettingsStore } from '../../../stores/useHifiSettingsStore';
 import { NATIVE_PLAYBACK_ENABLED, nativePlaybackEngine } from '../../../services/playbackEngine/nativePlaybackEngine';
-import { addSourceReloadListener, isNativePlayerAvailable } from '../../../services/playbackEngine/nativePlayerPlugin';
+import {
+    addSourceReloadListener,
+    isAdvancedNativePlayerAvailable,
+    isNativePlayerAvailable,
+} from '../../../services/playbackEngine/nativePlayerPlugin';
 import { useAudioSettingsStore } from '../../../stores/useAudioSettingsStore';
 import { LyricData, StageLoopMode } from '../../../types';
 import { clampMediaVolume } from '../../../utils/appPlaybackHelpers';
@@ -224,7 +228,7 @@ export const useAppAudioOutput = (model: Input) => {
      * 什么都不做 —— 不能拿旧歌的通知去换新歌的流。
      */
     useEffect(() => {
-        if (!isNativePlayerAvailable()) return undefined;
+        if (!isAdvancedNativePlayerAvailable()) return undefined;
         return addSourceReloadListener(event => {
             const element = audioRef.current;
             if (!element || !currentSong) return;

@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Group, Reveal, Row, Segmented, Toggle, type SettingsGroupDef } from '../../modal/settings/kit';
 import { useChosenScene } from '../registry';
-import { isAndroidAppShell } from '../../../platform/runtime';
+import { isAndroidAppShell, isCapacitorIOS } from '../../../platform/runtime';
 import { useSoundTracingStore, type SoundTracingOutput } from './useSoundTracingStore';
 
 // src/components/scenes/settings/SoundTracingGroup.tsx
@@ -22,7 +22,7 @@ const SOUND: SettingsGroupDef = { id: 'soundTracing', titleKey: 'ui.soundTracing
 
 const SoundTracingGroup: React.FC = () => {
     const { t } = useTranslation();
-    const supported = useChosenScene()?.manifest.sound?.music === 'speakers';
+    const supported = !isCapacitorIOS() && useChosenScene()?.manifest.sound?.music === 'speakers';
     const enabled = useSoundTracingStore(state => state.enabled);
     const output = useSoundTracingStore(state => state.output);
     const setEnabled = useSoundTracingStore(state => state.setEnabled);

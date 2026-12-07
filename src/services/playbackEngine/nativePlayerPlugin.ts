@@ -1,4 +1,7 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { registerPlugin } from '@capacitor/core';
+import { isCapacitorIOS } from '../../platform/runtime';
+
+export { isAdvancedNativePlayerAvailable, isNativePlayerAvailable } from './nativePlayerCapabilities';
 
 // src/services/playbackEngine/nativePlayerPlugin.ts
 //
@@ -240,6 +243,13 @@ export type NativeAudioPipelineDiagnostics = {
     verdict: string;
 };
 
+export type NativePlayerMetadata = {
+    title?: string | null;
+    artist?: string | null;
+    album?: string | null;
+    artworkUrl?: string | null;
+};
+
 interface FoliaNativePlayerPlugin {
     prepare(options: {
         url: string;
@@ -250,6 +260,8 @@ interface FoliaNativePlayerPlugin {
         songKey?: string | null;
         /** 这一次装源的令牌（`w:` 开头）；原生随事件回传，Web 侧据此丢旧 source 的迟到事件。 */
         sourceToken?: string | null;
+        /** iOS 锁屏与控制中心使用；Android 会忽略这份附加元数据。 */
+        metadata?: NativePlayerMetadata | null;
     }): Promise<NativeCommandResult>;
     play(): Promise<NativeCommandResult | void>;
     pause(): Promise<NativeCommandResult | void>;
@@ -333,30 +345,40 @@ interface FoliaNativePlayerPlugin {
     ): Promise<() => void>;
 }
 
+type FoliaNativePlayerCore = Pick<
+    FoliaNativePlayerPlugin,
+    | 'prepare'
+    | 'play'
+    | 'pause'
+    | 'stop'
+    | 'seek'
+    | 'setVolume'
+    | 'setSpeed'
+    | 'setRepeatMode'
+    | 'getSnapshot'
+    | 'release'
+    | 'addListener'
+>;
+
 const FoliaNativePlayer = registerPlugin<FoliaNativePlayerPlugin>('FoliaNativePlayer');
+const FoliaIosPlayer = registerPlugin<FoliaNativePlayerCore>('FoliaIosPlayer');
+const corePlayer = (): FoliaNativePlayerCore => isCapacitorIOS() ? FoliaIosPlayer : FoliaNativePlayer;
 
 /**
  * 这个插件是不是真的在。
  *
- * ⚠️ 不能用 `typeof FoliaNativePlayer?.play === 'function'` 判：registerPlugin() 给回来的是
- * 代理，方法名问过去永远是 function，原生侧一行没写也会返回 true。必须查原生上报的
- * pluginHeaders（同步），否则会出现「开关开着、播放器其实不存在」的静默降级。
+ * ⚠️ 不能用代理上的 `typeof method` 判：方法名问过去永远是 function。
+ * 基础播放按当前平台查 FoliaNativePlayer / FoliaIosPlayer，高级 DSP 另查 Android 能力。
  */
-export const isNativePlayerAvailable = (): boolean => {
-    if (typeof Capacitor === 'undefined') return false;
-    if (!Capacitor.isNativePlatform()) return false;
-    return Capacitor.isPluginAvailable('FoliaNativePlayer');
-};
-
 export const nativePlayer = {
-    prepare: (options: Parameters<FoliaNativePlayerPlugin['prepare']>[0]) => FoliaNativePlayer.prepare(options),
-    play: () => FoliaNativePlayer.play(),
-    pause: () => FoliaNativePlayer.pause(),
-    stop: () => FoliaNativePlayer.stop(),
-    seek: (positionMs: number) => FoliaNativePlayer.seek({ positionMs }),
-    setVolume: (volume: number) => FoliaNativePlayer.setVolume({ volume }),
-    setSpeed: (speed: number) => FoliaNativePlayer.setSpeed({ speed }),
-    setRepeatMode: (repeatMode: number) => FoliaNativePlayer.setRepeatMode({ repeatMode }),
+    prepare: (options: Parameters<FoliaNativePlayerCore['prepare']>[0]) => corePlayer().prepare(options),
+    play: () => corePlayer().play(),
+    pause: () => corePlayer().pause(),
+    stop: () => corePlayer().stop(),
+    seek: (positionMs: number) => corePlayer().seek({ positionMs }),
+    setVolume: (volume: number) => corePlayer().setVolume({ volume }),
+    setSpeed: (speed: number) => corePlayer().setSpeed({ speed }),
+    setRepeatMode: (repeatMode: number) => corePlayer().setRepeatMode({ repeatMode }),
     setEqualizer: (settings: NativeEqualizerSettings) => FoliaNativePlayer.setEqualizer({ settings }),
     getEqualizerState: () => FoliaNativePlayer.getEqualizerState(),
     setSpectrumEnabled: (enabled: boolean) => FoliaNativePlayer.setSpectrumEnabled({ enabled }),
@@ -370,11 +392,11 @@ export const nativePlayer = {
     setPrebuildTracksEnabled: (enabled: boolean) => FoliaNativePlayer.setPrebuildTracksEnabled({ enabled }),
     getInstrumentalState: () => FoliaNativePlayer.getInstrumentalState(),
     getSpectrum: () => FoliaNativePlayer.getSpectrum(),
-    getSnapshot: () => FoliaNativePlayer.getSnapshot(),
+    getSnapshot: () => corePlayer().getSnapshot(),
     getAudioPipelineDiagnostics: () => FoliaNativePlayer.getAudioPipelineDiagnostics(),
-    release: () => FoliaNativePlayer.release(),
+    release: () => corePlayer().release(),
     addListener: (listener: (event: NativePlaybackEvent) => void) =>
-        FoliaNativePlayer.addListener('foliaNativePlayer', listener),
+        corePlayer().addListener('foliaNativePlayer', listener),
 };
 
 /**

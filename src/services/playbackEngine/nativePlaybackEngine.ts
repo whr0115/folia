@@ -1,4 +1,9 @@
-import { nativePlayer, type NativePlaybackEvent, type NativePlaybackSnapshot } from './nativePlayerPlugin';
+import {
+    nativePlayer,
+    type NativePlaybackEvent,
+    type NativePlaybackSnapshot,
+    type NativePlayerMetadata,
+} from './nativePlayerPlugin';
 import { isNativePlaybackReconciling } from './nativePlaybackSync';
 
 // src/services/playbackEngine/nativePlaybackEngine.ts
@@ -144,6 +149,7 @@ class NativePlaybackEngine {
      */
     private trackGain = 1;
     private currentUrl: string | null = null;
+    private currentMetadata: NativePlayerMetadata | null = null;
     private songKey: string | null = null;
     /**
      * 当前 source 的令牌：每次 `setSource` 生成 `w:<n>`，随 prepare 发给原生，原生随每个事件回传。
@@ -269,7 +275,12 @@ class NativePlaybackEngine {
         return run;
     }
 
-    async setSource(url: string, options: { startPositionMs?: number | null; repeatMode?: number; songKey?: string | null } = {}): Promise<void> {
+    async setSource(url: string, options: {
+        startPositionMs?: number | null;
+        repeatMode?: number;
+        songKey?: string | null;
+        metadata?: NativePlayerMetadata | null;
+    } = {}): Promise<void> {
         if (isNativePlaybackReconciling()) return;
         if (this.hasSource && this.currentUrl === url && (!options.songKey || options.songKey === this.songKey) && !this.sourceReadyFailure) return;
         this.playIntentVersion++;
@@ -279,6 +290,7 @@ class NativePlaybackEngine {
         const sourceToken = `w:${SOURCE_TOKEN_SESSION}.${++this.sourceTokenSeq}`;
         this.sourceToken = sourceToken;
         this.currentUrl = url;
+        this.currentMetadata = options.metadata ?? null;
         this.hasSource = true;
         this.nativeMediaLive = true;
         this.playing = false;
@@ -296,6 +308,7 @@ class NativePlaybackEngine {
                 repeatMode: this.repeatMode,
                 songKey,
                 sourceToken,
+                metadata: this.currentMetadata,
             });
             // 原生已判定这次装源被更新的换源 / stop 取代（没执行）：不再给新 source 推旧音量。
             if (prepared?.stale || sourceGeneration !== this.sourceGenerationVersion) return;
@@ -341,6 +354,7 @@ class NativePlaybackEngine {
             const retryUrl = this.currentUrl;
             const retrySongKey = this.songKey;
             const retryToken = this.sourceToken;
+            const retryMetadata = this.currentMetadata;
             this.sourceReadyFailure = null;
             this.sourceReadyPromise = (async () => {
                 await this.enqueueNativeCommand(
@@ -350,6 +364,7 @@ class NativePlaybackEngine {
                         repeatMode: this.repeatMode,
                         songKey: retrySongKey,
                         sourceToken: retryToken,
+                        metadata: retryMetadata,
                     }),
                     () => this.currentUrl === retryUrl,
                 );
@@ -441,6 +456,7 @@ class NativePlaybackEngine {
         this.durationMs = 0;
         this.lastDeliveredMs = 0;
         this.currentUrl = null;
+        this.currentMetadata = null;
         this.sourceToken = null;
         await this.enqueueNativeCommand(
             () => nativePlayer.stop(),

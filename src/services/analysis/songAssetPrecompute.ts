@@ -3,7 +3,7 @@ import { isCapacitorAndroid } from '../../platform/runtime';
 import { useAudioSettingsStore } from '../../stores/useAudioSettingsStore';
 import { getPlaybackSongKey } from '../../utils/appPlaybackGuards';
 import { getPlaybackAnalysisTarget } from '../playbackRecovery/representationRegistry';
-import { isNativePlayerAvailable, nativePlayer } from '../playbackEngine/nativePlayerPlugin';
+import { isAdvancedNativePlayerAvailable, nativePlayer } from '../playbackEngine/nativePlayerPlugin';
 import { prewarmMusicEnvelope } from './musicEnvelope';
 
 // src/services/analysis/songAssetPrecompute.ts
@@ -37,7 +37,7 @@ let running = false;
 const SETTLED_LIMIT = 256;
 
 export const queueSongAssetPrecompute = (song: SongResult): void => {
-    if (!isCapacitorAndroid() || !isNativePlayerAvailable()) return;
+    if (!isCapacitorAndroid() || !isAdvancedNativePlayerAvailable()) return;
     let key: string;
     try {
         key = getPlaybackAnalysisTarget(song).key;
@@ -79,7 +79,7 @@ const drain = async (): Promise<void> => {
                      * 只负责「排上」，不在这等推理 —— 原生那条队列自己管进度；
                      * 装源时原生也会按开关自己调一次 prebuild，重复调用按 key 去重，安全。
                      */
-                    if (useAudioSettingsStore.getState().prebuildTracksEnabled && isNativePlayerAvailable()) {
+                    if (useAudioSettingsStore.getState().prebuildTracksEnabled && isAdvancedNativePlayerAvailable()) {
                         await nativePlayer.prepareSongTracks(url, getPlaybackSongKey(item.song));
                     }
                     done = true;

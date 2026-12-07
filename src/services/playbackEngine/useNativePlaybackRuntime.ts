@@ -6,6 +6,7 @@ import { isNativePlaybackReconciling, subscribeNativePlaybackSync } from './nati
 import type { MutableRefObject } from 'react';
 import { currentTime } from '../../stores/motionSignals';
 import { nativePlaybackEngine } from './nativePlaybackEngine';
+import { shouldWebAdvanceAfterNativeEnded } from './nativePlayerCapabilities';
 
 // src/services/playbackEngine/useNativePlaybackRuntime.ts
 //
@@ -56,6 +57,7 @@ export const useNativePlaybackRuntime = ({
     // 回调每次渲染都换身份，进 effect 依赖会把订阅反复重建。
     const callbacksRef = useRef({ onEnded, onError, getTargetPlaybackVolume, repeatOne });
     callbacksRef.current = { onEnded, onError, getTargetPlaybackVolume, repeatOne };
+    const handledEndedGenerationRef = useRef<number | null>(null);
 
     const reconciling = useSyncExternalStore(subscribeNativePlaybackSync, isNativePlaybackReconciling, () => false);
     const takes = enabled && !reconciling && nativePlaybackEngine.supports(audioSrc);
@@ -79,9 +81,16 @@ export const useNativePlaybackRuntime = ({
         const resumeAtSec = pendingResumeTimeRef.current;
         pendingResumeTimeRef.current = null;
         const expectedSourceGeneration = nativePlaybackEngine.sourceGeneration() + 1;
+        handledEndedGenerationRef.current = null;
         void nativePlaybackEngine.setSource(audioSrc, {
             songKey: song ? getPlaybackSongKey(song) : null,
             startPositionMs: resumeAtSec !== null ? Math.max(0, Math.round(resumeAtSec * 1000)) : null,
+            metadata: song ? {
+                title: song.name,
+                artist: song.artists.map(artist => artist.name).filter(Boolean).join(', '),
+                album: song.album.name,
+                artworkUrl: song.album.coverUrl ?? null,
+            } : null,
         }).catch(error => {
             if (nativePlaybackEngine.sourceGeneration() !== expectedSourceGeneration) return;
             if (nativePlaybackEngine.activeUrl() !== audioSrc) return;
@@ -165,9 +174,15 @@ export const useNativePlaybackRuntime = ({
                         setDuration(event.durationMs / 1000);
                     }
                     break;
-                case 'ended':
-                    // 原生服务已经处理 ended 并推进队列；Web 只观察，不能再次 requestSkip。
+                case 'ended': {
+                    // Android 服务已推进队列；iOS 只在前台交给 Web 推进一次，后台保当前曲。
+                    if (callbacksRef.current.repeatOne || !shouldWebAdvanceAfterNativeEnded(pageHidden)) break;
+                    const generation = nativePlaybackEngine.sourceGeneration();
+                    if (handledEndedGenerationRef.current === generation) break;
+                    handledEndedGenerationRef.current = generation;
+                    callbacksRef.current.onEnded();
                     break;
+                }
                 case 'error':
                     console.error('[NativePlayer] player error', event.message);
                     callbacksRef.current.onError(event.message ?? 'unknown');

@@ -1,5 +1,5 @@
-import { isCapacitorAndroid } from '../platform/runtime';
-import { isBridgedApiUrl } from './nativeAndroidBridge';
+import { isCapacitorNative } from '../platform/runtime';
+import { isBridgedApiUrl } from './nativeCapacitorBridge';
 import { resolveFoliaApiUrl } from './webApi';
 
 // src/services/proxiedUrl.ts
@@ -18,7 +18,7 @@ import { resolveFoliaApiUrl } from './webApi';
 
 const canBridge = (targetUrl: string): boolean => {
   try {
-    return isCapacitorAndroid() && isBridgedApiUrl(targetUrl);
+    return isCapacitorNative() && isBridgedApiUrl(targetUrl);
   } catch {
     return false;
   }

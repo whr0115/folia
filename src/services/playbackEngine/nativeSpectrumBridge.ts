@@ -21,7 +21,7 @@
 
 import type { MotionValue } from 'framer-motion';
 import type { AudioBands } from '../../types';
-import { isNativePlayerAvailable, nativePlayer } from './nativePlayerPlugin';
+import { isAdvancedNativePlayerAvailable, nativePlayer } from './nativePlayerPlugin';
 
 /** 原生频谱的分段数。与 `SpectrumAnalyzer.SPECTRUM_BAND_COUNT` 必须一致。 */
 export const NATIVE_SPECTRUM_BANDS = 32;
@@ -94,7 +94,7 @@ const state: NativeSpectrumTarget = {
 
 /** 打开/关闭原生频谱采集。播放页挂载时开、卸载时关。 */
 export const setNativeSpectrumEnabled = async (enabled: boolean): Promise<void> => {
-    if (!isNativePlayerAvailable()) {
+    if (!isAdvancedNativePlayerAvailable()) {
         state.available = false;
         return;
     }
@@ -126,7 +126,7 @@ export const setNativeSpectrumEnabled = async (enabled: boolean): Promise<void> 
  */
 export const pollNativeSpectrum = (audioBands: AudioBands, audioPower: MotionValue<number>): boolean => {
     if (!state.available) return false;
-    if (!isNativePlayerAvailable()) {
+    if (!isAdvancedNativePlayerAvailable()) {
         state.available = false;
         return false;
     }

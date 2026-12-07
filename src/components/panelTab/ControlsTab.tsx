@@ -11,6 +11,7 @@ import ThemeSourceRow from './controls/ThemeSourceRow';
 import VolumeRow from './controls/VolumeRow';
 import { GroupLine } from './shell/GroupLine';
 import { useIsWideShortViewport } from './shell/panelViewport';
+import { isCapacitorIOS } from '../../platform/runtime';
 
 // src/components/panelTab/ControlsTab.tsx
 // 控制标签页只负责装配：声音（音量、定时关闭、主题来源与当前主题那一行、HUD 投影）与外观（歌词样式、背景、
@@ -171,7 +172,7 @@ const ControlsTab: React.FC<ControlsTabProps> = ({
                 </>
             )}
 
-            <AudioEqualizerDialog isDaylight={isDaylight} />
+            {!isCapacitorIOS() && <AudioEqualizerDialog isDaylight={isDaylight} />}
         </div>
     );
 };

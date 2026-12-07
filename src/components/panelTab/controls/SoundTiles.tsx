@@ -9,6 +9,7 @@ import { signalPathTone, verdictLabel } from '../../hifi/hifiSignalText';
 import { useHifiSignalPath } from '../../hifi/useHifiSignalPath';
 import { loopModeIcon, loopModeLabelName } from '../../shared/loopModeDisplay';
 import { QuickTile } from './QuickTile';
+import { isCapacitorIOS } from '../../../platform/runtime';
 
 // src/components/panelTab/controls/SoundTiles.tsx
 // 音量下面的三块：循环（名字就是当前状态）、智能过渡、音频效果器（打开效果器窗口，处理开着时亮起）。
@@ -29,9 +30,11 @@ const SoundTiles: React.FC<SoundTilesProps> = ({ loopMode, onToggleLoop, loopTog
     // 不在 HiFi 路线上时为 null。HiFi 上智能过渡和效果器都被绕过，两块换成一块打开信号链路面板的格子。
     const hifiSignalPath = useHifiSignalPath();
     const LoopIcon = loopModeIcon(loopMode);
+    // iOS 首版走 AVPlayer：智能过渡和效果器依赖另一条音频链，不显示无效入口。
+    const limitedNativePlayback = isCapacitorIOS();
 
     return (
-        <div className="mt-2 grid grid-cols-3 gap-2">
+        <div className={`mt-2 grid ${limitedNativePlayback ? 'grid-cols-1' : 'grid-cols-3'} gap-2`}>
             <QuickTile
                 kind="toggle"
                 icon={<LoopIcon size={18} />}
@@ -58,21 +61,25 @@ const SoundTiles: React.FC<SoundTilesProps> = ({ loopMode, onToggleLoop, loopTog
                 </div>
             ) : (
                 <>
-                    <QuickTile
-                        kind="toggle"
-                        icon={<Blend size={18} />}
-                        label={t('ui.automix')}
-                        lit={automixEnabled}
-                        onClick={() => toggleAutomix(!automixEnabled)}
-                    />
-                    <QuickTile
-                        kind="open"
-                        icon={<SlidersHorizontal size={18} />}
-                        label={t('ui.equalizerTitle')}
-                        lit={isEqualizerOn}
-                        data-ponder="audio-equalizer"
-                        onClick={openAudioEqualizer}
-                    />
+                    {!limitedNativePlayback && (
+                        <QuickTile
+                            kind="toggle"
+                            icon={<Blend size={18} />}
+                            label={t('ui.automix')}
+                            lit={automixEnabled}
+                            onClick={() => toggleAutomix(!automixEnabled)}
+                        />
+                    )}
+                    {!limitedNativePlayback && (
+                        <QuickTile
+                            kind="open"
+                            icon={<SlidersHorizontal size={18} />}
+                            label={t('ui.equalizerTitle')}
+                            lit={isEqualizerOn}
+                            data-ponder="audio-equalizer"
+                            onClick={openAudioEqualizer}
+                        />
+                    )}
                 </>
             )}
         </div>

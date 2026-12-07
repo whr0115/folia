@@ -1,8 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 
-// 当前文件：统一描述 Web、Electron 与 Capacitor Android 的运行时能力。
+// 当前文件：统一描述 Web、Electron 与 Capacitor Android / iOS 的运行时能力。
 
-export type RuntimeEnvironment = 'web' | 'electron' | 'capacitor-android';
+export type RuntimeEnvironment = 'web' | 'electron' | 'capacitor-android' | 'capacitor-ios';
 
 /**
  * 是不是桌面端（Electron）。
@@ -24,6 +24,14 @@ export const isCapacitorAndroid = (): boolean => (
   && Capacitor.isNativePlatform()
   && Capacitor.getPlatform() === 'android'
 );
+
+export const isCapacitorIOS = (): boolean => (
+  typeof window !== 'undefined'
+  && Capacitor.isNativePlatform()
+  && Capacitor.getPlatform() === 'ios'
+);
+
+export const isCapacitorNative = (): boolean => isCapacitorAndroid() || isCapacitorIOS();
 
 /**
  * 是不是跑在安卓 App 壳里 —— **不依赖 Capacitor 的桥有没有初始化完**。
@@ -54,6 +62,7 @@ export const isAndroidAppShell = (): boolean => {
 export const getRuntimeEnvironment = (): RuntimeEnvironment => {
   if (hasElectronBridge()) return 'electron';
   if (isCapacitorAndroid()) return 'capacitor-android';
+  if (isCapacitorIOS()) return 'capacitor-ios';
   return 'web';
 };
 
@@ -68,7 +77,7 @@ export const getRuntimeEnvironment = (): RuntimeEnvironment => {
  * 这里继续返回 false 的话，首页会把「本地」页签**硬掰回「歌单」**
  * （useSearchNavigationStore.setHomeViewTab 那条回退），点本地就像没反应。
  */
-export const supportsLocalMusicImport = (): boolean => true;
+export const supportsLocalMusicImport = (): boolean => !isCapacitorIOS();
 
 /**
  * 命令面板用的等价门控：命令面板在手机上基本用不到，本地音乐命令仍只注册在桌面端与浏览器端。

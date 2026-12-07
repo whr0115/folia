@@ -1,6 +1,6 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
-// 当前文件：Folia Android Capacitor 容器的构建与 WebView 配置。
+// 当前文件：Folia Android / iOS Capacitor 容器的构建与 WebView 配置。
 
 const config: CapacitorConfig = {
   appId: 'top.izuna.foliamajor',
@@ -19,6 +19,11 @@ const config: CapacitorConfig = {
     // 酷狗 API 部署在 http://自建服务:8080，WebView 页面本身走 https://localhost，
     // 属于混合内容，必须显式放行才能发起该请求（明文白名单见 AndroidManifest 的 network_security_config）。
     allowMixedContent: true,
+  },
+  ios: {
+    // 安全区统一由 CSS env(safe-area-inset-*) 处理，避免 WKWebView 再叠一层内缩。
+    contentInset: 'never',
+    allowsLinkPreview: false,
   },
   plugins: {
     SplashScreen: {

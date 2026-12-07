@@ -167,7 +167,7 @@ export const PLATFORM_NAME_PLACES: Record<string, PlatformNamePlace> = {
     'src/services/lyricExport/types.ts': { n: { netease: 1 }, kind: 'doc' },   // comments only,
     'src/services/lyricProxy.ts': { n: { qq: 2, kugou: 2 }, kind: 'doc' },   // comments only,
     'src/services/mediaCacheStore.ts': { n: { qq: 1 }, kind: 'doc' },   // comments only,
-    'src/services/nativeAndroidBridge.ts': { n: { netease: 2, qq: 11, kugou: 4, lxmusic: 2, bilibili: 2 }, kind: 'question', why: 'raised by the upstream merge 2026-10-17; the four extra hosts a 洛雪 script reaches for audio and cover bytes, added with #251; bilibili for the picture host in the bridge host list (the 403 fix)' },
+    'src/services/nativeCapacitorBridge.ts': { n: { netease: 2, qq: 11, kugou: 4, lxmusic: 2, bilibili: 2 }, kind: 'question', why: 'raised by the upstream merge 2026-10-17; the four extra hosts a 洛雪 script reaches for audio and cover bytes, added with #251; bilibili for the picture host in the bridge host list (the 403 fix)' },
     'src/services/nativeRemoteAudio.ts': { n: { bodian: 3, fnmusic: 1 }, kind: 'doc' },   // comments only,
     'src/services/navidromeService.ts': { n: { netease: 1 }, kind: 'doc' },   // comments only,
     'src/services/onlineMetadataSearchService.ts': { n: { netease: 6, qq: 8, kugou: 5 }, kind: 'lyric', why: 'the order in which a local song\'s metadata is searched, and the id each source knows a song by' },
