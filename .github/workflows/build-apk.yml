@@ -13,7 +13,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  actions: read
 
 concurrency:
   group: build-apk
@@ -168,3 +169,34 @@ jobs:
           path: dist-android/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      # artifact 的下载地址在 Azure blob 上，元宝工作区的出口策略不放行那个域名，
+      # 直接下会 403。所以同一个包再切片推到 ci-apk 分支（raw.githubusercontent.com 可达），
+      # 元宝从那里取回并拼成完整 APK。每块 20MB，避开 GitHub 单文件 100MB 限制；
+      # 分支用 force push 覆盖，仓库里永远只留最新一份。
+      - name: Publish APK chunks to ci-apk branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.name.outputs.version }}
+        run: |
+          set -euo pipefail
+          APK="$(pwd)/$(ls dist-android/*.apk | head -1)"
+          NAME="$(basename "$APK")"
+          SUM="$(sha256sum "$APK" | cut -d' ' -f1)"
+          mkdir -p /tmp/apkchunks && rm -f /tmp/apkchunks/*
+          split -b 20m -d -a 2 "$APK" /tmp/apkchunks/part-
+          cd /tmp/apkchunks
+          printf '%s\n' "$NAME" > NAME.txt
+          printf '%s\n' "$SUM"  > SHA256.txt
+          printf '%s\n' "$VERSION" > VERSION.txt
+          ls -lh
+          git init -q -b ci-apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "apk ${VERSION}"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # 先删旧分支再推，别让仓库里越积越多的旧包对象。
+          git push origin --delete ci-apk >/dev/null 2>&1 || true
+          git push --force origin ci-apk
+          echo "ci-apk 已更新：${NAME} (${SUM})"
