@@ -1,24 +1,20 @@
-<p align="center">
-  <strong>Folia · Android 维护分支</strong><br/>
-  沉浸式歌词播放器 · 由 <a href="https://github.com/whr0115/folia">whr0115/folia</a> 独立维护
-</p>
+# Folia
+
+一个安卓音乐播放器，主要想把歌词做好看：逐字跟唱的歌词、会动的歌词壁纸，还有贴在状态栏那一行的歌词。
+
+上游不维护了，这个分支我自己接着改。装上就能用，不用搭服务器，也不用登我的账号。网易云、QQ 音乐、酷狗扫码登录之后，搜歌、歌单、歌词、封面都是 App 自己去找官方要的，不经过别人的中转。没填 AI 的 Key 就只有「AI 生成主题」用不了，听歌不受影响。
+
+新包发在 [Releases](https://github.com/whr0115/folia/releases)，应用里「设置 → 帮助 → 检查更新」读的也是这里。
+
+老手机也照顾到了：WebView 87 以上能正常跑，低于 100 不会再弹「版本过低」。字体市场换成了一批开源字体，不用授权，也不会下到一半卡住。
+
+有问题去 [Issues](https://github.com/whr0115/folia/issues) 说一声就行。
 
 <p align="center">
   <a href="https://github.com/whr0115/folia/releases"><img alt="release" src="https://img.shields.io/github/v/release/whr0115/folia?label=release"/></a>
   <a href="https://github.com/whr0115/folia/blob/main/LICENSE"><img alt="license" src="https://img.shields.io/github/license/whr0115/folia"/></a>
   <a href="https://github.com/whr0115/folia/stargazers"><img alt="stars" src="https://img.shields.io/github/stars/whr0115/folia?style=social"/></a>
 </p>
-
-> [!IMPORTANT]
-> **装上去就能用，不需要自建后端，也不需要登录我的账号。**
->
-> 网易云、QQ 音乐、酷狗的登录接口代码已打进包里，由 Android 原生桥直接代发请求；
-> 扫码登录后，搜索、歌单、歌词、封面、播放地址全部由 App 自己向官方服务器取，
-> **不经过任何第三方中转服务器**。未配置可选 AI 主题服务时，只有 AI 主题生成等少量功能不可用，
-> 听歌、歌词、封面、本地音乐不受影响。
->
-> 版本检查与下载统一走 **本仓库的 GitHub Releases**：
-> <https://github.com/whr0115/folia/releases>。应用内「设置 → 帮助 → 检查更新」读的是同一份 latest。
 
 ## 目录
 
@@ -36,14 +32,9 @@
 
 ## 这是什么
 
-Folia 是一个以**全屏沉浸式歌词播放**为核心的音乐播放器：搜索并播放网易云、QQ 音乐、酷狗、
-Spotify、YouTube Music、Apple Music、Navidrome 与本地曲库，用智能歌词匹配、AI 生成配色主题和多种全屏歌词动画营造听歌画面。
+界面是 Web 写的（React + Capacitor），播放、登录、壁纸、悬浮歌词这些跟系统打交道的部分是 Kotlin 原生的。能听网易云、QQ 音乐、酷狗、Spotify、YouTube Music、Apple Music、Navidrome 和本地文件。
 
-这个仓库是同一套 Web 代码的 **Android 容器（Capacitor）**，并补齐手机 / 壁纸场景才需要的能力：
-原生登录桥、动态歌词壁纸、可视化叠层、音乐锁屏、状态栏歌词、前台播放服务与老设备兼容。
-
-它由我个人维护，不是官方 Android 客户端，也不代表 Folia 主项目的移动端计划。
-当前基线为社区版 **0.7.29.2**，包名 `top.izuna.foliamajor`。
+不是官方客户端，跟上游那边也没关系。基线是社区版 0.7.29.2，包名 `top.izuna.foliamajor`。
 
 | 项目 | 值 |
 | --- | --- |
@@ -55,8 +46,7 @@ Spotify、YouTube Music、Apple Music、Navidrome 与本地曲库，用智能歌
 
 ## 本仓库维护了什么
 
-这一分支不追新平台，重点是把「装得上、开得开、看得见、改得动」做扎实。
-2026 年 12 月的 **Aurora Update** 把这些改动一次性收拢，应用内「设置 → 帮助 → 版本更新」里有完整八节说明：
+这一版没去追新平台，主要是把已经连不上的服务清掉、把发布和说明都收回我自己的仓库，顺手修了几个老设备上打不开界面的问题。应用内「设置 → 帮助 → 版本更新」里有完整八节说明：
 
 1. **身份与发布源归位** — 首次启动的 QQ 群弹窗、第三方分发渠道、帮助页项目地址、更新检查、
    AI 帮助与诊断反馈链接，全部指向 `whr0115/folia`；品牌名与包名保留，避免旧包装不上新包。

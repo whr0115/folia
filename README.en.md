@@ -1,25 +1,20 @@
-<p align="center">
-  <strong>Folia · Android maintenance fork</strong><br/>
-  Immersive lyrics player · independently maintained at <a href="https://github.com/whr0115/folia">whr0115/folia</a>
-</p>
+# Folia
+
+An Android music player. The lyrics are the point: word-by-word highlighting, a live lyrics wallpaper, and a single line you can park on the status bar.
+
+Upstream stopped maintaining it, so I keep this fork going. Install it and it works — no server to set up, no account of mine to sign into. After you scan a QR code for NetEase, QQ Music or KuGou, the app talks to those services itself. Skip the optional AI key and only AI theme generation goes away; playback and lyrics are fine.
+
+New builds land on [Releases](https://github.com/whr0115/folia/releases). The in-app updater reads the same place.
+
+Older phones are covered too: WebView 87 and up runs fine, and anything under 100 no longer gets a "version too old" wall. The font picker now ships open-source fonts only — no licence prompts, no downloads that stall halfway.
+
+Found something broken? Open an [issue](https://github.com/whr0115/folia/issues).
 
 <p align="center">
   <a href="https://github.com/whr0115/folia/releases"><img alt="release" src="https://img.shields.io/github/v/release/whr0115/folia?label=release"/></a>
   <a href="https://github.com/whr0115/folia/blob/main/LICENSE"><img alt="license" src="https://img.shields.io/github/license/whr0115/folia"/></a>
   <a href="https://github.com/whr0115/folia/stargazers"><img alt="stars" src="https://img.shields.io/github/stars/whr0115/folia?style=social"/></a>
 </p>
-
-> [!IMPORTANT]
-> **Install and go — no self-hosted backend, no account of mine required.**
->
-> Sign-in code for NetEase Cloud Music, QQ Music and KuGou ships inside the APK and is dispatched
-> by the native Android bridge. After scanning the QR code, search, playlists, lyrics, artwork and
-> stream URLs are fetched by the app itself from the official servers, **with no third-party relay**.
-> Without an optional AI theme key, only AI theme generation and a few proxy features are unavailable;
-> playback, lyrics, artwork and local music keep working.
->
-> Version checks and downloads use **this repository's GitHub Releases**:
-> <https://github.com/whr0115/folia/releases>. The in-app checker reads the same `latest` endpoint.
 
 ## Contents
 
@@ -37,18 +32,9 @@
 
 ## What this is
 
-Folia is a music player built around **full-screen immersive lyrics**: search and play from NetEase
-Cloud Music, QQ Music, KuGou, Spotify, YouTube Music, Apple Music, Navidrome and a local library, with smart lyric matching,
-AI-generated color themes and a range of full-screen lyric animations.
+The UI is web code (React + Capacitor). Playback, sign-in, the wallpaper and the floating lyrics are native Kotlin. You can play from NetEase Cloud Music, QQ Music, KuGou, Spotify, YouTube Music, Apple Music, Navidrome and local files.
 
-This repository is the **Android (Capacitor) container** for that same web codebase, plus everything
-a phone or live wallpaper needs on top: native sign-in bridges, a dynamic lyrics wallpaper, a
-visualizer overlay, a music lock screen, status-bar lyrics, a foreground playback service and
-older-device compatibility.
-
-It is maintained independently. It is **not** an official Android client and does not represent any
-mobile roadmap of the upstream project. Baseline: community build **0.7.29.2**,
-package `top.izuna.foliamajor`.
+This is not an official client and has nothing to do with upstream. Baseline is the community build 0.7.29.2, package `top.izuna.foliamajor`.
 
 | Item | Value |
 | --- | --- |
