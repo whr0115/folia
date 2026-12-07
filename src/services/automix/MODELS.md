@@ -264,7 +264,7 @@ setter；自编 C++ 二进制会撞同一堵墙。因此 app 额外下载一个�
    改了 `make_model.py` 或 `native/folia-mnn` 的算子，就要重跑 §2.5 的红线。
 2. 更新 `shared/modelManifest.json` 中该条目的 `bytes` 与 `sha256`。**哈希是此清单的重点。**
    被截断或被镜像替换的 ONNX 不会显式失败——它会加载成功，然后自信地给出错误答案。
-3. 重新上传到三条镜像（hf-mirror → hf → github，外加两个网盘兜底）。
+3. 重新上传到三条镜像（hf-mirror → hf → github）。
 4. 代码侧通常无需改动：段长经 `segment_of()` 自动跟随。若改动采样率或轨序，则属契约变更，
    须同步 `electron/analysis/htdemucs.cjs` 的 `SOURCES`/`RETURNED`。
 

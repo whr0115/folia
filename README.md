@@ -58,7 +58,7 @@ Spotify、YouTube Music、Apple Music、Navidrome 与本地曲库，用智能歌
 这一分支不追新平台，重点是把「装得上、开得开、看得见、改得动」做扎实。
 2026 年 12 月的 **Aurora Update** 把这些改动一次性收拢，应用内「设置 → 帮助 → 版本更新」里有完整八节说明：
 
-1. **身份与发布源归位** — 首次启动的 QQ 群弹窗、原作者网盘分发、帮助页项目地址、更新检查、
+1. **身份与发布源归位** — 首次启动的 QQ 群弹窗、第三方分发渠道、帮助页项目地址、更新检查、
    AI 帮助与诊断反馈链接，全部指向 `whr0115/folia`；品牌名与包名保留，避免旧包装不上新包。
 2. **老 WebView 不再被拦** — 原生层不再按 Chromium 版本弹「版本过低」；前端语法目标降到 es2018，
    补齐 `Object.entries`、`AbortController`、`Promise.finally / any`、`Intl.*`、`ResizeObserver`、
@@ -181,7 +181,7 @@ cd android && ./gradlew assembleRelease
 本仓库基于 Folia 社区版（AGPL-3.0）的 Web / 桌面代码及其 Android 容器继续维护，
 上游与协议来源的说明见源码内的 `src/services/onlineMusic/UPSTREAMS.md` 与各模块注释。
 所有指向外部的项目地址、更新源与反馈入口都收敛到本仓库；应用内不再出现原作者的群组、
-网盘分发或已停用的后台服务。
+第三方分发渠道或已停用的后台服务。
 
 字体市场收录的字体均为 **OFL 1.1** 授权，原样分发，授权详情见各字体仓库的 `OFL.txt`。
 

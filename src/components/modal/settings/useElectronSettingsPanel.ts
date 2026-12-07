@@ -10,8 +10,6 @@ import { parseNumberText } from './kit';
 // 从 SettingsModal 拆出来：状态和用它的人放在一起，窗口本身只组装页面。
 
 export const DEFAULT_OPENAI_TEMPERATURE = '0.7';
-const QUARK_DOWNLOAD_URL = 'https://github.com/whr0115/folia/releases'; // 统一走本仓库 Releases
-const BAIDU_DOWNLOAD_URL = 'https://github.com/whr0115/folia/releases'; // 统一走本仓库 Releases
 const DEFAULT_UPDATE_CHANNEL: 'realeco' | 'limo' | 'cielo' | 'internal' = __APP_RELEASE_CHANNEL__ === 'limo'
     ? 'limo'
     : __APP_RELEASE_CHANNEL__ === 'cielo'
@@ -327,24 +325,6 @@ export const useElectronSettingsPanel = ({
         await window.electron?.quitAndInstallUpdate?.();
     };
 
-    const handleOpenDownloadUrl = async (url: string) => {
-        // Capacitor 没有 window.open 的可用落点，统一交给 openExternalUrl 走系统浏览器。
-        if (isCapacitorAndroid()) {
-            await openExternalUrl(url);
-            return;
-        }
-
-        if (window.electron?.openExternalUrl) {
-            await window.electron.openExternalUrl(url);
-            return;
-        }
-
-        window.open(url, '_blank', 'noopener,noreferrer');
-    };
-
-    const handleOpenChinaDownload = () => handleOpenDownloadUrl(QUARK_DOWNLOAD_URL);
-    const handleOpenBaiduDownload = () => handleOpenDownloadUrl(BAIDU_DOWNLOAD_URL);
-
     const handleChooseCacheDirectory = async () => {
         // 只认 platform：安卓端的模组 shim 没有 chooseCacheDirectory。
         if (typeof (window as any).electron?.platform !== 'string') {
@@ -425,8 +405,6 @@ export const useElectronSettingsPanel = ({
         handleCheckForUpdates,
         handleDownloadUpdate,
         handleInstallUpdate,
-        handleOpenChinaDownload,
-        handleOpenBaiduDownload,
     };
 };
 

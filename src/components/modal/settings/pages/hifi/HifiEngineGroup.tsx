@@ -29,13 +29,6 @@ const LINUX_INSTALL_COMMANDS = [
     { distro: 'Fedora', command: 'sudo dnf install mpv' },
 ] as const;
 
-/**
- * Shares of their own, apart from the installers' (SettingsModal.tsx): the official mpv zips the
- * manifest lists, unchanged, in the folder 原生音频组件. Downloaded by hand, then picked as an mpv
- * file of one's own. The Baidu link carries its extraction code.
- */
-const MPV_DRIVE_LINKS: readonly { id: string; labelKey: string; url: string }[] = []; // 网盘入口已移除
-
 const MIB = 1024 * 1024;
 
 /** How far the download has come, as the bar's fill and the words beside it. */
@@ -107,10 +100,6 @@ export const HifiEngineGroup: React.FC = () => {
                 : download?.supported
                     ? t('hifi.settings.runtimeMissingDownloadHint')
                     : t('hifi.settings.runtimeMissingHint');
-    // Offered while the download is wanted: no mpv yet, one is downloading, or it just failed.
-    const offerDrive = !IS_LINUX && Boolean(download?.supported)
-        && (runtime?.available === false || installing || shownInstallError !== null);
-
     const redetect = async () => {
         setDetecting(true);
         await hifiEngine.detect();
@@ -185,7 +174,6 @@ export const HifiEngineGroup: React.FC = () => {
                         <Reveal when={shownInstallError !== null}>
                             <Row sub label={<Status tone="error">{shownInstallError ? t(`hifi.errors.${shownInstallError}`) : ''}</Status>} />
                         </Reveal>
-                        {/* 已移除：第三方网盘下载入口，统一从本仓库 Releases 获取 */}
                         <Reveal when={IS_LINUX && runtime !== null && !runtime.available}>
                             {LINUX_INSTALL_COMMANDS.map(({ distro, command }) => (
                                 <Row key={distro} sub label={distro}>

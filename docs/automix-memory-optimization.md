@@ -82,7 +82,7 @@
 
 - **做什么：** htdemucs 会话设 `enable_mem_reuse=0`（仅此，不碰 beat_this）。
 - **为什么非 Python：** 该开关是 ORT **内部 C++ struct 的 bool**，只有 Python pybind 直接绑到它；onnxruntime-node（1.27）无此字段、`extra` 仅 WASM、C-API 无 setter；自编 C++ 二进制会撞同一堵墙。→ **Python 是唯一现成、不自编就能设该开关的运行时。**
-- **交付＝按需下载（不进安装包）：** app 早已把模型做成按需下载——`shared/modelManifest.json` 声明可下载件 → `%APPDATA%\Folia\models\`，走 hf-mirror→hf→github 多线 ＋ 网盘兜底（提取码），设置页「播放控制」里的「分析模型」一组（`src/components/modal/settings/pages/AutomixModelsGroup.tsx`；原来的 `AutomixModelsSection` 已随旧设置页删除）管，`modelCanRun()`＝磁盘在不在。**Python 运行时当作再加一个可下载件挂进这套系统**（~80–150MB，与 htdemucs 同量级）；stems 门＝htdemucs.onnx ＋ 运行时都在，缺则退普通交叉淡入。
+- **交付＝按需下载（不进安装包）：** app 早已把模型做成按需下载——`shared/modelManifest.json` 声明可下载件 → `%APPDATA%\Folia\models\`，走 hf-mirror→hf→github 多线，设置页「播放控制」里的「分析模型」一组（`src/components/modal/settings/pages/AutomixModelsGroup.tsx`；原来的 `AutomixModelsSection` 已随旧设置页删除）管，`modelCanRun()`＝磁盘在不在。**Python 运行时当作再加一个可下载件挂进这套系统**（~80–150MB，与 htdemucs 同量级）；stems 门＝htdemucs.onnx ＋ 运行时都在，缺则退普通交叉淡入。
 
 ### 5.2 备选（form B 稳不住时的保底，两条都能到 ~1GB）
 
@@ -112,7 +112,7 @@
 - **Phase 1③　worker 改 spawn sidecar　✅已完成**：htdemucs 整段推理搬出 onnxruntime-node，改由下载的 Python 运行时跑。落地文件：`electron/analysis/htdemucs_runner.py`（生产版，随 app 走、`asarUnpack` 解包，外部 python.exe 才读得到）、`electron/analysis/sidecar.cjs`（写临时文件→spawn→读回→切三轨的纯 Node 管道，含 120s 超时与 .part 原子落盘）、`modelPaths.cjs` 加 `resolveRuntime/runtimePresent`、`worker.cjs` 的 `runHtdemucs` 改为「查运行时＋权重都在→交 sidecar；缺任一→decline 回退」，并删掉已搬进 Python 的 JS 切段/三角窗/归一（PROVIDERS/IDLE_RELEASE 里的 htdemucs 死项一并清）。**worker 队列不变→永远只有一个 sidecar 存活→峰值保持单进程量级**；sidecar 退出即把内存全数还回（原来 30s idle-release 的活现在由「进程退出」干）。**验证**：① 30s 真实多段输入过 `sidecar.separate` 与 runner 直跑文件**逐比特一致**（顺序 drums/bass/vocals、长度、字节全对，maxdiff=0）；② `resolveRuntime` 有/无运行时分别正确解析/回 null（＝当前「有 htdemucs.onnx 无运行时」态干净回退）；③ 三个 .cjs `node --check` 过、27 个模型单测全绿。契约：flat float32 `[left,right]` 进 → `[drums.L/R,bass.L/R,vocals.L/R]` 出、总长走 argv。
 - **Phase 1②　运行时做成可下载件　待做**：分两半——**(a) 代码**：manifest 加运行时条目（zip＋sha256，落地后解压到 `models/runtime/`）、modelStore 复用 `downloadTo`＋加解压、`AutomixModelsGroup`（现在画这一组的文件，见 §5.1；写这一条时叫 AutomixModelsSection）加第三行、`modelCanRun('htdemucs')` 改为「onnx＋运行时都在」；可独立写＋单测。**(b) 托管**：把裁剪版运行时打成 zip、算 hash、传到 hf-mirror/hf/github 三镜像（与现有模型同套，属你的 `folia-models` 仓库），端到端下载测试等这步。zip 由我们打好交付，上传是你的动作。
 - **Phase 1④　beat_this 不动　✅已确认**：改动只碰 htdemucs 路径；beat_this 仍在 worker 内走 WebGPU，PROVIDERS 里只剩它一项，代码与调度未变。
-- **Phase 2　测试＋稳定**：① 整窗峰值 <1GB **✅已在独立脚本验（40s 满窗 986MB）**，Phase 2 复测＝在 app 内接线后复现；② sidecar 崩溃/超时/被重启/用完释放；③ 各态（弱机/无运行时/下载失败/网盘兜底）；④ beat 不迟到、换歌不掉帧。
+- **Phase 2　测试＋稳定**：① 整窗峰值 <1GB **✅已在独立脚本验（40s 满窗 986MB）**，Phase 2 复测＝在 app 内接线后复现；② sidecar 崩溃/超时/被重启/用完释放；③ 各态（弱机/无运行时/下载失败）；④ beat 不迟到、换歌不掉帧。
 - **Phase 3　清理**：删诊断工装；整理 worker/manifest/UI 改动到「可交付」状态。
 - **交付（PR）＝仅凭用户明确下令**：全做完、测好、确认稳定后**停在此处等命令**；PR/推送到上游 `maimai993/folia-sonnet` 由用户拍板才执行，绝不由计划自动触发、绝不自行发起。审计整条分支范围后再推（见记忆 no-claude-attribution）。
 - **分叉**：Phase 2 整窗仍破 1GB 或 sidecar 稳不住 → 退 OpenVINO；重导出仅全不行才回。
