@@ -3591,6 +3591,10 @@ export default {
         "chaotic": "chaotic"
     },
     "help": {
+        "sponsorTitle": "Support Me",
+        "sponsorAlipay": "Alipay",
+        "sponsorWechat": "WeChat",
+        "sponsorHint": "If this little app helps you, you can support it by scanning a code. Thank you!",
         "title": "Help",
         "navigation": "Navigation",
         "switchPlaylist": "Switch Playlist",

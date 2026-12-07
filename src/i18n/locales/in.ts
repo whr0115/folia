@@ -3588,6 +3588,10 @@ export default {
         "chaotic": "kacau"
     },
     "help": {
+        "sponsorTitle": "Dukung Saya",
+        "sponsorAlipay": "Alipay",
+        "sponsorWechat": "WeChat",
+        "sponsorHint": "Kalau aplikasi kecil ini membantu, kamu bisa dukung dengan memindai kode. Terima kasih!",
         "title": "Bantuan",
         "navigation": "Navigasi",
         "switchPlaylist": "Ganti Playlist",

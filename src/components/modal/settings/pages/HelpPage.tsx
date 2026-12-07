@@ -36,6 +36,7 @@ const SHORTCUTS: SettingsGroupDef = { id: 'helpShortcuts', titleKey: 'help.keybo
 const PLAYER_KEYS: SettingsGroupDef = { id: 'helpPlayerControls', titleKey: 'help.playerControls' };
 const SUPPORT: SettingsGroupDef = { id: 'helpSupport', titleKey: 'aiHelp.title' };
 const ABOUT: SettingsGroupDef = { id: 'helpAbout', titleKey: 'help.version' };
+const SPONSOR: SettingsGroupDef = { id: 'helpSponsor', titleKey: 'help.sponsorTitle' };
 
 /** Two columns that become one where a column would be narrower than 280px. */
 const COLUMNS_CLASS = 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-x-3';
@@ -202,6 +203,20 @@ const HelpPage: React.FC<HelpPageProps> = ({ onOpenReleaseNotes, onOpenAiHelp, o
                         <ExternalLink size={12} />
                     </Button>
                 </Row>
+            </Group>
+
+            <Group def={SPONSOR} bare>
+                <div className="flex flex-wrap items-start justify-center gap-4 px-4 py-3">
+                    <figure className="w-[min(42%,220px)]">
+                        <img src="/sponsor/alipay.png" alt={t('help.sponsorAlipay')} className="w-full rounded-lg" />
+                        <figcaption className="mt-1 text-center text-xs text-[color:var(--st-t2)]">{t('help.sponsorAlipay')}</figcaption>
+                    </figure>
+                    <figure className="w-[min(42%,220px)]">
+                        <img src="/sponsor/wechat.png" alt={t('help.sponsorWechat')} className="w-full rounded-lg" />
+                        <figcaption className="mt-1 text-center text-xs text-[color:var(--st-t2)]">{t('help.sponsorWechat')}</figcaption>
+                    </figure>
+                </div>
+                <Row sub notice={t('help.sponsorHint')} />
             </Group>
         </>
     );

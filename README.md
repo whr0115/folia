@@ -194,3 +194,9 @@ cd android && ./gradlew assembleRelease
 请勿用于商业盈利用途。项目在 AI 的广泛协助下开发，仍可能存在不易察觉的问题，若带来不便敬请理解。
 
 请始终尊重数字版权，遵守所在地法律与各音乐平台的服务条款，并在条件允许时通过官方渠道支持正版内容。
+
+## 支持我
+
+如果这个小工具有帮到你，可以扫下面的码随意支持一下，谢谢！
+
+<img src="public/sponsor/alipay.png" alt="支付宝" width="240" /> <img src="public/sponsor/wechat.png" alt="微信" width="240" />

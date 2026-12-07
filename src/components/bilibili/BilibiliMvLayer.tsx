@@ -12,6 +12,7 @@ import { isBilibiliAvailable } from '../../services/bilibili/transport';
 import { registerMvRequirementSink } from '../../services/mvRequirement';
 import { useLyricSettingsStore } from '../../stores/useLyricSettingsStore';
 import { isBilibiliSongId } from '../../services/bilibili/bilibiliProvider';
+import { useOnlineProviderAccountStore } from '../../stores/useOnlineProviderAccountStore';
 
 // src/components/bilibili/BilibiliMvLayer.tsx
 // 把「这首歌的 MV」接到播放页上。它自己不画任何东西。
@@ -85,6 +86,14 @@ const BilibiliMvLayer: React.FC = () => {
     React.useEffect(() => registerMvRequirementSink(
         required => useBilibiliMvStore.getState().setForcedByStyle(required),
     ), []);
+    /*
+     * 只有在曲库里切到 B 站，B 站那一套才启用：收藏夹、投稿、MV 匹配都跟着
+     * 这个选择走。别的音乐软件（网易云 / QQ / 酷狗 / 本地）听歌时，一律不
+     * 去 B 站搜视频；这时主题照常由 AI 生成，跟 B 站没关系。
+     * hook 无条件调用，再参与布尔运算（见上面关于 hook 数量的注释）。
+     */
+    const onlineProviderId = useOnlineProviderAccountStore(state => state.activeProviderId);
+    const bilibiliContext = onlineProviderId === 'bilibili';
     const displaySong = usePlaybackStore(selectDisplaySong);
     const playQueue = usePlaybackStore(state => state.playQueue);
     const duration = usePlaybackStore(selectDisplayDuration);
@@ -136,7 +145,8 @@ const BilibiliMvLayer: React.FC = () => {
      * 效果：B 站曲目开着「MV」背景时，看到的仍然是那条投稿自己的画面，不再被
      * 「匹配来的 MV」覆盖。
      */
-    const active = enabled && isBilibiliAvailable() && current.title.length > 0 && !isOwnPost;
+    const active = enabled && bilibiliContext && isBilibiliAvailable()
+        && current.title.length > 0 && !isOwnPost;
 
     // 当前这首：没解析过就解析（store 有缓存，同一首不会重复搜）。
     React.useEffect(() => {

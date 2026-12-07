@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Checkbox } from '../ui';
 import { useThemeSettingsStore } from '../../stores/useThemeSettingsStore';
 import { openNativeUrl } from '../../platform/foliaNative';
+import { useOnlineProviderAccountStore } from '../../stores/useOnlineProviderAccountStore';
 import type { Theme } from '../../types';
 
 // src/components/bilibili/BilibiliVipPromoModal.tsx
@@ -93,7 +94,9 @@ export const BilibiliVipPromoModal: React.FC<{ theme?: Theme | null }> = ({ them
      */
     useEffect(() => {
         const sync = () => setIsOpen(
-            !closedThisMount.current && isBilibiliVipPromoWindow() && !wasDismissed(),
+            !closedThisMount.current
+            && useOnlineProviderAccountStore.getState().activeProviderId === 'bilibili'
+            && isBilibiliVipPromoWindow() && !wasDismissed(),
         );
         sync();
         const timer = window.setInterval(sync, 60_000);

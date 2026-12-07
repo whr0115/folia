@@ -3603,6 +3603,10 @@ export default {
         "chaotic": "混乱"
     },
     "help": {
+        "sponsorTitle": "支持我",
+        "sponsorAlipay": "支付宝",
+        "sponsorWechat": "微信",
+        "sponsorHint": "如果这个小工具有帮到你，扫码随意支持一下就好，谢谢。",
         "title": "帮助",
         "navigation": "导航",
         "switchPlaylist": "切换歌单",

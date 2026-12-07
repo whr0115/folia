@@ -219,3 +219,9 @@ inconvenience.
 
 Respect digital copyright, follow local law and each music platform's terms of service, and support
 official releases whenever you can.
+
+## Support Me
+
+If this little app helps you, you can support it by scanning a code below. Thank you!
+
+<img src="public/sponsor/alipay.png" alt="Alipay" width="240" /> <img src="public/sponsor/wechat.png" alt="WeChat" width="240" />

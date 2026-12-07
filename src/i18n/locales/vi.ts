@@ -3591,6 +3591,10 @@ export default {
         "chaotic": "Hỗn loạn"
     },
     "help": {
+        "sponsorTitle": "Ủng hộ mình",
+        "sponsorAlipay": "Alipay",
+        "sponsorWechat": "WeChat",
+        "sponsorHint": "Nếu ứng dụng này có ích, bạn có thể ủng hộ bằng cách quét mã. Cảm ơn!",
         "title": "Trợ giúp",
         "navigation": "Điều hướng",
         "switchPlaylist": "Chuyển danh sách phát",

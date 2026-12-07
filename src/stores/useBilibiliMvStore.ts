@@ -9,6 +9,7 @@ import {
 import { buildSearchKeyword, pickBestMvHit } from '../services/bilibili/mvMatch';
 import { pickMvHitWithAi } from '../services/bilibili/aiMvPick';
 import { getStoredString, setStoredString } from './storagePrimitives';
+import { useOnlineProviderAccountStore } from './useOnlineProviderAccountStore';
 import { isAiTargetConfigured } from '../services/aiCompletion';
 import { isBilibiliAvailable, proxyBilibiliStream } from '../services/bilibili/transport';
 import { warmStreamCache } from '../services/bilibili/streamPrefetch';
@@ -581,6 +582,8 @@ export const useBilibiliMvStore = create<BilibiliMvStore>()((set, get) => ({
      * 背景只是画不出东西，不该让播放页崩掉 —— 状态记在 resolution 里给界面看。
      */
     resolveForSong: async (songKey, title, artist, durationSec = 0, force = false) => {
+        // 没切到 B 站曲库就一次都别问 B 站：别的平台的歌只走 AI 主题 / 封面，不搜视频。
+        if (useOnlineProviderAccountStore.getState().activeProviderId !== 'bilibili') return;
         if (!songKey) return;
         // 后台不匹配：熄屏 / 切后台时请求会停在半路，拿到的是一条没下完的地址
         // （画面定格、声音照走 —— 用户看到的「音画不同步」）。记下这首歌，回前台重试。
@@ -699,6 +702,7 @@ export const useBilibiliMvStore = create<BilibiliMvStore>()((set, get) => ({
     },
 
     prefetchNext: (songKey, title, artist, durationSec = 0) => {
+        if (useOnlineProviderAccountStore.getState().activeProviderId !== 'bilibili') return;
         if (!songKey) return;
         // 后台不预取：请求会停在半路（见 resolveForSong 里的注释），回前台重放那一单。
         if (typeof document !== 'undefined' && document.hidden) {
