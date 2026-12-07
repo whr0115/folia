@@ -168,6 +168,19 @@ class FoliaPlaybackService : android.app.Service() {
             val alive = FoliaPlaybackPlugin.isBridgeAlive()
                     || top.izuna.foliamajor.player.FoliaNativePlayerPlugin.isNativePlaying()
             /*
+             * 状态栏歌词开着时，链路自己切到原生这条：不再等 WebView 推送。
+             * WebView 一进后台就会被冻住，桥断、推送停；但只要前台服务还活着，
+             * 就持续续上壁纸歌词的心跳、把悬浮窗巡检保持在跑，时间轴照最后一次
+             * 锚点继续走。用户要的「挂后台也挂得住」就是这一下。
+             */
+            val overlay = top.izuna.foliamajor.wallpaper.FloatingLyricsOverlay
+                    .shared(this@FoliaPlaybackService)
+            val statusBarLyrics = try {
+                overlay.isOverSafeArea()
+            } catch (error: Throwable) {
+                false
+            }
+            /*
              * 间隔跟着「是不是真的在出声」走。
              *
              * 播着的时候 2 秒一刀：壁纸歌词每帧读 heartbeatAlive，10 秒不敲就整块停画，
@@ -182,6 +195,7 @@ class FoliaPlaybackService : android.app.Service() {
                 nextDelay = WALLPAPER_HEARTBEAT_TICK_MS
             } else if (lastHeartbeatAtMs > 0L && !playConfirmPending
                     && !top.izuna.foliamajor.player.FoliaNativePlayerPlugin.hasActiveMedia()
+                    && !statusBarLyrics
                     && android.os.SystemClock.elapsedRealtime() - lastHeartbeatAtMs > HEARTBEAT_WITHDRAW_MS) {
                 // 只在「曾经活过」之后才收：服务刚起、桥还没连上时心跳本来就还没敲过。
                 // playConfirmPending 挡着的是「用户刚按下播放、正在等回话」那一拍。
@@ -192,6 +206,13 @@ class FoliaPlaybackService : android.app.Service() {
                 // （用户原话「暂停后无法播放」）。真正该收的是「桥死了、原生手上
                 // 什么都没有」—— 那时每个键都是死键。
                 withdrawMediaNotification()
+            }
+            if (statusBarLyrics) {
+                // 服务在，窗口就在；心跳也自己续，不靠 Web 那边推。
+                overlay.start()
+                top.izuna.foliamajor.wallpaper.WallpaperLyricsState.heartbeat()
+                lastHeartbeatAtMs = android.os.SystemClock.elapsedRealtime()
+                nextDelay = WALLPAPER_HEARTBEAT_TICK_MS
             }
             mainHandler.postDelayed(this, nextDelay)
 
@@ -269,6 +290,13 @@ class FoliaPlaybackService : android.app.Service() {
         // 加回来继续播），那时没有机会问前台。
         applyLoopModeFromSettings()
         publishNotification()
+        // 状态栏歌词由前台服务托管：冷启动、或进程被回收后 START_STICKY 重跑时，
+        // MainActivity 未必在场，这里自己把悬浮窗的巡检拉起来。start() 幂等。
+        try {
+            top.izuna.foliamajor.wallpaper.FloatingLyricsOverlay.shared(this).start()
+        } catch (error: Throwable) {
+            Log.w(TAG, "floating lyrics overlay start failed", error)
+        }
         // 壁纸心跳巡检开表（onDestroy 里撤）。服务在，巡检就在；它自己判断该不该敲。
         mainHandler.postDelayed(heartbeatTick, WALLPAPER_HEARTBEAT_TICK_MS)
     }
@@ -752,6 +780,11 @@ class FoliaPlaybackService : android.app.Service() {
         persistQueueSnapshot()
         if (running) {
             promoteToForeground()
+            try {
+                top.izuna.foliamajor.wallpaper.FloatingLyricsOverlay.shared(this).start()
+            } catch (error: Throwable) {
+                Log.w(TAG, "floating lyrics overlay re-start failed", error)
+            }
             mainHandler.removeCallbacks(heartbeatTick)
             mainHandler.postDelayed(heartbeatTick, WALLPAPER_HEARTBEAT_TICK_MS)
         }

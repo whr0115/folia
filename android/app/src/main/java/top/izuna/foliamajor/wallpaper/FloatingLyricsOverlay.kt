@@ -516,6 +516,15 @@ class FloatingLyricsOverlay private constructor(context: Context) {
         if (!screenOn) return false
 
         /*
+         * 「贴在状态栏那一条」是用户自己拨开的开关，不再跟壁纸那套判据走。
+         * 原先它要同时满足「精简样式 / 已设壁纸 / 确认在桌面 / App 不在前台」，
+         * 少一条就整层不挂 —— 授权了悬浮窗也看不见，空转就是这么来的。
+         * 放歌时改由前台服务把这一层托管起来（见 FoliaPlaybackService 的
+         * heartbeatTick），WebView 切后台被冻住也不影响。
+         */
+        val statusBarLyrics = overSafeArea()
+
+        /*
          * 预览时**唯独**放行「在应用里」这一条。
          *
          * 正常逻辑在 App 里不挂是怕盖着自己的界面（播放页本身就有歌词），
@@ -524,11 +533,11 @@ class FloatingLyricsOverlay private constructor(context: Context) {
          * 预览窗口同时被强制成不吃触摸（见 buildParams），不会挡住底下的滑条。
          */
         val preview = previewMode()
-        if (_appForeground() && !preview) return false
+        if (_appForeground() && !preview && !statusBarLyrics) return false
 
         val snapshot = WallpaperLyricsState.get()
         // 只有「精简」样式挂这一层：跟随样式走的是 WebView 叠层（那一层不挂是另一套逻辑）。
-        if (!"minimal".equals(snapshot.visualizerMode)) return false
+        if (!statusBarLyrics && !"minimal".equals(snapshot.visualizerMode)) return false
 
         /*
          * 预览只看**摆成什么样**，不看该不该出现 —— 暂停中、唱完了、甚至压根没放歌
@@ -551,7 +560,8 @@ class FloatingLyricsOverlay private constructor(context: Context) {
          * （WallpaperOverlay.desktopConfirmed：只有我们自己的壁纸正在画才叫"确认"），
          * 免得两层各判一套、一个关得掉一个关不掉。
          */
-        if (!tuningFlag("wp.overlayAllApps", false)
+        if (!statusBarLyrics
+                && !tuningFlag("wp.overlayAllApps", false)
                 && !WallpaperOverlay.shared(context).desktopConfirmed()) return false
 
         // 这两条跟随叠层那两个开关：用户在设置里关了「暂停时隐藏 / 唱完隐藏」，

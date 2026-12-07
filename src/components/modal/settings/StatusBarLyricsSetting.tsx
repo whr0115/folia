@@ -1,9 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { RangeInput, Reveal, Row, Segmented, Toggle, Value } from './kit';
+import { Button, RangeInput, Reveal, Row, Segmented, Toggle, Value } from './kit';
 import { WALLPAPER } from './pages/appearance/options';
 import { useVisualizerSettingsStore } from '../../../stores/useVisualizerSettingsStore';
 import { ensureOverlayPermission } from '../../../platform/overlayPermissionGate';
+import { openKeepAliveSettings, readKeepAliveStatus, requestBatteryExemption } from '../../../platform/keepAlive';
 
 // src/components/modal/settings/StatusBarLyricsSetting.tsx
 // 连接与集成 → 系统歌词：酷狗式「状态栏歌词」。
@@ -29,6 +30,13 @@ export const StatusBarLyricsSetting: React.FC = () => {
     const setFontSize = useVisualizerSettingsStore(state => state.handleSetWallpaperFloatingFontSize);
     const width = useVisualizerSettingsStore(state => state.wallpaperFloatingWidth);
     const setWidth = useVisualizerSettingsStore(state => state.handleSetWallpaperFloatingWidth);
+    // 读得到保活状态才画「自启动」按钮；老 APK 没有那三个原生方法时只留文字引导。
+    const [keepAliveReady, setKeepAliveReady] = React.useState(false);
+    React.useEffect(() => {
+        void readKeepAliveStatus()
+            .then(status => setKeepAliveReady(status !== null))
+            .catch(() => setKeepAliveReady(false));
+    }, []);
 
     if (!isAndroidNativeRuntime()) return null;
 
@@ -101,6 +109,21 @@ export const StatusBarLyricsSetting: React.FC = () => {
                 hint={t('options.statusBarLyricsColorBoldDesc', '目前跟随当前主题色与所选字体。独立调节需要改动原生歌词绘制，下一步再做。')}
             >
                 <Value>{t('options.statusBarLyricsFollowTheme', '跟随主题')}</Value>
+            </Row>
+            <Row
+                label={t('options.statusBarLyricsKeepAliveTitle', '后台别被系统收掉')}
+                hint={t('options.statusBarLyricsKeepAliveHint', '放歌时前台服务已经会自己接管歌词，不用一直开着 App。国产 ROM 还会杀后台，把电池优化白名单和自启动点一下，息屏后才不会断。')}
+            >
+                <div className="flex flex-wrap gap-2">
+                    <Button variant="quiet" onClick={() => void requestBatteryExemption()}>
+                        {t('options.statusBarLyricsKeepAliveBattery', '允许后台运行')}
+                    </Button>
+                    {keepAliveReady && (
+                        <Button variant="quiet" onClick={() => void openKeepAliveSettings('autostart')}>
+                            {t('options.statusBarLyricsKeepAliveAutostart', '自启动')}
+                        </Button>
+                    )}
+                </div>
             </Row>
         </>
     );

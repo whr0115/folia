@@ -4389,6 +4389,10 @@ export default {
         "floatingLyricsFontSize": "Ukuran huruf jendela",
         "floatingLyricsFontSizeDesc": "Dinamis = huruf mengikuti tinggi jendela (jendela dibesarkan, huruf ikut besar); Kustom = ukuran ditentukan sendiri. Di mode overlay jendela setinggi bilah status, jadi ukuran dinamis jadi terlalu kecil untuk dibaca — pakai Kustom di situ.",
         "floatingLyricsFontSizeDynamic": "Dinamis",
+        "statusBarLyricsKeepAliveTitle": "Jangan sampai sistem mematikan",
+        "statusBarLyricsKeepAliveHint": "Saat lagu diputar, layanan latar depan sudah mengambil alih lirik, jadi aplikasi tidak perlu terus dibuka. Beberapa ROM tetap mematikan aplikasi di latar belakang — izinkan pengecualian baterai dan autostart, kalau tidak akan berhenti setelah layar mati.",
+        "statusBarLyricsKeepAliveBattery": "Izinkan latar belakang",
+        "statusBarLyricsKeepAliveAutostart": "Autostart",
         "floatingLyricsFontSizeCustom": "Kustom",
         "floatingLyricsFontSizeCustomDesc": "Ukuran huruf (dp). Perubahan dikirim langsung, jadi jendelanya berubah saat digeser. Kalau terlalu besar untuk jendelanya, hurufnya dijepit setinggi satu baris, tidak meluber.",
         "floatingLyricsReset": "Setel ulang",
@@ -6786,38 +6790,38 @@ export default {
             }
         },
         "whr0115_2026_12": {
-            "intro": "This update took me longer than usual, and I want to walk you through what I actually changed. My rule has stayed simple: once this build is in your hands it should install, start, render and stay out of your way — nobody should have to wonder whether a button still reaches a server somewhere. So I pulled the scattered external dependencies back in, pointed every release, help and feedback link at my own repository, and cleared the services that have stopped answering from the interface. The eight sections below follow the same pattern — why I changed it, what changed, where you will see it — and they are deliberately long: next time I rebuild, switch machines or sync code, this one page should be enough for both of us instead of a chat history to re-read.",
+            "intro": "This one took me a while. Upstream stopped, so I pulled out the services that no longer answer, moved releases and docs to my own repo, and fixed a couple of bugs that left older phones staring at a blank screen. Here's what changed, without the fluff.",
             "identity": {
-                "title": "1. Every link points at my repository",
-                "description": "The first-run group prompt did not belong here, so I removed it, together with the matching row on the Help page. Version checks, the Releases page, the project link, the guide and docs entries in the AI help dialog, diagnostic feedback and the downloaded file name all point at github.com/whr0115/folia now. Cloud-drive shortcuts from somebody else are gone as well, so a tap can no longer land on a build that is not this one. I went through every address the app opens outward and kept only my own. I deliberately left the app name and package name alone — signing, in-place upgrades and native lyric delivery all depend on them, and changing them would stop an old build from accepting a new one."
+                "title": "Every link points at my repo",
+                "description": "The first-run group prompt wasn't mine, so I removed it. Update checks, the Releases page, the project link and where you report bugs all go to github.com/whr0115/folia now. I left the app name and package alone — change those and old builds can't install the new one."
             },
             "olderWebView": {
-                "title": "2. Older devices are no longer turned away",
-                "description": "A low WebView version used to raise a version warning before anything else. I changed it so version detection only writes a log line and never blocks startup, and I filled in a set of built-ins that older systems lack. Chromium 87 and above is the range I actually look after, which covers the Redmi Note 8 on 87. Below that the boot log still shows up, but I will not claim full functionality. Below 60 the app stays on the diagnostic screen — that is a syntax-level wall, and supporting it properly means a separate build I did not make and will not pretend to have made."
+                "title": "Old phones aren't turned away by a version number",
+                "description": "A low WebView version used to pop a \"version too old\" warning before anything else. Now it just writes a log line and lets the app start. 87 and up works, which covers my friend's Redmi Note 8. Below that you still get the diagnostics page, but I won't claim every feature works. Under 60 needs a separate build; I didn't do that this time."
             },
             "startup": {
-                "title": "3. Startup is steadier and the log steps back",
-                "description": "Fixed a branch bug. The app now opens straight into the main screen instead of leaving you on a black one. I moved the log into the background: once you confirm the page is visible, the floating button stops getting in the way, and it comes back on its own if anything breaks. Help can open it at any time."
+                "title": "Black screen fixed, log steps back",
+                "description": "Fixed a branch bug. The app opens straight into the main screen now. Once you confirm the page looks right, the log button in the bottom corner stops getting in the way; if something breaks it comes back on its own, and Help can always bring it up."
             },
             "statusBarLyrics": {
-                "title": "4. Status-bar lyrics, on my own terms",
-                "description": "I removed the entry that depended on a third-party root module and replaced it with the app's own floating window docked to the top strip, showing a single line the way KuGou does. The switch, font-size mode, custom size and width are all adjustable, and it shares one saved setting with the floating lyrics window so the two never fight. Color and weight still follow the active theme and chosen font: I did not ship a control that looks clickable and does nothing. Making them fully independent means touching native drawing code, so I am leaving that until I am sure it works. No root, no extra module."
+                "title": "Status-bar lyrics use our own floating window",
+                "description": "I dropped the entry that needed a third-party root module and put the app's own small window on the top strip instead — one line, like KuGou. Font size and width are adjustable, no root needed. Color and weight still follow the theme; I didn't add a switch that does nothing when you tap it."
             },
             "fontMarket": {
-                "title": "5. A font market with only fonts you can actually get",
-                "description": "The old catalog demanded authorization for licensed faces and shipped archives of tens of megabytes, often answering with nothing more than a failed download. I replaced it with a built-in open list: Ma Shan Zheng, ZCOOL XiaoWei / KuaiLe / QingKe HuangYou, Long Cang, Liu Jian Mao Cao, Zhi Mang Xing, LXGW WenKai Lite and peers — all OFL, direct downloads, with browsing, search and paging done locally rather than by parsing a third-party site. Previews render with the font itself, and once installed both in-app and desktop lyrics pick it up. My only rule for listing a font is that a tap should actually get it."
+                "title": "Only fonts you can actually download",
+                "description": "The old catalog wanted licences and shipped archives of tens of megabytes, and often just answered with a failed download. I replaced it with a short list of open-source fonts, direct links, and the list, search and paging all work locally. If I put a font there, you should be able to get it."
             },
             "aiProviders": {
-                "title": "6. Stopped services should not sit in Settings",
-                "description": "I cleared several external services that no longer respond out of the interface: the idle AI Theme tab on the home screen, the cloud-cache switch and its connectivity test, the free channel's machine code, credits, check-in and contribution page, and the cloud-sync button beside the theme name. I also closed the underlying switch, so no request is quietly sent any more. AI theme generation now keeps only the providers where you supply your own key, with DeepSeek as the default. Something that no longer works should not keep occupying a row, and it certainly should not make you think you configured it wrong."
+                "title": "Services that are gone shouldn't sit in Settings",
+                "description": "The empty AI Theme tab, the cloud-cache switch, quota, check-in and the contribution page are gone, and nothing quietly fires off requests anymore. AI themes now only use providers where you supply your own key, DeepSeek by default."
             },
             "loginCleanup": {
-                    "title": "7. Sign-in platforms, sorted out again",
-                    "description": "I put Spotify, YouTube Music and Apple Music back in the sign-in list — hiding them earlier was too narrow a call on my part, and anyone who needs them can sign in again. Qishui's upstream service has stopped, so I took it out of every platform picker rather than leave a row that only ends in a failure; data already on your device is untouched, so startup will not complain. NetEase, QQ Music, KuGou, Bodian, Feiniu, LX Music sources and the local library are unchanged."
-                },
+                "title": "Sign-in platforms, sorted again",
+                "description": "Spotify, YouTube Music and Apple Music are back — hiding them was too narrow a call on my part. Qishui's upstream is gone, so I took it out of the platform picker; old data on the device stays put so startup doesn't throw."
+            },
             "diagnostics": {
-                "title": "8. Documentation and feedback, also mine",
-                "description": "I filled in the repository description, both READMEs and the build notes: install, update, permissions, older-device limits, common questions and building from source, all on one page. Feedback goes to my Issues; a device model, Android version, WebView version and the copied log are enough — no root, no logcat. I maintain this alone, so replies may be slow, but I read every report. In the end this release says one thing: what I hand you should be the part I can stand behind."
+                "title": "Docs and feedback, also mine",
+                "description": "Repo description, both READMEs and the build notes are filled in: install, update, permissions, older-device limits, common questions, all on one page. Report things through my Issues with the phone model, system version, WebView version and the copied log — no root needed. I maintain this alone, so replies aren't always quick, but I read every one."
             }
         },
         "v0_7_29": {
