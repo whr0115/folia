@@ -53,6 +53,8 @@ class FoliaPlaybackService : android.app.Service() {
     // 每次都基于这些字段重建整条通知，而不是互相覆盖。
     private var cachedTitle = ""
     private var cachedArtist = ""
+    /** 通知栏歌词：当前这一句。空串 = 没歌词，通知回落到歌手。 */
+    private var cachedLyricLine = ""
     private var cachedAlbum = ""
     private var cachedArtwork: Bitmap? = null
     /** 上一首歌的身份（Web 层给的 songKey），用来判断这次 update 是不是换歌了。 */
@@ -214,6 +216,33 @@ class FoliaPlaybackService : android.app.Service() {
                 lastHeartbeatAtMs = android.os.SystemClock.elapsedRealtime()
                 nextDelay = WALLPAPER_HEARTBEAT_TICK_MS
             }
+            /*
+             * 通知栏歌词：直接从壁纸那份时间轴按当前位置取行，不依赖 WebView。
+             * 后台 WebView 被冻住时这条链路仍然活着，通知里那句词才会跟着走。
+             * 只在句子变了才重建通知 —— 2 秒一刀，别每拍都刷一次系统通知栏。
+             */
+            val nextLyricLine = try {
+                val snapshot = top.izuna.foliamajor.wallpaper.WallpaperLyricsState.get()
+                if (snapshot.placeholderOnly || snapshot.lines.isEmpty()) {
+                    ""
+                } else {
+                    val index = snapshot.indexAt(snapshot.positionMs())
+                    if (index in snapshot.lines.indices) snapshot.lines[index].text else ""
+                }
+            } catch (error: Throwable) {
+                ""
+            }
+            if (nextLyricLine != cachedLyricLine) {
+                cachedLyricLine = nextLyricLine
+                publishNotification()
+            }
+            // 桌面小组件读的是同一份时间轴。没拖过小组件时这次调用是空转，忽略异常即可。
+            try {
+                top.izuna.foliamajor.widget.FoliaLyricsWidget.refresh(this@FoliaPlaybackService)
+            } catch (error: Throwable) {
+                // 桌面不支持小组件 / 资源缺失都不该打断心跳。
+            }
+
             mainHandler.postDelayed(this, nextDelay)
 
             /*
@@ -2618,8 +2647,14 @@ class FoliaPlaybackService : android.app.Service() {
         } else {
             builder.setContentTitle("Folia")
         }
-        if (!cachedArtist.isEmpty()) {
+        if (cachedLyricLine.isNotEmpty()) {
+            builder.setContentText(cachedLyricLine)
+        } else if (!cachedArtist.isEmpty()) {
             builder.setContentText(cachedArtist)
+        }
+        // 歌词占了正文那一行，歌手挪到副标题，两样都还看得见。
+        if (!cachedArtist.isEmpty()) {
+            builder.setSubText(cachedArtist)
         }
         if (cachedArtwork != null) {
             builder.setLargeIcon(cachedArtwork)

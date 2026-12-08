@@ -13,4 +13,5 @@
     <string name="webview_upgrade_action_continue">继续使用</string>
     <string name="webview_upgrade_action_exit">退出</string>
     <string name="webview_upgrade_no_store">没找到可以更新 WebView 的应用商店，请手动更新 Android System WebView</string>
+    <string name="widget_no_lyrics">暂无歌词</string>
 </resources>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, RangeInput, Reveal, Row, Segmented, Toggle, Value } from './kit';
+import { Button, ColorField, RangeInput, Reveal, Row, Segmented, Toggle } from './kit';
 import { WALLPAPER } from './pages/appearance/options';
 import { useVisualizerSettingsStore } from '../../../stores/useVisualizerSettingsStore';
 import { ensureOverlayPermission } from '../../../platform/overlayPermissionGate';
@@ -30,6 +30,12 @@ export const StatusBarLyricsSetting: React.FC = () => {
     const setFontSize = useVisualizerSettingsStore(state => state.handleSetWallpaperFloatingFontSize);
     const width = useVisualizerSettingsStore(state => state.wallpaperFloatingWidth);
     const setWidth = useVisualizerSettingsStore(state => state.handleSetWallpaperFloatingWidth);
+    const colorEnabled = useVisualizerSettingsStore(state => state.wallpaperFloatingTextColorEnabled);
+    const toggleColor = useVisualizerSettingsStore(state => state.handleToggleWallpaperFloatingTextColorEnabled);
+    const textColor = useVisualizerSettingsStore(state => state.wallpaperFloatingTextColor);
+    const setTextColor = useVisualizerSettingsStore(state => state.handleSetWallpaperFloatingTextColor);
+    const textWeight = useVisualizerSettingsStore(state => state.wallpaperFloatingTextWeight);
+    const setTextWeight = useVisualizerSettingsStore(state => state.handleSetWallpaperFloatingTextWeight);
     // 读得到保活状态才画「自启动」按钮；老 APK 没有那三个原生方法时只留文字引导。
     const [keepAliveReady, setKeepAliveReady] = React.useState(false);
     React.useEffect(() => {
@@ -76,8 +82,8 @@ export const StatusBarLyricsSetting: React.FC = () => {
                 <Row option={WALLPAPER.floatingFontSizeCustom}>
                     <div className="flex items-center gap-2">
                         <RangeInput
-                            min={10}
-                            max={32}
+                            min={8}
+                            max={40}
                             step={1}
                             value={Math.round(fontSize)}
                             onChange={setFontSize}
@@ -105,10 +111,50 @@ export const StatusBarLyricsSetting: React.FC = () => {
                 </div>
             </Row>
             <Row
-                label={t('options.statusBarLyricsColorBoldTitle', '颜色与粗细')}
-                hint={t('options.statusBarLyricsColorBoldDesc', '目前跟随当前主题色与所选字体。独立调节需要改动原生歌词绘制，下一步再做。')}
+                label={t('options.statusBarLyricsCustomColor', '自己选字色')}
+                hint={t('options.statusBarLyricsCustomColorDesc', '关着就跟随当前主题色；打开后可以自己挑一个颜色。')}
             >
-                <Value>{t('options.statusBarLyricsFollowTheme', '跟随主题')}</Value>
+                <Toggle checked={colorEnabled} onChange={toggleColor} />
+            </Row>
+            <Reveal when={colorEnabled}>
+                <Row label={t('options.statusBarLyricsColorPick', '歌词颜色')}>
+                    <div className="flex items-center gap-2">
+                        <ColorField
+                            value={textColor}
+                            onChange={setTextColor}
+                            label={t('options.statusBarLyricsColorPick', '歌词颜色')}
+                            swatches={['#ffffff', '#ffd6e0', '#a8e6ff', '#b9f6ca', '#fff3b0', '#e1bee7', '#ff8a80', '#69f0ae']}
+                            swatchesLabel={t('options.statusBarLyricsColorSwatches', '常用颜色')}
+                        />
+                        <span className="font-mono text-xs opacity-60" style={{ color: 'var(--text-secondary)' }}>{textColor}</span>
+                    </div>
+                </Row>
+            </Reveal>
+            <Row
+                label={t('options.statusBarLyricsWeight', '字重')}
+                hint={t('options.statusBarLyricsWeightDesc', '细、常规、加粗三档；选了单独字体时加粗由系统模拟。')}
+            >
+                <Segmented
+                    value={String(textWeight)}
+                    options={[
+                        { value: '0', label: t('options.statusBarLyricsWeightThin', '细') },
+                        { value: '1', label: t('options.statusBarLyricsWeightNormal', '常规') },
+                        { value: '2', label: t('options.statusBarLyricsWeightBold', '加粗') },
+                    ]}
+                    onChange={value => setTextWeight(Number(value) as 0 | 1 | 2)}
+                />
+            </Row>
+            <Row
+                label={t('options.notificationLyricsTitle', '通知栏歌词')}
+                hint={t('options.notificationLyricsDesc', '播放通知里会跟着显示当前这一句歌词，不点开 App 也能看；没有歌词时照旧显示歌手。')}
+            >
+                <Toggle checked disabled onChange={() => {}} />
+            </Row>
+            <Row
+                label={t('options.widgetLyricsTitle', '桌面小组件')}
+                hint={t('options.widgetLyricsDesc', '长按桌面 → 小组件 → 找到 Folia，拖上去就能看歌名和当前歌词；跟着播放自动刷新。')}
+            >
+                <Toggle checked disabled onChange={() => {}} />
             </Row>
             <Row
                 label={t('options.statusBarLyricsKeepAliveTitle', '后台别被系统收掉')}

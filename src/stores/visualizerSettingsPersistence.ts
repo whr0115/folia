@@ -263,8 +263,8 @@ export const readStoredWallpaperFloatingFontSize = () => {
     }
     const saved = localStorage.getItem(WALLPAPER_FLOATING_FONT_SIZE_STORAGE_KEY);
     const parsed = saved ? parseFloat(saved) : 14;
-    // 10~32dp：再小看不清，再大一行就装不下了。
-    return Number.isFinite(parsed) ? Math.min(32, Math.max(10, parsed)) : 14;
+    // 8~40dp：状态栏歌词那一条想调得更自由些，再小看不清，再大一行就装不下。
+    return Number.isFinite(parsed) ? Math.min(40, Math.max(8, parsed)) : 14;
 };
 
 /**
@@ -479,4 +479,36 @@ export const readStoredSmartBeatSettings = (): SmartBeatSettings => {
     } catch {
         return DEFAULT_SMART_BEAT_SETTINGS;
     }
+};
+
+// ---------------------------------------------------------------------------
+// 状态栏歌词：文字颜色与粗细（fork 独有）
+//
+// 颜色不直接传 ARGB 整数：原生那张 tuning 表是 Map<String, Float>，32 位色值塞进
+// Float 会丢尾数（0xFF2196F3 这种数过了 float 就不再是原来那个色）。拆成 R/G/B
+// 三个 0..255 的整数下发，到原生那边再合成 Color.argb(255, r, g, b)。
+// ---------------------------------------------------------------------------
+
+export const WALLPAPER_FLOATING_TEXT_COLOR_ENABLED_STORAGE_KEY = 'folia.wallpaperFloatingTextColorEnabled';
+
+export const readStoredWallpaperFloatingTextColorEnabled = () =>
+    typeof window !== 'undefined'
+    && localStorage.getItem(WALLPAPER_FLOATING_TEXT_COLOR_ENABLED_STORAGE_KEY) === 'true';
+
+/** #rrggbb。缺省白 —— 绝大多数状态栏底色是深色，白字最稳。 */
+export const WALLPAPER_FLOATING_TEXT_COLOR_STORAGE_KEY = 'folia.wallpaperFloatingTextColor';
+
+export const readStoredWallpaperFloatingTextColor = (): string => {
+    if (typeof window === 'undefined') return '#ffffff';
+    const saved = localStorage.getItem(WALLPAPER_FLOATING_TEXT_COLOR_STORAGE_KEY);
+    return saved && /^#[0-9a-fA-F]{6}$/.test(saved) ? saved.toLowerCase() : '#ffffff';
+};
+
+/** 0 = 细，1 = 常规，2 = 加粗。缺省常规。 */
+export const WALLPAPER_FLOATING_TEXT_WEIGHT_STORAGE_KEY = 'folia.wallpaperFloatingTextWeight';
+
+export const readStoredWallpaperFloatingTextWeight = (): 0 | 1 | 2 => {
+    if (typeof window === 'undefined') return 1;
+    const parsed = Number(localStorage.getItem(WALLPAPER_FLOATING_TEXT_WEIGHT_STORAGE_KEY));
+    return parsed === 0 || parsed === 2 ? parsed : 1;
 };

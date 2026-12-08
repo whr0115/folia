@@ -220,7 +220,18 @@
 
         <!-- 通知栏/锁屏/耳机的播放指令。清单注册而非 Activity 动态注册：
              后台被点通知栏时 Activity 未必还在，动态接收器收不到指令。 -->
-        <receiver android:name=".FoliaCommandReceiver" android:exported="false">
+        <!-- 桌面歌词小组件：只读前台服务推给 WallpaperLyricsState 的那份时间轴。 -->
+    <receiver android:name=".widget.FoliaLyricsWidget" android:exported="true">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="top.izuna.foliamajor.widget.REFRESH" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/folia_lyrics_widget_info" />
+    </receiver>
+
+    <receiver android:name=".FoliaCommandReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="top.izuna.foliamajor.action.WEB_COMMAND" />
             </intent-filter>

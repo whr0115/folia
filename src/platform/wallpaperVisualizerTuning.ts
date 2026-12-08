@@ -125,6 +125,14 @@ export const WALLPAPER_GLOBAL_KEYS = {
     floatingFontSizeMode: 'wp.floatingFontSizeMode',
     /** 自定义模式的字号（dp）。只在上面那个开关打开时用。 */
     floatingFontSize: 'wp.floatingFontSize',
+    /** 状态栏歌词：是否用自己选的字色（0 = 跟随主题色，1 = 自定义）。 */
+    floatingTextColorEnabled: 'wp.floatingTextColorEnabled',
+    /** 自定义字色拆成 R/G/B 三个 0..255 下发，避开 Float 存不下 32 位 ARGB 的问题。 */
+    floatingTextColorR: 'wp.floatingTextColorR',
+    floatingTextColorG: 'wp.floatingTextColorG',
+    floatingTextColorB: 'wp.floatingTextColorB',
+    /** 字重：0 细 / 1 常规 / 2 加粗。 */
+    floatingTextWeight: 'wp.floatingTextWeight',
     /** 歌词字体是否走「单独指定」的那份（0 = 跟随播放页，不给原生两层覆盖字体）。 */
     lyricsFontCustom: 'wp.lyricsFontCustom',
     /** 叠层总开关。关掉就一层都不挂。 */
@@ -174,6 +182,14 @@ export const WALLPAPER_GLOBAL_KEYS = {
      */
     videoRotation: 'wp.videoRotation',
 } as const;
+
+/** #rrggbb → 三个 0..255。解析不出来退回白色。 */
+const hexToRgb = (hex: unknown): [number, number, number] => {
+    const match = typeof hex === 'string' && /^#([0-9a-fA-F]{6})$/.exec(hex.trim());
+    if (!match) return [255, 255, 255];
+    const value = parseInt(match[1], 16);
+    return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+};
 
 export const withGlobalSettings = (
     tuning: Record<string, number> | null,
@@ -238,6 +254,15 @@ export const withGlobalSettings = (
     if (typeof floatingFontSize === 'number' && Number.isFinite(floatingFontSize)) {
         out[WALLPAPER_GLOBAL_KEYS.floatingFontSize] = floatingFontSize;
     }
+    out[WALLPAPER_GLOBAL_KEYS.floatingTextColorEnabled] =
+        settings.wallpaperFloatingTextColorEnabled === true ? 1 : 0;
+    const [textR, textG, textB] = hexToRgb(settings.wallpaperFloatingTextColor);
+    out[WALLPAPER_GLOBAL_KEYS.floatingTextColorR] = textR;
+    out[WALLPAPER_GLOBAL_KEYS.floatingTextColorG] = textG;
+    out[WALLPAPER_GLOBAL_KEYS.floatingTextColorB] = textB;
+    const textWeight = settings.wallpaperFloatingTextWeight;
+    out[WALLPAPER_GLOBAL_KEYS.floatingTextWeight] =
+        textWeight === 0 || textWeight === 2 ? textWeight : 1;
     out[WALLPAPER_GLOBAL_KEYS.overlayEnabled] = settings.wallpaperOverlayEnabled === false ? 0 : 1;
     out[WALLPAPER_GLOBAL_KEYS.showOnLockScreen] = settings.wallpaperOverlayLockScreen ? 1 : 0;
     out[WALLPAPER_GLOBAL_KEYS.overlayLockScreenOnly] = settings.wallpaperOverlayLockScreenOnly ? 1 : 0;

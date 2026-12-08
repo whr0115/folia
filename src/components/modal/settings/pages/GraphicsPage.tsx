@@ -7,6 +7,7 @@ import { useDesktopSettingsStore } from '../../../../stores/useDesktopSettingsSt
 import { usePlayerChromeSettingsStore } from '../../../../stores/usePlayerChromeSettingsStore';
 import { useThemeSettingsStore } from '../../../../stores/useThemeSettingsStore';
 import { useVisualizerSettingsStore } from '../../../../stores/useVisualizerSettingsStore';
+import { usePowerSaveStore } from '../../../../stores/usePowerSaveStore';
 import type { LyricAntialias } from '../../../../types';
 import { VISUALIZER_FRAME_RATE_OPTIONS } from '../../../../utils/frameRateLimiter';
 import { LYRIC_RENDER_SCALES } from '../../../../utils/lyricRenderQuality';
@@ -37,6 +38,7 @@ const IS_LINUX = typeof navigator !== 'undefined' && navigator.userAgent.toLower
 const IS_WINDOWS_DESKTOP = typeof window !== 'undefined' && window.electron?.platform === 'win32';
 
 const PERFORMANCE: SettingsGroupDef = { id: 'graphicsPerformance', titleKey: 'options.labPerformanceSection' };
+const POWER_SAVE = option(PERFORMANCE, 'powerSaveMode', 'options.powerSaveTitle');
 const MOTION: SettingsGroupDef = { id: 'graphicsMotion', titleKey: 'options.reduceMotionSection' };
 
 const O = {
@@ -109,10 +111,18 @@ const GraphicsPage: React.FC = () => {
     // Native blur can drop frames on some GPUs, so switching it on asks first.
     const [nativeBlurAsking, setNativeBlurAsking] = useState(false);
     const frameRateLimited = visualizer.frameRate !== 'off';
+    const powerSave = usePowerSaveStore(state => state.powerSaveEnabled);
+    const setPowerSave = usePowerSaveStore(state => state.handleSetPowerSaveMode);
 
     return (
         <>
             <Group def={PERFORMANCE}>
+                <Row
+                    option={POWER_SAVE}
+                    hint={t('options.powerSaveDesc', '一下关掉可视化动画、把帧率压到 30、画布降到 0.75 倍、界面动效全部降级。关掉时按开启前的设置原样还原。')}
+                >
+                    <Toggle checked={powerSave} onChange={setPowerSave} />
+                </Row>
                 {isElectron && (
                     <Row option={O.perfCheck} hint={t('options.perfCheckDesc')}>
                         <Button onClick={() => openPerfCheck()}>{t('options.perfCheckRun')}</Button>

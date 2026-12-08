@@ -29,6 +29,14 @@ import { setStatusMessage } from './useStatusMessageStore';
 import { SMART_BEAT_STORAGE_KEY, type SmartBeatPatch, VISUALIZER_OPACITY_STORAGE_KEY, readStoredBackgroundOpacity, readStoredLyricRenderQuality, readStoredSmartBeatSettings, resolveSmartBeatSettings, readStoredTuning, readStoredVisualizerBackgroundMode, readStoredVisualizerFrameRate, readStoredVisualizerMode, readStoredVisualizerOpacity, toStoredSmartBeat, writeStoredTuning, WALLPAPER_OVERLAY_OPACITY_STORAGE_KEY, readStoredWallpaperOverlayOpacity, WALLPAPER_FLOATING_OPACITY_STORAGE_KEY, readStoredWallpaperFloatingOpacity, WALLPAPER_FLOATING_OVER_SAFE_AREA_STORAGE_KEY, readStoredWallpaperFloatingOverSafeArea, WALLPAPER_FLOATING_OFFSET_X_STORAGE_KEY, readStoredWallpaperFloatingOffsetX, WALLPAPER_FLOATING_WIDTH_STORAGE_KEY, readStoredWallpaperFloatingWidth, WALLPAPER_LYRICS_FONT_MODE_STORAGE_KEY, readStoredWallpaperLyricsFontMode, WALLPAPER_FLOATING_FILL_SAFE_AREA_STORAGE_KEY, readStoredWallpaperFloatingFillSafeArea, WALLPAPER_FLOATING_AVOID_WIDTH_STORAGE_KEY, readStoredWallpaperFloatingAvoidWidth, WALLPAPER_FLOATING_AVOID_OFFSET_X_STORAGE_KEY, readStoredWallpaperFloatingAvoidOffsetX, WALLPAPER_FLOATING_FONT_SIZE_MODE_STORAGE_KEY, readStoredWallpaperFloatingFontSizeMode, WALLPAPER_FLOATING_FONT_SIZE_STORAGE_KEY, readStoredWallpaperFloatingFontSize, WALLPAPER_OVERLAY_ENABLED_STORAGE_KEY, readStoredWallpaperOverlayEnabled, WALLPAPER_OVERLAY_LOCK_SCREEN_STORAGE_KEY, readStoredWallpaperOverlayLockScreen, WALLPAPER_OVERLAY_LOCK_SCREEN_ONLY_STORAGE_KEY, readStoredWallpaperOverlayLockScreenOnly, WALLPAPER_OVERLAY_ALL_APPS_STORAGE_KEY, readStoredWallpaperOverlayAllApps, WALLPAPER_OVERLAY_HIDE_NATIVE_LYRICS_STORAGE_KEY, readStoredWallpaperOverlayHideNativeLyrics, WALLPAPER_OVERLAY_HIDE_COVER_ART_STORAGE_KEY, readStoredWallpaperOverlayHideCoverArt, WALLPAPER_OVERLAY_HIDE_AFTER_LYRICS_END_STORAGE_KEY, readStoredWallpaperOverlayHideAfterLyricsEnd, WALLPAPER_OVERLAY_SKIP_INSTRUMENTAL_STORAGE_KEY, WALLPAPER_OVERLAY_HIDE_WHEN_PAUSED_STORAGE_KEY, readStoredWallpaperOverlayHideWhenPaused, readStoredWallpaperOverlaySkipInstrumental, WALLPAPER_OVERLAY_HIDE_NATIVE_PROGRESS_STORAGE_KEY, readStoredWallpaperOverlayHideNativeProgress, WALLPAPER_VIDEO_ROTATION_STORAGE_KEY, readStoredWallpaperVideoRotation } from './visualizerSettingsPersistence';
 import { getStoredBoolean, getStoredString, setStoredBoolean, setStoredString } from './storagePrimitives';
 import { RANDOM_VISUALIZER_MODES_STORAGE_KEY, readStoredRandomVisualizerModes } from './visualizerSettingsPersistence';
+import {
+    readStoredWallpaperFloatingTextColor,
+    readStoredWallpaperFloatingTextColorEnabled,
+    readStoredWallpaperFloatingTextWeight,
+    WALLPAPER_FLOATING_TEXT_COLOR_ENABLED_STORAGE_KEY,
+    WALLPAPER_FLOATING_TEXT_COLOR_STORAGE_KEY,
+    WALLPAPER_FLOATING_TEXT_WEIGHT_STORAGE_KEY,
+} from './visualizerSettingsPersistence';
 import { normalizeRandomVisualizerModes, type RandomVisualizerMode } from '../utils/randomVisualizerModes';
 
 export type SetVisualizerModeOptions = { notify?: boolean; preserveRandom?: boolean };
@@ -194,6 +202,12 @@ type OwnSettingsState = {
     wallpaperFloatingFontSizeMode: 'dynamic' | 'custom';
     /** 自定义模式的字号（dp），10..32。只在上面那个模式为 'custom' 时生效。 */
     wallpaperFloatingFontSize: number;
+    /** 状态栏歌词是否用自己选的字色（关 = 跟随当前主题色）。 */
+    wallpaperFloatingTextColorEnabled: boolean;
+    /** 自己选的字色，#rrggbb。只在上面那个开关开着时生效。 */
+    wallpaperFloatingTextColor: string;
+    /** 状态栏歌词字重：0 细 / 1 常规 / 2 加粗。 */
+    wallpaperFloatingTextWeight: 0 | 1 | 2;
     /** 叠层是否在所有应用之上显示。关掉时只在桌面（壁纸可见）时挂着。 */
     wallpaperOverlayAllApps: boolean;
     /** 跟随 + 叠层时，隐藏原生那层歌词，避免和可视化的歌词叠在一起。 */
@@ -251,6 +265,9 @@ type OwnSettingsState = {
     handleSetWallpaperFloatingFontSizeMode: (mode: 'dynamic' | 'custom') => void;
     /** 自定义字号（dp）。见 wallpaperFloatingFontSize 的说明。 */
     handleSetWallpaperFloatingFontSize: (value: number) => void;
+    handleToggleWallpaperFloatingTextColorEnabled: (enable: boolean) => void;
+    handleSetWallpaperFloatingTextColor: (color: string) => void;
+    handleSetWallpaperFloatingTextWeight: (weight: 0 | 1 | 2) => void;
     handleToggleWallpaperOverlayAllApps: (enable: boolean) => void;
     handleToggleWallpaperOverlayHideNativeLyrics: (enable: boolean) => void;
     handleToggleWallpaperOverlayHideNativeProgress: (enable: boolean) => void;
@@ -337,6 +354,9 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
     wallpaperFloatingPreview: false,
     wallpaperFloatingFontSizeMode: readStoredWallpaperFloatingFontSizeMode(),
     wallpaperFloatingFontSize: readStoredWallpaperFloatingFontSize(),
+    wallpaperFloatingTextColorEnabled: readStoredWallpaperFloatingTextColorEnabled(),
+    wallpaperFloatingTextColor: readStoredWallpaperFloatingTextColor(),
+    wallpaperFloatingTextWeight: readStoredWallpaperFloatingTextWeight(),
     wallpaperOverlayAllApps: readStoredWallpaperOverlayAllApps(),
     wallpaperOverlayHideNativeLyrics: readStoredWallpaperOverlayHideNativeLyrics(),
     wallpaperOverlayHideNativeProgress: readStoredWallpaperOverlayHideNativeProgress(),
@@ -590,10 +610,24 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
         set({ wallpaperFloatingFontSizeMode: mode });
     },
     handleSetWallpaperFloatingFontSize: (value) => {
-        // 10~32dp：再小看不清，再大一行就装不下。
-        const clamped = Number.isFinite(value) ? Math.min(32, Math.max(10, value)) : 14;
+        // 8~40dp：状态栏歌词那一条想调得更自由些。
+        const clamped = Number.isFinite(value) ? Math.min(40, Math.max(8, value)) : 14;
         localStorage.setItem(WALLPAPER_FLOATING_FONT_SIZE_STORAGE_KEY, String(clamped));
         set({ wallpaperFloatingFontSize: clamped });
+    },
+    handleToggleWallpaperFloatingTextColorEnabled: (enable) => {
+        localStorage.setItem(WALLPAPER_FLOATING_TEXT_COLOR_ENABLED_STORAGE_KEY, enable ? 'true' : 'false');
+        set({ wallpaperFloatingTextColorEnabled: enable });
+    },
+    handleSetWallpaperFloatingTextColor: (color) => {
+        const normalized = /^#[0-9a-fA-F]{6}$/.test(color) ? color.toLowerCase() : '#ffffff';
+        localStorage.setItem(WALLPAPER_FLOATING_TEXT_COLOR_STORAGE_KEY, normalized);
+        set({ wallpaperFloatingTextColor: normalized });
+    },
+    handleSetWallpaperFloatingTextWeight: (weight) => {
+        const clamped: 0 | 1 | 2 = weight === 0 || weight === 2 ? weight : 1;
+        localStorage.setItem(WALLPAPER_FLOATING_TEXT_WEIGHT_STORAGE_KEY, String(clamped));
+        set({ wallpaperFloatingTextWeight: clamped });
     },
     handleToggleWallpaperOverlayAllApps: (enable) => {
         localStorage.setItem(WALLPAPER_OVERLAY_ALL_APPS_STORAGE_KEY, enable ? 'true' : 'false');

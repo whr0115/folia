@@ -85,6 +85,14 @@ class FloatingLyricsOverlay private constructor(context: Context) {
         private const val KEY_FONT_SIZE_MODE = "wp.floatingFontSizeMode"
         /** 自定义模式的字号（dp）。只在上面那个开关打开时用。 */
         private const val KEY_FONT_SIZE = "wp.floatingFontSize"
+        /** 状态栏歌词：是否用自己选的字色（0 跟随主题，1 自定义）。 */
+        private const val KEY_TEXT_COLOR_ENABLED = "wp.floatingTextColorEnabled"
+        /** 字色拆成 R/G/B 三个 0..255 下发；32 位 ARGB 塞进 Float 会丢精度。 */
+        private const val KEY_TEXT_COLOR_R = "wp.floatingTextColorR"
+        private const val KEY_TEXT_COLOR_G = "wp.floatingTextColorG"
+        private const val KEY_TEXT_COLOR_B = "wp.floatingTextColorB"
+        /** 字重：0 细 / 1 常规 / 2 加粗。 */
+        private const val KEY_TEXT_WEIGHT = "wp.floatingTextWeight"
         /**
          * 叠加模式下窗口高度的下限（dp）。
          *
@@ -293,6 +301,38 @@ class FloatingLyricsOverlay private constructor(context: Context) {
 
         private fun clampInt(value: Int, min: Int, max: Int): Int {
             return Math.max(min, Math.min(max, value))
+        }
+
+        /**
+         * 自定义字色（ARGB）。null = 跟随主题色。
+         *
+         * TS 那边把 #rrggbb 拆成三个 0..255 下发，这里再合回去 —— 原生 tuning 表是
+         * Map<String, Float>，直接传一个 32 位色值过 float 会丢尾数，色就变了。
+         */
+        private fun customTextColor(): Int? {
+            if (!tuningFlag(KEY_TEXT_COLOR_ENABLED, false)) return null
+            val r = clampInt(tuningFloat(KEY_TEXT_COLOR_R, 255f, 0f, 255f).toInt(), 0, 255)
+            val g = clampInt(tuningFloat(KEY_TEXT_COLOR_G, 255f, 0f, 255f).toInt(), 0, 255)
+            val b = clampInt(tuningFloat(KEY_TEXT_COLOR_B, 255f, 0f, 255f).toInt(), 0, 255)
+            return android.graphics.Color.argb(255, r, g, b)
+        }
+
+        /**
+         * 每帧现读字重，和底色浓度一个道理：滑条推过来要当场生效，不能等换歌。
+         *
+         * 单独指定过字体时不覆盖 Typeface（那是用户挑的字体），只用 fakeBold 模拟加粗；
+         * 没指定字体时才按细 / 常规 / 粗换系统字族。
+         */
+        private fun applyTextWeight() {
+            val weight = tuningFloat(KEY_TEXT_WEIGHT, 1f, 0f, 2f)
+            textPaint.isFakeBoldText = weight >= 1.5f
+            if (loadedFontKey == null) {
+                textPaint.typeface = when {
+                    weight <= 0.5f -> Typeface.create("sans-serif-light", Typeface.NORMAL)
+                    weight >= 1.5f -> Typeface.create("sans-serif", Typeface.BOLD)
+                    else -> Typeface.DEFAULT
+                }
+            }
         }
 
         private fun clamp01(value: Float): Float {
@@ -1729,7 +1769,10 @@ class FloatingLyricsOverlay private constructor(context: Context) {
             if (text == null || text.isEmpty() || alpha <= 0.004f) return
             var fontSize = fontSize
 
-            textPaint.color = color
+            applyTextWeight()
+            // 自定义字色盖住整行的主色；逐词 AI 高亮色仍然保留（那是另一套标记）。
+            val rowColor = customTextColor() ?: color
+            textPaint.color = rowColor
             textPaint.textSize = fontSize
             textPaint.textAlign = Paint.Align.LEFT
 
@@ -1831,7 +1874,7 @@ class FloatingLyricsOverlay private constructor(context: Context) {
             val clipBottom = centerY + fontSize * 1.2f
 
             if (!avoidActive) {
-                paintRow(canvas, text, x, baseline, fontSize, color, alpha, progress, line,
+                paintRow(canvas, text, x, baseline, fontSize, rowColor, alpha, progress, line,
                         positionMs, measured, textAlpha, words, segments, clipTop, clipBottom)
                 /*
                  * › 与光标**只画一次**，而且要放在裁剪分支之外：跟着 paintRow 走的话，
@@ -1856,13 +1899,13 @@ class FloatingLyricsOverlay private constructor(context: Context) {
              */
             canvas.save()
             canvas.clipRect(0f, clipTop, avoidLeftPx, clipBottom)
-            paintRow(canvas, text, x, baseline, fontSize, color, alpha, progress, line,
+            paintRow(canvas, text, x, baseline, fontSize, rowColor, alpha, progress, line,
                     positionMs, measured, textAlpha, words, segments, clipTop, clipBottom)
             canvas.restore()
 
             canvas.save()
             canvas.clipRect(avoidRightPx, clipTop, width.toFloat(), clipBottom)
-            paintRow(canvas, text, x + holeW, baseline, fontSize, color, alpha, progress, line,
+            paintRow(canvas, text, x + holeW, baseline, fontSize, rowColor, alpha, progress, line,
                     positionMs, measured, textAlpha, words, segments, clipTop, clipBottom)
             canvas.restore()
         }
@@ -1897,7 +1940,7 @@ class FloatingLyricsOverlay private constructor(context: Context) {
             val caretX = x + sungX + fontSize * 0.06f
             // 光标只是一道实心竖线，和逐词下划线共用那支笔就够了（每次都重设颜色）。
             underlinePaint.style = Paint.Style.FILL
-            underlinePaint.color = withAlpha(accentColor, alpha255 / 255f * 0.9f)
+            underlinePaint.color = withAlpha(customTextColor() ?: accentColor, alpha255 / 255f * 0.9f)
             canvas.drawRect(caretX, mid - caretH * 0.5f, caretX + caretW, mid + caretH * 0.5f, underlinePaint)
         }
 
@@ -1971,7 +2014,7 @@ class FloatingLyricsOverlay private constructor(context: Context) {
                 if (sung > 0f) {
                     canvas.save()
                     canvas.clipRect(x, clipTop, x + sung, clipBottom)
-                    textPaint.color = accentColor
+                    textPaint.color = customTextColor() ?: accentColor
                     textPaint.alpha = textAlpha
                     canvas.drawText(text, x, baseline, textPaint)
                     // 纯LRC/后台恢复没有words也有AI标记；保留整句扫光，只覆盖命中区间。
@@ -2043,7 +2086,7 @@ class FloatingLyricsOverlay private constructor(context: Context) {
                 val wordColor = colorAtChar((start + end) / 2, segments)
                 canvas.save()
                 canvas.clipRect(x + head, clipTop, x + head + width, clipBottom)
-                textPaint.color = if (wordColor == FloatingWordColors.NO_COLOR) accentColor else wordColor
+                textPaint.color = if (wordColor == FloatingWordColors.NO_COLOR) (customTextColor() ?: accentColor) else wordColor
                 textPaint.alpha = Math.round(textAlpha * appear)
                 canvas.drawText(text, x, baseline + rise, textPaint)
                 canvas.restore()
