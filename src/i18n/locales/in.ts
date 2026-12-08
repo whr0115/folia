@@ -4311,7 +4311,7 @@ export default {
         "androidUpdateInstallHint": "Paket diunduh dulu ke penyimpanan privat aplikasi. Setelah selesai, ketuk \"Pasang sekarang\" di sini dan installer sistem yang mengambil alih — Android tidak mengizinkan aplikasi memasang pembaruan sendiri.",
         "androidUpdateInstallPermissionHint": "Halaman pengaturan \"Pasang aplikasi tak dikenal\" sudah dibuka. Izinkan di sana, lalu kembali dan ketuk \"Pasang sekarang\" lagi.",
         "androidUpdateFailedNotice": "Pemeriksaan pembaruan harus bisa menjangkau server pembaruan. Kalau jaringan tidak bisa, pakai tautan halaman rilis di atas.",
-    "androidUpdateFailureManifestMissing": "Repo ini belum pernah merilis versi, atau GitHub sedang tidak bisa dijangkau. Cek lagi setelah ada paket baru, atau buka halaman rilis."
+    "androidUpdateFailureManifestMissing": "Repo ini belum pernah merilis versi, atau GitHub sedang tidak bisa dijangkau. Cek lagi setelah ada paket baru, atau buka halaman rilis.",
         "androidUpdateFailureRateLimited": "Layanan pembaruan sementara tidak tersedia (terlalu sering atau tidak terjangkau). Coba lagi nanti, atau unduh dari halaman rilis.",
         "androidUpdateFailureTimeout": "Waktu koneksi ke server pembaruan habis",
         "androidUpdateFailureEmptyManifest": "Manifes pembaruan kosong atau formatnya salah",

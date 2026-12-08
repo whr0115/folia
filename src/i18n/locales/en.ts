@@ -4348,7 +4348,7 @@ export default {
         "androidUpdateInstallHint": "The package is downloaded into the app's private storage first. Tap \"Install now\" here when it finishes and the system installer takes over — Android does not let an app install an update silently.",
         "androidUpdateInstallPermissionHint": "The \"Install unknown apps\" settings page has been opened. Allow it there, then come back and tap \"Install now\" again.",
         "androidUpdateFailedNotice": "Checking for updates needs to reach the update server. If the network cannot, use the release page link above.",
-    "androidUpdateFailureManifestMissing": "This repo has not published a release yet, or GitHub is unreachable right now. Check again once a new build is out, or open the releases page."
+    "androidUpdateFailureManifestMissing": "This repo has not published a release yet, or GitHub is unreachable right now. Check again once a new build is out, or open the releases page.",
         "androidUpdateFailureRateLimited": "The update service is temporarily unavailable (rate limited or unreachable). Try again later, or download from the releases page.",
         "androidUpdateFailureTimeout": "Timed out reaching the update server",
         "androidUpdateFailureEmptyManifest": "Update manifest is empty or malformed",
