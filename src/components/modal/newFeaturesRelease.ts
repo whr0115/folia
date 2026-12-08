@@ -1,4 +1,4 @@
-import { Activity, Globe2, Layers, Palette, ShieldCheck, Smartphone, Sparkles, Type } from 'lucide-react';
+import { Activity, Gauge, Globe2, Layers, Palette, RefreshCw, ShieldCheck, Smartphone, Sparkles, Type } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 // src/components/modal/newFeaturesRelease.ts
@@ -17,7 +17,7 @@ type NewFeaturesRelease = {
 };
 
 // Defines the current release's cards; their localized text lives under i18nKey in every locale.
-// 本仓库 2026.12 维护版：八张卡片、长篇说明。文案在四个 locale 的 releaseNotes.whr0115_2026_12 下。
+// 本仓库 2026.12 维护版：十张卡片。文案在四个 locale 的 releaseNotes.whr0115_2026_12 下。
 export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
     i18nKey: 'releaseNotes.whr0115_2026_12',
     majorUpdate: { codename: 'Aurora' },
@@ -30,5 +30,7 @@ export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
         { id: 'aiProviders', icon: Palette },
         { id: 'loginCleanup', icon: Globe2 },
         { id: 'diagnostics', icon: Sparkles },
+        { id: 'checkUpdate', icon: RefreshCw },
+        { id: 'performance', icon: Gauge },
     ],
 };

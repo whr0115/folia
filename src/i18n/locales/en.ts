@@ -4331,6 +4331,14 @@ export default {
         "downloadUpdate": "Download Update",
         "restartToInstallUpdate": "Restart to Install",
         "androidUpdateCheck": "Check for updates",
+    "checkUpdateTitle": "Check for updates",
+    "checkUpdateButton": "Check now",
+    "checkUpdateIdle": "Tap to see whether my repo has a new build",
+    "checkUpdateChecking": "Checking for a new build…",
+    "checkUpdateLatest": "Up to date · v{{version}}",
+    "checkUpdateFound": "New version v{{version}} is out — download it below",
+    "checkUpdateNoRelease": "No release has been published here yet; come back when a build is out",
+    "checkUpdateFailed": "That check didn't work. You can open the releases page below.",
         "androidUpdateLatest": "Already on the latest version v{{version}}",
         "androidUpdateDownload": "Download update",
         "androidUpdateDownloading": "Downloading",
@@ -4340,7 +4348,7 @@ export default {
         "androidUpdateInstallHint": "The package is downloaded into the app's private storage first. Tap \"Install now\" here when it finishes and the system installer takes over — Android does not let an app install an update silently.",
         "androidUpdateInstallPermissionHint": "The \"Install unknown apps\" settings page has been opened. Allow it there, then come back and tap \"Install now\" again.",
         "androidUpdateFailedNotice": "Checking for updates needs to reach the update server. If the network cannot, use the release page link above.",
-        "androidUpdateFailureManifestMissing": "Update manifest is unreachable (address changed or not uploaded yet)",
+    "androidUpdateFailureManifestMissing": "This repo has not published a release yet, or GitHub is unreachable right now. Check again once a new build is out, or open the releases page."
         "androidUpdateFailureRateLimited": "The update service is temporarily unavailable (rate limited or unreachable). Try again later, or download from the releases page.",
         "androidUpdateFailureTimeout": "Timed out reaching the update server",
         "androidUpdateFailureEmptyManifest": "Update manifest is empty or malformed",
@@ -6857,7 +6865,7 @@ export default {
             },
             "statusBarLyrics": {
                 "title": "Status-bar lyrics use our own floating window",
-                "description": "I dropped the entry that needed a third-party root module and put the app's own small window on the top strip instead — one line, like KuGou. Font size and width are adjustable, no root needed. Color and weight still follow the theme; I didn't add a switch that does nothing when you tap it."
+                "description": "Dropped the third-party entry that needed root and put a small window of our own on the status bar, one line like Kugou. Size, width, colour and weight are all adjustable now, no root needed. The foreground service takes over while you play, so it keeps going in the background."
             },
             "fontMarket": {
                 "title": "Only fonts you can actually download",
@@ -6874,7 +6882,15 @@ export default {
             "diagnostics": {
                 "title": "Docs and feedback, also mine",
                 "description": "Repo description, both READMEs and the build notes are filled in: install, update, permissions, older-device limits, common questions, all on one page. Report things through my Issues with the phone model, system version, WebView version and the copied log — no root needed. I maintain this alone, so replies aren't always quick, but I read every one."
-            }
+            },
+            "checkUpdate": {
+                "title": "Check for updates, out in the open",
+                "description": "It's the first row under Settings → Help now. One tap checks my own repo. The feature was always there, just buried, and with no release published it looked broken. From now on I commit every change and publish a release whenever there's a build, so this row has something to find. When there isn't one, it says so plainly."
+            },
+            "performance": {
+                "title": "Background, lyrics and power saving",
+                "description": "Status-bar lyrics now let you set the colour, weight and size yourself. The notification follows the current line, and there's a home-screen widget. The foreground service takes over during playback, so switching apps no longer restarts everything. One-tap power saving kills the animations and caps the frame rate, then puts everything back when you turn it off. Fixed a branch bug."
+            },
         },
         "v0_7_29": {
             "intro": "Welcome to 0.7.29, the Feynman Update—a major update. Personal FM gets its own radio wall, there is a new lyric style called Metaphor, and a performance check tells you how much visual quality this computer can handle.",

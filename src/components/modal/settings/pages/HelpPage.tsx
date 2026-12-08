@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { ChevronRight, CircleHelp, ExternalLink, Lightbulb, Sparkles, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { openPonderNavigation } from '../../../../services/ponder/pagePonderTarget';
@@ -12,6 +12,8 @@ import AndroidUpdatePanel from '../AndroidUpdatePanel';
 import { FoundUpdateRow } from './FoundUpdateRow';
 import { iconLabel } from './iconLabel';
 import { Button as UiButton } from '@/components/ui';
+import { useUpdateCenter } from '../../../../hooks/useUpdateCenter';
+import { refreshUpdateCheck } from '../../../../services/appUpdateCenter';
 
 // src/components/modal/settings/pages/HelpPage.tsx
 // The 帮助 page, reached from the foot of the side list: two entry cards (the release notes, the
@@ -100,6 +102,27 @@ type HelpPageProps = {
 
 const HelpPage: React.FC<HelpPageProps> = ({ onOpenReleaseNotes, onOpenAiHelp, onProjectLabelClick }) => {
     const { t } = useTranslation();
+    const { result: updateResult, isChecking: isCheckingUpdate } = useUpdateCenter();
+
+    /** 「检查更新」这一行的副标题：把检查结果直接说给人听，不丢一句看不懂的报错。 */
+    const checkUpdateHint = (() => {
+        if (isCheckingUpdate) return t('options.checkUpdateChecking');
+        if (!updateResult) return t('options.checkUpdateIdle');
+        if (updateResult.status === 'up-to-date') {
+            return t('options.checkUpdateLatest', { version: updateResult.currentVersion });
+        }
+        if (updateResult.status === 'update-available') {
+            return t('options.checkUpdateFound', { version: updateResult.release.version });
+        }
+        if (updateResult.message === 'manifest-missing') return t('options.checkUpdateNoRelease');
+        return t('options.checkUpdateFailed');
+    })();
+
+    const handleCheckUpdate = useCallback(() => {
+        void refreshUpdateCheck().catch(() => {
+            // 主动取消才会走到这里；其余失败已经翻成 result，上面那行会说清楚。
+        });
+    }, []);
 
     return (
         <>
@@ -157,6 +180,17 @@ const HelpPage: React.FC<HelpPageProps> = ({ onOpenReleaseNotes, onOpenAiHelp, o
                         <CopyButton text={VERSION_INFO} />
                     </span>
                 </Row>
+                {/* 检查更新放在「版本」正下方第一眼能看见的地方：下面那块完整面板管下载/安装，
+                    这一行只负责「现在有没有新包」和手动查一次。 */}
+                {isCapacitorAndroid() && (
+                    <Row label={t('options.checkUpdateTitle')} hint={checkUpdateHint}>
+                        <Button onClick={handleCheckUpdate} disabled={isCheckingUpdate}>
+                            {isCheckingUpdate
+                                ? t('options.updateChecking')
+                                : t('options.checkUpdateButton')}
+                        </Button>
+                    </Row>
+                )}
                 {BUILD_KIND !== 'official' && (
                     <Row sub notice={t(BUILD_KIND === 'unofficial' ? 'options.unofficialBuildNotice' : 'options.selfHostedBuildNotice')} />
                 )}

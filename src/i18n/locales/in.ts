@@ -4294,6 +4294,14 @@ export default {
         "downloadUpdate": "Unduh Pembaruan",
         "restartToInstallUpdate": "Restart untuk Menginstal",
         "androidUpdateCheck": "Periksa pembaruan",
+    "checkUpdateTitle": "Periksa pembaruan",
+    "checkUpdateButton": "Periksa sekarang",
+    "checkUpdateIdle": "Ketuk untuk melihat apakah repo saya punya paket baru",
+    "checkUpdateChecking": "Sedang memeriksa paket baru…",
+    "checkUpdateLatest": "Sudah terbaru · v{{version}}",
+    "checkUpdateFound": "Versi baru v{{version}} tersedia — unduh di bawah",
+    "checkUpdateNoRelease": "Belum ada rilis di repo ini; kembali lagi setelah paket baru keluar",
+    "checkUpdateFailed": "Pemeriksaan gagal. Bisa buka halaman rilis di bawah.",
         "androidUpdateLatest": "Sudah versi terbaru v{{version}}",
         "androidUpdateDownload": "Unduh pembaruan",
         "androidUpdateDownloading": "Mengunduh",
@@ -4303,7 +4311,7 @@ export default {
         "androidUpdateInstallHint": "Paket diunduh dulu ke penyimpanan privat aplikasi. Setelah selesai, ketuk \"Pasang sekarang\" di sini dan installer sistem yang mengambil alih — Android tidak mengizinkan aplikasi memasang pembaruan sendiri.",
         "androidUpdateInstallPermissionHint": "Halaman pengaturan \"Pasang aplikasi tak dikenal\" sudah dibuka. Izinkan di sana, lalu kembali dan ketuk \"Pasang sekarang\" lagi.",
         "androidUpdateFailedNotice": "Pemeriksaan pembaruan harus bisa menjangkau server pembaruan. Kalau jaringan tidak bisa, pakai tautan halaman rilis di atas.",
-        "androidUpdateFailureManifestMissing": "Manifes pembaruan tidak bisa diakses (alamat berubah atau belum diunggah)",
+    "androidUpdateFailureManifestMissing": "Repo ini belum pernah merilis versi, atau GitHub sedang tidak bisa dijangkau. Cek lagi setelah ada paket baru, atau buka halaman rilis."
         "androidUpdateFailureRateLimited": "Layanan pembaruan sementara tidak tersedia (terlalu sering atau tidak terjangkau). Coba lagi nanti, atau unduh dari halaman rilis.",
         "androidUpdateFailureTimeout": "Waktu koneksi ke server pembaruan habis",
         "androidUpdateFailureEmptyManifest": "Manifes pembaruan kosong atau formatnya salah",
@@ -6820,7 +6828,7 @@ export default {
             },
             "statusBarLyrics": {
                 "title": "Status-bar lyrics use our own floating window",
-                "description": "I dropped the entry that needed a third-party root module and put the app's own small window on the top strip instead — one line, like KuGou. Font size and width are adjustable, no root needed. Color and weight still follow the theme; I didn't add a switch that does nothing when you tap it."
+                "description": "Entri pihak ketiga yang butuh root sudah dihapus, diganti jendela kecil milik aplikasi sendiri di bilah status, satu baris seperti Kugou. Ukuran, lebar, warna, dan ketebalan semuanya bisa diatur sendiri, tanpa root. Saat lagu diputar, layanan latar depan mengambil alih sehingga tetap jalan di latar belakang."
             },
             "fontMarket": {
                 "title": "Only fonts you can actually download",
@@ -6837,7 +6845,15 @@ export default {
             "diagnostics": {
                 "title": "Docs and feedback, also mine",
                 "description": "Repo description, both READMEs and the build notes are filled in: install, update, permissions, older-device limits, common questions, all on one page. Report things through my Issues with the phone model, system version, WebView version and the copied log — no root needed. I maintain this alone, so replies aren't always quick, but I read every one."
-            }
+            },
+            "checkUpdate": {
+                "title": "Pemeriksaan pembaruan kini mudah ditemukan",
+                "description": "Sekarang ada di baris pertama Setelan → Bantuan. Satu ketuk langsung memeriksa repo saya. Fitur ini sebenarnya sudah ada, cuma tersembunyi, dan karena belum ada rilis pernah dibuat, rasanya seperti rusak. Mulai sekarang setiap perubahan saya commit, dan setiap paket baru saya terbitkan sebagai rilis supaya baris ini ada yang bisa ditemukan. Kalau belum ada, akan dikatakan dengan jelas."
+            },
+            "performance": {
+                "title": "Latar belakang, lirik, dan hemat daya",
+                "description": "Warna, ketebalan, dan ukuran lirik di bilah status kini bisa diatur sendiri. Notifikasi mengikuti baris lirik saat ini, dan ada widget layar utama. Layanan latar depan mengambil alih saat memutar, jadi berpindah aplikasi tidak lagi memulai ulang semuanya. Mode hemat daya satu ketuk mematikan animasi dan membatasi frame rate, lalu mengembalikan semuanya saat dimatikan. Fixed a branch bug."
+            },
         },
         "v0_7_29": {
             "intro": "Selamat datang di 0.7.29, Feynman Update—sebuah pembaruan besar. FM Pribadi kini punya dinding radio sendiri, ada gaya lirik baru bernama Metaphor, dan pemeriksaan performa memberi tahu seberapa tinggi kualitas visual yang sanggup dijalankan komputer ini.",

@@ -4331,6 +4331,14 @@ export default {
         "downloadUpdate": "Tải bản cập nhật",
         "restartToInstallUpdate": "Khởi động lại để cài",
         "androidUpdateCheck": "Check for updates",
+    "checkUpdateTitle": "Kiểm tra cập nhật",
+    "checkUpdateButton": "Kiểm tra ngay",
+    "checkUpdateIdle": "Chạm để xem repo tôi có gói mới chưa",
+    "checkUpdateChecking": "Đang kiểm tra gói mới…",
+    "checkUpdateLatest": "Đã là mới nhất · v{{version}}",
+    "checkUpdateFound": "Có phiên bản mới v{{version}} — tải ngay bên dưới",
+    "checkUpdateNoRelease": "Repo này chưa phát hành bản nào; quay lại khi có gói mới",
+    "checkUpdateFailed": "Lần kiểm tra này không thành công. Có thể mở trang phát hành bên dưới.",
         "androidUpdateLatest": "Already on the latest version v{{version}}",
         "androidUpdateDownload": "Download update",
         "androidUpdateDownloading": "Downloading",
@@ -4340,7 +4348,7 @@ export default {
         "androidUpdateInstallHint": "The package is downloaded into the app's private storage first. Tap \"Install now\" here when it finishes and the system installer takes over — Android does not let an app install an update silently.",
         "androidUpdateInstallPermissionHint": "The \"Install unknown apps\" settings page has been opened. Allow it there, then come back and tap \"Install now\" again.",
         "androidUpdateFailedNotice": "Checking for updates needs to reach the update server. If the network cannot, use the release page link above.",
-        "androidUpdateFailureManifestMissing": "Update manifest is unreachable (address changed or not uploaded yet)",
+    "androidUpdateFailureManifestMissing": "Repo này chưa từng phát hành bản nào, hoặc tạm thời không kết nối được GitHub. Quay lại khi có gói mới, hoặc mở trang phát hành."
         "androidUpdateFailureRateLimited": "Dịch vụ cập nhật tạm thời không dùng được (bị giới hạn tần suất hoặc không kết nối được). Hãy thử lại sau, hoặc tải từ trang phát hành.",
         "androidUpdateFailureTimeout": "Timed out reaching the update server",
         "androidUpdateFailureEmptyManifest": "Update manifest is empty or malformed",
@@ -6857,7 +6865,7 @@ export default {
             },
             "statusBarLyrics": {
                 "title": "Status-bar lyrics use our own floating window",
-                "description": "I dropped the entry that needed a third-party root module and put the app's own small window on the top strip instead — one line, like KuGou. Font size and width are adjustable, no root needed. Color and weight still follow the theme; I didn't add a switch that does nothing when you tap it."
+                "description": "Bỏ mục bên thứ ba cần root, thay bằng cửa sổ nhỏ của chính app đặt trên thanh trạng thái, một dòng như Kugou. Cỡ chữ, độ rộng, màu và độ đậm giờ đều tự chỉnh được, không cần root. Khi phát nhạc, dịch vụ tiền cảnh tự tiếp quản nên chạy cả ở nền."
             },
             "fontMarket": {
                 "title": "Only fonts you can actually download",
@@ -6874,7 +6882,15 @@ export default {
             "diagnostics": {
                 "title": "Docs and feedback, also mine",
                 "description": "Repo description, both READMEs and the build notes are filled in: install, update, permissions, older-device limits, common questions, all on one page. Report things through my Issues with the phone model, system version, WebView version and the copied log — no root needed. I maintain this alone, so replies aren't always quick, but I read every one."
-            }
+            },
+            "checkUpdate": {
+                "title": "Kiểm tra cập nhật giờ nằm ngay trước mắt",
+                "description": "Giờ nó ở dòng đầu tiên trong Cài đặt → Trợ giúp. Một chạm là kiểm tra repo của tôi. Tính năng vốn đã có, chỉ là bị giấu kỹ, lại chưa từng có bản phát hành nên dễ tưởng là hỏng. Từ nay mỗi lần sửa tôi đều commit, và hễ có gói cài đặt là phát hành một bản để dòng này có thứ mà tìm. Chưa có thì nó nói thẳng, không còn ném lỗi khó hiểu."
+            },
+            "performance": {
+                "title": "Nền, lời bài hát và tiết kiệm pin",
+                "description": "Lời bài hát trên thanh trạng thái giờ tự chỉnh được màu, độ đậm và cỡ chữ. Thông báo đi theo câu lời hiện tại, và đã có tiện ích màn hình chính. Dịch vụ tiền cảnh tự tiếp quản khi phát nhạc, nên chuyển sang app khác rồi quay lại không phải mở lại từ đầu. Chế độ tiết kiệm pin một chạm tắt hiệu ứng, giới hạn khung hình, rồi khôi phục đúng như cũ khi tắt. Fixed a branch bug."
+            },
         },
         "v0_7_29": {
             "intro": "Chào mừng bạn đến với 0.7.29, Feynman Update—một bản cập nhật lớn. FM cá nhân có tường radio riêng, có kiểu lời bài hát mới tên Metaphor, và tính năng kiểm tra hiệu năng cho biết máy tính này chạy được chất lượng hình ảnh đến mức nào.",

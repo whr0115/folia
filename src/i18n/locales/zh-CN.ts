@@ -4407,6 +4407,14 @@ export default {
         "downloadUpdate": "下载更新",
         "restartToInstallUpdate": "重启安装",
         "androidUpdateCheck": "检查更新",
+    "checkUpdateTitle": "检查更新",
+    "checkUpdateButton": "立即检查",
+    "checkUpdateIdle": "点一下，看看我的仓库里有没有新安装包",
+    "checkUpdateChecking": "正在查新包…",
+    "checkUpdateLatest": "已是最新 v{{version}}",
+    "checkUpdateFound": "发现新版本 v{{version}}，下面可以直接下载安装",
+    "checkUpdateNoRelease": "这个仓库还没发过版本，等出了新包再来查",
+    "checkUpdateFailed": "这次没查成，可以点下面的「打开发布页」自己看",
         "androidUpdateLatest": "已是最新版本 v{{version}}",
         "androidUpdateDownload": "下载更新",
         "androidUpdateDownloading": "下载中",
@@ -4416,7 +4424,7 @@ export default {
         "androidUpdateInstallHint": "更新包会先下载到应用私有目录，下完在这里点「立即安装」，由系统安装器接手 —— Android 不允许应用自己静默装更新。",
         "androidUpdateInstallPermissionHint": "已打开「允许来自此来源的应用」设置页，授权后回到这里再点一次「立即安装」。",
         "androidUpdateFailedNotice": "检查更新需要能访问更新服务器，网络对不上时可以先用上面那个发布页入口。",
-        "androidUpdateFailureManifestMissing": "拿不到版本清单（地址变了或还没上传）",
+    "androidUpdateFailureManifestMissing": "这个仓库还没发过版本，或者暂时连不上 GitHub。等出了新安装包再来查，也可以直接打开发布页。"
         "androidUpdateFailureRateLimited": "更新服务暂时不可用（请求过于频繁或网络不通），请稍后再试，或直接去发布页下载。",
         "androidUpdateFailureTimeout": "连接更新服务器超时",
         "androidUpdateFailureEmptyManifest": "版本清单是空的或格式不对",
@@ -6961,7 +6969,7 @@ export default {
             },
             "statusBarLyrics": {
                 "title": "状态栏歌词走自己的悬浮窗",
-                "description": "删了那个要 root 的第三方入口，换成 App 自己的小窗贴在屏幕顶上，像酷狗那样显示一行。字号、宽度能调，不需要 root。颜色和粗细先跟着主题走，没放点了没反应的假开关。"
+                "description": "删了那个要 root 的第三方入口，换成 App 自己的小窗贴在屏幕顶上，像酷狗那样显示一行。字号、宽度、颜色、粗细都能自己调，不需要 root。放歌时前台服务会自己接管，切到后台也不断。"
             },
             "fontMarket": {
                 "title": "字体市场只留能下的",
@@ -6978,7 +6986,15 @@ export default {
             "diagnostics": {
                 "title": "说明和反馈也都归位",
                 "description": "仓库简介、中英文说明、构建文档都补齐了，安装、权限、老设备边界、常见问题一页能看完。反馈走我的 Issues，附上机型、系统版本、WebView 版本和复制出来的日志就够，不用 root。我一个人维护，回得不一定快，但每条都会看。"
-            }
+            },
+            "checkUpdate": {
+                "title": "检查更新摆在明面上了",
+                "description": "设置 → 帮助第一行就是「检查更新」，点一下去我自己的仓库查有没有新包。以前这功能也有，只是藏得深，又一直没发过版本，点了容易以为坏了。以后我每改完一次都会提交，出了安装包就发一个版本，这里才查得到；没新包的时候它会直说，不再丢一句看不懂的报错。"
+            },
+            "performance": {
+                "title": "后台、歌词和省电都补上了",
+                "description": "状态栏歌词的字色、粗细、字号现在都能自己调；通知栏会跟着显示当前这一句，桌面也能放个小组件。放歌时前台服务自己接管，切到别的应用再回来不用重开。还加了一键省电模式：关动效、压帧率，关掉时按原来的设置还原。修复的分支 bug。"
+            },
         },
         "v0_7_29": {
             "intro": "欢迎来到 0.7.29「Feynman Update」：这是一次重大更新。私人 FM 有了自己的电台墙，新增歌词样式「隐喻」，还能一键检测这台电脑跑得动多高的画质。",
