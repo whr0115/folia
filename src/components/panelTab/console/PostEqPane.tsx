@@ -9,6 +9,7 @@ import {
 } from '../../../utils/audioConsole';
 import { useAudioConsoleStore } from '../../../stores/useAudioConsoleStore';
 import { isNativePlayerAvailable, nativePlayer } from '../../../services/playbackEngine/nativePlayerPlugin';
+import { supportsNativePlayerDsp } from '../../../services/playbackEngine/nativePlayerCapabilities';
 import { Segmented, Toggle } from '../../modal/settings/kit';
 import { Button } from '../../ui';
 import EqualizerSection from '../equalizer/EqualizerSection';
@@ -37,7 +38,7 @@ const PostEqPane: React.FC = () => {
     const resetGains = useAudioConsoleStore(state => state.resetPostEqGains);
     const [spectrum, setSpectrum] = useState<number[]>([]);
     const [waiting, setWaiting] = useState(false);
-    const native = isNativePlayerAvailable();
+    const native = isNativePlayerAvailable() && supportsNativePlayerDsp();
     const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
     // 频谱只在「原生播放 + 这一页在」时取样：关掉页签就不该占音频线程的 CPU。

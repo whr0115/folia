@@ -1,8 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 
-// 当前文件：统一描述 Web、Electron 与 Capacitor Android 的运行时能力。
+// 当前文件：统一描述 Web、Electron、Capacitor Android 与 Capacitor iOS 的运行时能力。
 
-export type RuntimeEnvironment = 'web' | 'electron' | 'capacitor-android';
+export type RuntimeEnvironment = 'web' | 'electron' | 'capacitor-android' | 'capacitor-ios';
 
 /**
  * 是不是桌面端（Electron）。
@@ -23,6 +23,13 @@ export const isCapacitorAndroid = (): boolean => (
   typeof window !== 'undefined'
   && Capacitor.isNativePlatform()
   && Capacitor.getPlatform() === 'android'
+);
+
+/** 是不是跑在 Capacitor iOS（WKWebView）壳里。 */
+export const isCapacitorIOS = (): boolean => (
+  typeof window !== 'undefined'
+  && Capacitor.isNativePlatform()
+  && Capacitor.getPlatform() === 'ios'
 );
 
 /**
@@ -54,6 +61,7 @@ export const isAndroidAppShell = (): boolean => {
 export const getRuntimeEnvironment = (): RuntimeEnvironment => {
   if (hasElectronBridge()) return 'electron';
   if (isCapacitorAndroid()) return 'capacitor-android';
+  if (isCapacitorIOS()) return 'capacitor-ios';
   return 'web';
 };
 

@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { supportsNativePlayerCore } from './nativePlayerCapabilities';
 
 // src/services/playbackEngine/nativePlayerPlugin.ts
 //
@@ -322,6 +323,28 @@ interface FoliaNativePlayerPlugin {
     getSpectrum(): Promise<NativeSpectrumFrame>;
     getSnapshot(): Promise<NativePlaybackSnapshot>;
     /**
+     * iOS：更新锁屏 / 控制中心 / 车载的「正在播放」信息。Android 没有这个方法，
+     * 那边由 FoliaPlayback 前台服务负责。
+     */
+    updateNowPlaying(options: {
+        title: string;
+        artist: string;
+        album: string;
+        artworkUrl?: string | null;
+        durationMs?: number;
+        songKey?: string | null;
+    }): Promise<void>;
+    /** iOS：清空「正在播放」信息（停止 / 退出播放页）。 */
+    clearNowPlaying(): Promise<void>;
+    /**
+     * iOS 的系统媒体控制事件（下一首 / 上一首）。播放、暂停、拖动进度由原生播放器
+     * 直接执行并发回 foliaNativePlayer 事件，不经过这里。
+     */
+    addListener(
+        eventName: 'foliaIosRemote',
+        listener: (event: { command: string; positionMs?: number }) => void,
+    ): Promise<{ remove?: () => Promise<void> | void }>;
+    /**
      * 音频链路诊断快照。**与播放状态无关**：没在播也能读，返回的是「上一次播放的格式」
      * 与本次会话的累计计数 —— 诊断最需要的恰恰是「播过之后」。
      */
@@ -330,7 +353,7 @@ interface FoliaNativePlayerPlugin {
     addListener(
         eventName: 'foliaNativePlayer',
         listener: (event: NativePlaybackEvent) => void,
-    ): Promise<() => void>;
+    ): Promise<{ remove?: () => Promise<void> | void }>;
 }
 
 const FoliaNativePlayer = registerPlugin<FoliaNativePlayerPlugin>('FoliaNativePlayer');
@@ -345,7 +368,7 @@ const FoliaNativePlayer = registerPlugin<FoliaNativePlayerPlugin>('FoliaNativePl
 export const isNativePlayerAvailable = (): boolean => {
     if (typeof Capacitor === 'undefined') return false;
     if (!Capacitor.isNativePlatform()) return false;
-    return Capacitor.isPluginAvailable('FoliaNativePlayer');
+    return supportsNativePlayerCore();
 };
 
 export const nativePlayer = {
@@ -371,11 +394,26 @@ export const nativePlayer = {
     getInstrumentalState: () => FoliaNativePlayer.getInstrumentalState(),
     getSpectrum: () => FoliaNativePlayer.getSpectrum(),
     getSnapshot: () => FoliaNativePlayer.getSnapshot(),
+    updateNowPlaying: (options: Parameters<FoliaNativePlayerPlugin['updateNowPlaying']>[0]) =>
+        FoliaNativePlayer.updateNowPlaying(options),
+    clearNowPlaying: () => FoliaNativePlayer.clearNowPlaying(),
     getAudioPipelineDiagnostics: () => FoliaNativePlayer.getAudioPipelineDiagnostics(),
     release: () => FoliaNativePlayer.release(),
     addListener: (listener: (event: NativePlaybackEvent) => void) =>
         FoliaNativePlayer.addListener('foliaNativePlayer', listener),
 };
+
+/**
+ * iOS 系统媒体控制里的「上一首 / 下一首」。
+ *
+ * 与播放事件分开一条通道：这两个动作 Web 侧要改队列，而播放 / 暂停 / 拖动都由
+ * AVPlayer 自己执行，混在一起会让调用方分不清「该不该动队列」。
+ */
+export const addIosRemoteListener = (
+    listener: (event: { command: string; positionMs?: number }) => void,
+): Promise<{ remove?: () => Promise<void> | void }> => (
+    FoliaNativePlayer.addListener('foliaIosRemote', listener)
+);
 
 /**
  * 「关闭人声」的进度事件。

@@ -1,13 +1,13 @@
 // src/services/nativeHttpFetch.ts
 //
-// 安卓 WebView 里的一条「不受 CORS 管」的 fetch。
+// 原生 WebView 里的一条「不受 CORS 管」的 fetch。
 //
-// 为什么要有它：WebView 里的页面是有来源的（capacitor.config 里 androidScheme=https，
-// 页面跑在 https://localhost），所以跨域请求照样走浏览器的同源检查 —— 服务端没给
-// `Access-Control-Allow-Origin` 就是一句毫无特征的 `TypeError: Failed to fetch`。
-// 桌面端那些靠 Electron 主进程转发绕开的接口，在安卓上缺的就是这么一条路。
+// 为什么要有它：WebView 里的页面是有来源的（iOS 是 capacitor://localhost，Android 是
+// https://localhost），所以跨域请求照样走浏览器的同源检查 ——
+// 服务端没给 `Access-Control-Allow-Origin` 就是一句毫无特征的 `TypeError: Failed to fetch`。
+// 桌面端那些靠 Electron 主进程转发绕开的接口，在手机上缺的就是这么一条路。
 //
-// 已有的原生 OkHttp 桥（FoliaNative.httpRequest）正好就是这条路：任意 URL、任意头、
+// 已有的原生桥（Android OkHttp / iOS URLSession）正好就是这条路：任意 URL、任意头、
 // 还会自动带上 WebView 自己的 cookie。这里只把它包装成与 fetch 同形的函数。
 //
 // 与 aiNativeFetch 的分工：那边是「AI 请求走原生」这个**用法**（含云缓存那条旁路）；
@@ -71,7 +71,8 @@ const getNativePlugin = (): NativeHttpPlugin | null => {
         };
     }).Capacitor;
     if (!capacitor) return null;
-    if (capacitor.isNativePlatform?.() !== true && capacitor.getPlatform?.() !== 'android') return null;
+    const platform = capacitor.getPlatform?.();
+    if (capacitor.isNativePlatform?.() !== true && platform !== 'android' && platform !== 'ios') return null;
     if (typeof capacitor.isPluginAvailable === 'function' && !capacitor.isPluginAvailable('FoliaNative')) return null;
     return capacitor.Plugins?.FoliaNative ?? null;
 };

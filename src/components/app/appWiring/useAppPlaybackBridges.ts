@@ -5,6 +5,7 @@ import type { AppAccountsAndStage } from './useAppAccountsAndStage';
 import type { AppLibraryControllers } from './useAppLibraryControllers';
 import type { AppPlaybackQueue } from './useAppPlaybackQueue';
 import { useCapacitorPlaybackBridge } from '../../../hooks/useCapacitorPlaybackBridge';
+import { useIosNowPlayingBridge } from '../../../hooks/useIosNowPlayingBridge';
 import { useColorOsLyricFeed } from '../../../hooks/useColorOsLyricFeed';
 import { useElectronVideoExportController } from '../../../hooks/useElectronVideoExportController';
 import { useImmersiveLyricsBars } from '../../../hooks/useImmersiveLyricsBars';
@@ -24,6 +25,7 @@ import { setStatusMessage as setStatusMsg } from '../../../stores/useStatusMessa
 import { setDuration as setDurationInStore, setPlayerState as setPlayerStateInStore } from '../../../stores/usePlaybackStore';
 import { PlayerState } from '../../../types';
 import { getPlaybackSongKey } from '../../../utils/appPlaybackGuards';
+import { isCapacitorIOS } from '../../../platform/runtime';
 import { resolveLikeAvailability } from '../../../utils/playerLikeAvailability';
 import { resolveSongLiked } from '../../../utils/resolveSongLiked';
 import { usePlaybackPositionPersistence } from '../playback/usePlaybackPositionPersistence';
@@ -78,6 +80,12 @@ export const useAppPlaybackBridges = (model: Input) => {
         stageLyricsSession, stageStatus, starredNavidromeSongIds, syncNowPlayingClock, syncOutputGain,
         syncStageLyricsClock, t, theme, themeSettling
     } = model;
+    /**
+     * iOS 上这一首是否真的交给原生 AVPlayer。
+     * 与 useAppAudioOutput 的 `nativeTakes` 同一个判据；blob:（本地导入）一律回落 `<audio>`，
+     * 这时不能把锁屏信息推给原生播放器。
+     */
+    const iosNativeOwnsSource = isCapacitorIOS() && nativeActive && nativePlaybackEngine.supports(audioSrc);
     /*
      * 当前曲目一变就恢复它该有的主题。判据只有一个：songKey。
      *
@@ -213,6 +221,9 @@ export const useAppPlaybackBridges = (model: Input) => {
         mediaSessionPrevRef,
         mediaSessionNextRef,
         isNowPlayingControlDisabledRef,
+        // iOS：原生接手当前源时由 AVPlayer 的 MPNowPlayingInfoCenter 负责锁屏；
+        // 回落 <audio> 的歌仍交给 WKWebView 的 mediaSession。
+        enabled: !isCapacitorIOS() || !iosNativeOwnsSource,
     });
 
     // Capacitor Android 专有：把播放状态接到原生前台服务，换通知栏媒体控制，
@@ -336,6 +347,18 @@ export const useAppPlaybackBridges = (model: Input) => {
             liked: resolveSongLiked(song, { isLocalSongLiked, starredNavidromeSongIds }),
             canLike: !resolveLikeAvailability(song, false, isNowPlayingStageActive).disabled,
         }),
+    });
+
+    /*
+     * iOS 的锁屏 / 控制中心：播放、暂停、拖动由 AVPlayer 直接执行；这里只推元数据，
+     * 并把「上一首 / 下一首」转回队列动作。
+     */
+    useIosNowPlayingBridge({
+        currentSong: displaySong,
+        coverUrl: displayCoverUrl ?? cachedCoverUrl,
+        active: iosNativeOwnsSource,
+        onNext: () => { void mediaSessionNextRef.current?.(); },
+        onPrevious: () => { void mediaSessionPrevRef.current?.(); },
     });
 
     /*

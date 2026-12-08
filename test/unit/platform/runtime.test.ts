@@ -15,6 +15,7 @@ vi.mock('@capacitor/core', () => ({
 import {
   getRuntimeEnvironment,
   isCapacitorAndroid,
+  isCapacitorIOS,
   supportsLocalMusicImport,
 } from '@/platform/runtime';
 
@@ -56,10 +57,11 @@ describe('platform runtime', () => {
     expect(supportsLocalMusicImport()).toBe(true);
   });
 
-  it('does not treat a native non-Android host as Android', () => {
+  it('recognizes Capacitor iOS as its own runtime, not Android', () => {
     capacitorState.native = true;
     capacitorState.platform = 'ios';
     expect(isCapacitorAndroid()).toBe(false);
-    expect(getRuntimeEnvironment()).toBe('web');
+    expect(isCapacitorIOS()).toBe(true);
+    expect(getRuntimeEnvironment()).toBe('capacitor-ios');
   });
 });

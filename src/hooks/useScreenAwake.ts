@@ -3,7 +3,7 @@ import { PlayerState } from '../types';
 import { useAudioSettingsStore } from '../stores/useAudioSettingsStore';
 import { useScreenAwakeSettingsStore } from '../stores/useScreenAwakeSettingsStore';
 import { selectDisplayPlayerState, usePlaybackStore } from '../stores/usePlaybackStore';
-import { isCapacitorAndroid } from '../platform/runtime';
+import { isCapacitorAndroid, isCapacitorIOS } from '../platform/runtime';
 import { setScreenAwake } from '../platform/foliaNative';
 
 // src/hooks/useScreenAwake.ts
@@ -24,9 +24,9 @@ export const useScreenAwake = (): void => {
      * 读裸状态的话每换一首歌常亮就要松一下，屏幕跟着暗一下。
      */
     const playerState = usePlaybackStore(selectDisplayPlayerState);
-    // 非 Android 没有实现（FLAG_KEEP_SCREEN_ON 是 Android 窗口的东西），整套都不用跑。
-    // 两个开关共用一个 FLAG，取或即可：常驻开关开着时播放状态怎么变都不熄。
-    const awake = isCapacitorAndroid()
+    // Android 用窗口 FLAG，iOS 用 isIdleTimerDisabled；两条路都在原生侧实现。
+    // 两个开关共用一个标记，取或即可：常驻开关开着时播放状态怎么变都不熄。
+    const awake = (isCapacitorAndroid() || isCapacitorIOS())
         && (alwaysAwake || (enabledWhilePlaying && playerState === PlayerState.PLAYING));
     const appliedRef = React.useRef<boolean | null>(null);
     React.useEffect(() => {

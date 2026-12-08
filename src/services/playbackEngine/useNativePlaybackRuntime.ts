@@ -6,6 +6,7 @@ import { isNativePlaybackReconciling, subscribeNativePlaybackSync } from './nati
 import type { MutableRefObject } from 'react';
 import { currentTime } from '../../stores/motionSignals';
 import { nativePlaybackEngine } from './nativePlaybackEngine';
+import { nativePlayerPlatform } from './nativePlayerCapabilities';
 
 // src/services/playbackEngine/useNativePlaybackRuntime.ts
 //
@@ -59,6 +60,10 @@ export const useNativePlaybackRuntime = ({
 
     const reconciling = useSyncExternalStore(subscribeNativePlaybackSync, isNativePlaybackReconciling, () => false);
     const takes = enabled && !reconciling && nativePlaybackEngine.supports(audioSrc);
+    // iOS 没有 Android 那种常驻前台服务：队列推进与界面状态必须在 Web 侧自己接。
+    const isIos = enabled && nativePlayerPlatform() === 'ios';
+    /** iOS 的 AVPlayer 一首歌只发一次 ended；按 source 代数去重，避免重复推进队列。 */
+    const endedSourceRef = useRef<number | null>(null);
 
     // 地址 → 播放器。blob 地址（本地歌）原生吃不下，那种歌整首回落到 <audio>。
     useEffect(() => {
@@ -160,13 +165,37 @@ export const useNativePlaybackRuntime = ({
                 currentTime.set(nativePlaybackEngine.getPositionSec());
             }
             switch (event.type) {
-                case 'ready':
+                case 'ready': {
+                    // duration KVO 会再发一次 ready；只在它属于新源时清掉 ended 去重标记。
+                    const readySource = nativePlaybackEngine.sourceGeneration();
+                    if (endedSourceRef.current !== null && endedSourceRef.current !== readySource) {
+                        endedSourceRef.current = null;
+                    }
                     if (typeof event.durationMs === 'number' && event.durationMs > 0) {
                         setDuration(event.durationMs / 1000);
                     }
                     break;
+                }
+                case 'playing':
+                    // iOS：锁屏 / 耳机 / 系统中断的播放状态由 AVPlayer 直接改变，界面要跟上。
+                    if (isIos) setPlayerState(PlayerState.PLAYING);
+                    break;
+                case 'paused':
+                    if (isIos) setPlayerState(PlayerState.PAUSED);
+                    break;
                 case 'ended':
-                    // 原生服务已经处理 ended 并推进队列；Web 只观察，不能再次 requestSkip。
+                    /*
+                     * Android 由前台服务推进队列，Web 只观察（见 useCapacitorPlaybackBridge）。
+                     * iOS 没有那层服务，ended 必须由 Web 自己消费一次；AVPlayer 每首只发一次，
+                     * 这里再按 source 代数去重，避免重复推进同一首。
+                     */
+                    if (isIos) {
+                        const endedSource = nativePlaybackEngine.sourceGeneration();
+                        if (endedSourceRef.current !== endedSource) {
+                            endedSourceRef.current = endedSource;
+                            callbacksRef.current.onEnded();
+                        }
+                    }
                     break;
                 case 'error':
                     console.error('[NativePlayer] player error', event.message);

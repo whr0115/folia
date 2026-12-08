@@ -79,6 +79,7 @@ import { hifiTransport, isHifiRoute } from '../../../../services/hifi/hifiPlayba
 import { isPlaybackInterfaceHidden, notifyBackgroundPlaybackNotice } from '../../../../services/playbackRecovery/backgroundFailureNotice';
 import { FoliaPlayback } from '../../../../hooks/useCapacitorPlaybackBridge';
 import { nativePlayer } from '../../../../services/playbackEngine/nativePlayerPlugin';
+import { supportsNativePlaybackQueue } from '../../../../services/playbackEngine/nativePlayerCapabilities';
 import { buildQueueMirrorEntries } from '../../../../utils/queueMirrorEntry';
 import { waitForNativeArrival } from './waitForNativeArrival';
 
@@ -688,7 +689,7 @@ export function usePlaybackQueueController({
         //  · FM / automix / beforePlay 钩子的播放保持 Web 流程（它们有自己的语义）；
         //  · 原生没接住（未激活 / 队列里定位不到 / 解析失败）→ 会话级黑名单 + 回退 Web
         //    全流程，不重试不卡住。
-        if (nativePlaybackRef?.current && nativeFailedKeysRef && !isFmCall && !options.isAutomixAdvance && !hasBeforePlayHook()) {
+        if (supportsNativePlaybackQueue() && nativePlaybackRef?.current && nativeFailedKeysRef && !isFmCall && !options.isAutomixAdvance && !hasBeforePlayHook()) {
             const nativeKey = getPlaybackSongKey(song);
             if (!nativeFailedKeysRef.current.has(nativeKey)) {
                 // 作废一切在途的 Web 播放 / 切歌：这一单归原生，认领走 syncTo。
@@ -1627,7 +1628,7 @@ export function usePlaybackQueueController({
         // 认领对齐界面。FM / 随机（尾部重排是 Web 的活）/ 混音接管（automix）/ 失败
         // 恢复（fromSong）的步进有自己的语义，留在 Web。原生定位不到相邻首会回
         // skipped=false，这里照旧走 Web 逻辑（它兜得住队尾停止、FM 补货这些分支）。
-        if (nativePlaybackRef?.current && !isFmMode && loopMode !== 'shuffle' && !heldSong
+        if (supportsNativePlaybackQueue() && nativePlaybackRef?.current && !isFmMode && loopMode !== 'shuffle' && !heldSong
             && !options?.isAutomixAdvance && !options?.fromSong && playQueue.length > 0 && currentSong) {
             try {
                 const { skipped } = await FoliaPlayback.requestSkip({ direction: 1 });
@@ -1760,7 +1761,7 @@ export function usePlaybackQueueController({
         if (heldSong) endHeldTransition?.();
 
         // 两轨合一：上一首同样分流给原生（见 handleNextTrack 的注释）。
-        if (nativePlaybackRef?.current && !isFmMode && loopMode !== 'shuffle' && !heldSong) {
+        if (supportsNativePlaybackQueue() && nativePlaybackRef?.current && !isFmMode && loopMode !== 'shuffle' && !heldSong) {
             try {
                 const { skipped } = await FoliaPlayback.requestSkip({ direction: -1 });
                 if (skipped) {

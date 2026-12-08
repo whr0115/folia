@@ -36,6 +36,11 @@ export type UseMediaSessionBridgeOptions = {
     mediaSessionPrevRef: RefObject<() => void>;
     mediaSessionNextRef: RefObject<() => Promise<void> | void>;
     isNowPlayingControlDisabledRef: RefObject<boolean>;
+    /**
+     * 默认开。iOS App 关掉：那边由原生 AVPlayer + MPNowPlayingInfoCenter 负责锁屏信息，
+     * 再让 WKWebView 的 mediaSession 参与会出现两套元数据互相覆盖。
+     */
+    enabled?: boolean;
 };
 
 export const useMediaSessionBridge = ({
@@ -52,6 +57,7 @@ export const useMediaSessionBridge = ({
     mediaSessionPrevRef,
     mediaSessionNextRef,
     isNowPlayingControlDisabledRef,
+    enabled = true,
 }: UseMediaSessionBridgeOptions) => {
     // On the HiFi route mpv sounds the song: the position comes off the HiFi media shim, and its
     // source (one per HiFi track) stands in for `audioSrc`, which is null there.
@@ -59,7 +65,7 @@ export const useMediaSessionBridge = ({
     const hifiTrackKey = useHifiTrackStore(state => state.current?.trackKey ?? null);
 
     useEffect(() => {
-        if (!('mediaSession' in navigator)) {
+        if (!enabled || !('mediaSession' in navigator)) {
             return;
         }
 
@@ -112,10 +118,10 @@ export const useMediaSessionBridge = ({
             setActionHandlerSafely('previoustrack', null);
             setActionHandlerSafely('nexttrack', null);
         };
-    }, [audioRef, isNowPlayingControlDisabledRef, mediaSessionNextRef, mediaSessionPauseRef, mediaSessionPlayRef, mediaSessionPrevRef]);
+    }, [audioRef, enabled, isNowPlayingControlDisabledRef, mediaSessionNextRef, mediaSessionPauseRef, mediaSessionPlayRef, mediaSessionPrevRef]);
 
     useEffect(() => {
-        if (!('mediaSession' in navigator)) {
+        if (!enabled || !('mediaSession' in navigator)) {
             return;
         }
 
@@ -200,10 +206,23 @@ export const useMediaSessionBridge = ({
             audio.removeEventListener('playing', publish);
             if (disposableArtworkUrl) URL.revokeObjectURL(disposableArtworkUrl);
         };
-    }, [audioRef, audioSrc, cachedCoverUrl, currentSong, getDisplayAudioElement, hifiTrackKey, playbackRoute, unknownArtistLabel]);
+    }, [audioRef, audioSrc, cachedCoverUrl, currentSong, enabled, getDisplayAudioElement, hifiTrackKey, playbackRoute, unknownArtistLabel]);
+
+    // iOS 原生接手当前曲时整体关掉 Web 的媒体会话：只摘 handler 不够，
+    // 已经写进去的 metadata / playbackState 会残留并与 MPNowPlayingInfoCenter 并存。
+    useEffect(() => {
+        if (!('mediaSession' in navigator) || enabled) return;
+        try {
+            navigator.mediaSession.metadata = null;
+            navigator.mediaSession.playbackState = 'none';
+            navigator.mediaSession.setPositionState();
+        } catch (e) {
+            console.warn('[MediaSession] Failed to reset media session', e);
+        }
+    }, [enabled]);
 
     useEffect(() => {
-        if (!('mediaSession' in navigator)) {
+        if (!enabled || !('mediaSession' in navigator)) {
             return;
         }
 
@@ -216,5 +235,5 @@ export const useMediaSessionBridge = ({
         } catch (e) {
             console.warn('[MediaSession] Failed to update playback state', e);
         }
-    }, [currentSong, isNowPlayingStageActive, playerState]);
+    }, [currentSong, enabled, isNowPlayingStageActive, playerState]);
 };

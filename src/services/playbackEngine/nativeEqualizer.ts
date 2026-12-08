@@ -4,6 +4,7 @@ import {
     nativePlayer,
     type NativeEqualizerSettings,
 } from './nativePlayerPlugin';
+import { supportsNativePlayerDsp } from './nativePlayerCapabilities';
 import { useAudioSettingsStore } from '../../stores/useAudioSettingsStore';
 import { useAudioConsoleStore } from '../../stores/useAudioConsoleStore';
 import { resolveHeardAudioEqualizerSettings } from '../../utils/audioEqualizerModCurve';
@@ -191,7 +192,7 @@ const flushScheduledPush = (): void => {
  * 失败不抛：调用方是 store 订阅，抛出去只会变成一条未处理的 rejection。
  */
 export const pushNativeEqualizer = async (force = false): Promise<void> => {
-    if (!started || !isNativePlayerAvailable()) return;
+    if (!started || !isNativePlayerAvailable() || !supportsNativePlayerDsp()) return;
 
     // 已经有推送在途：只登记「还有新状态」，由在途那一趟收尾时补发。
     if (pushing) {
@@ -247,7 +248,7 @@ export const pushNativeEqualizer = async (force = false): Promise<void> => {
  * 选一边推一次；另一边的互斥由原生 setter 自己落盘。
  */
 export const pushNativeVocalCancel = async (): Promise<void> => {
-    if (!isNativePlayerAvailable()) return;
+    if (!isNativePlayerAvailable() || !supportsNativePlayerDsp()) return;
     const state = useAudioSettingsStore.getState();
     // 启动时把「预先拆分音轨」总开关也对一次表：通知栏 / 锁屏先把播放拉起来时
     // WebView 还没起来，原生装源那条路得自己知道要不要预拆。旧包没有这个方法，
@@ -278,7 +279,7 @@ export const pushNativeVocalCancel = async (): Promise<void> => {
  * 只在两个时机问：那一页刚打开；以及分离进行中每 1.5 秒问一次（界面侧轮询）。
  */
 export const refreshInstrumentalStatus = (): void => {
-    if (!isNativePlayerAvailable()) return;
+    if (!isNativePlayerAvailable() || !supportsNativePlayerDsp()) return;
     void nativePlayer.getInstrumentalState()
         .then(state => {
             const store = useAudioSettingsStore.getState();
@@ -329,6 +330,8 @@ export const refreshInstrumentalStatus = (): void => {
  */
 export const startNativeEqualizerSync = (): void => {
     if (started) return;
+    // iOS 的原生播放器没有 DSP 链：不订阅、也不反复重试，让界面安静地停在 Web 设置上。
+    if (!supportsNativePlayerDsp()) return;
     if (!isNativePlayerAvailable()) {
         if (startAttempts >= MAX_RETRIES) return;
         startAttempts += 1;
