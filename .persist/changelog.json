@@ -1,0 +1,86 @@
+[
+  {
+    "version": "0.7.29.10",
+    "commit": "9ec1a3b",
+    "date": "2026-12-07",
+    "note": "图标去掉 by maimai 署名（全部 dpi 的 launcher / round / foreground）"
+  },
+  {
+    "version": "0.7.29.9",
+    "commit": "56c4f30",
+    "date": "2026-12-07",
+    "note": "ci: 出包后把 APK 切片推到 ci-apk 分支，便于取回"
+  },
+  {
+    "version": "0.7.29.8",
+    "commit": "6681657",
+    "date": "2026-12-07",
+    "note": "修复四个语言文件被 GraphQL 截断的尾部（补全至完整版，保留网盘清理与赞助文案）"
+  },
+  {
+    "version": "0.7.29.7",
+    "commit": "e204136",
+    "date": "2026-12-06",
+    "note": "fix(diag-v6): 日志按钮收起后不再被普通报错叫回来"
+  },
+  {
+    "version": "0.7.29.6",
+    "commit": "cd9f917",
+    "date": "2026-12-06",
+    "note": "docs: 更新日记的启动节只写「修复的分支 bug」，不铺排排障细节"
+  },
+  {
+    "version": "0.7.29.5",
+    "commit": "c9af4b8",
+    "date": "2026-12-06",
+    "note": "docs: 补全仓库简介与中英文说明文档"
+  },
+  {
+    "version": "0.7.29.4",
+    "commit": "2939baa",
+    "date": "2026-12-06",
+    "note": "去原版渠道 / 外链改 whr0115/folia / 状态栏歌词入口"
+  },
+  {
+    "version": "0.7.29.3",
+    "commit": "adc29a3",
+    "date": "2026-12-06",
+    "note": "黑屏真因（define 被切丢 + 启动屏被误钉死）→ diag-v5"
+  },
+  {
+    "version": "0.7.29.2",
+    "commit": "adc29a3",
+    "date": "2026-12-06",
+    "note": "黑屏真因（define 被切丢 + 启动屏被误钉死）→ diag-v5"
+  },
+  {
+    "version": "0.7.29.2",
+    "commit": "05ef83d",
+    "date": "2026-12-06",
+    "note": "日志按钮改为静态 HTML（diag-v4），不再依赖任何 JS 执行"
+  },
+  {
+    "version": "0.7.29.2",
+    "commit": "b068ca6",
+    "date": "2026-12-06",
+    "note": "启动阶段打点补进常驻日志 diag-v3"
+  },
+  {
+    "version": "0.7.29.2",
+    "commit": "9e81e30",
+    "date": "2026-12-06",
+    "note": "启动完成后黑屏（模组首屏通知函数裸调用残留）"
+  },
+  {
+    "version": "0.7.29.2",
+    "commit": "06e14c1",
+    "date": "2026-12-06",
+    "note": "启动期 undefined.key 崩溃（背景调参 lazy 占位缺 defaults/storage）"
+  },
+  {
+    "version": "0.7.29.2",
+    "commit": "d453f52",
+    "date": "2026-12-05",
+    "note": "开屏改为启动日志屏：去掉动画，显示每一步/已等待/是否卡住"
+  }
+]
