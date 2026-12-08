@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12101c">
+<title>Folia · 网页版</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0b16;--card:#191527;--card2:#221d36;--line:#332c4b;--txt:#f2eefb;--dim:#a79fbe;--accent:#b28cff;--accent2:#6ee7d0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(1200px 600px at 15% -10%,#2a1f4a 0%,var(--bg) 60%);color:var(--txt);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;padding:0 14px 28px}
+.wrap{max-width:720px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;padding:20px 2px 14px}
+.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-weight:800;color:#17112a;font-size:18px}
+h1{font-size:19px;margin:0;letter-spacing:.5px}
+.sub{font-size:12px;color:var(--dim);margin-left:auto;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 8px #ff6b6b}
+.dot.ok{background:var(--accent2);box-shadow:0 0 8px var(--accent2)}
+.card{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 12px 34px rgba(0,0,0,.28)}
+.now{display:flex;gap:14px;align-items:center}
+.cover{width:76px;height:76px;flex:0 0 76px;border-radius:13px;object-fit:cover;background:#2a2340;border:1px solid var(--line)}
+.meta{min-width:0;flex:1}
+.title{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artist{font-size:13px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:5px;border-radius:5px;background:#3a3256;margin-top:12px;overflow:hidden;cursor:pointer}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;border-radius:5px}
+.times{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:5px;font-variant-numeric:tabular-nums}
+.controls{display:flex;align-items:center;justify-content:center;gap:16px;padding:6px 0 2px}
+button{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 14px;cursor:pointer;transition:transform .12s,background .12s}
+button:active{transform:scale(.94)}
+button.primary{background:linear-gradient(135deg,var(--accent),#8f7bff);border:0;color:#140f24;font-weight:700;width:56px;height:56px;border-radius:50%;font-size:21px;padding:0;display:grid;place-items:center}
+button.ghost{background:transparent}
+.vol{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+input[type=range]{accent-color:var(--accent);width:96px}
+.search{display:flex;gap:8px}
+.search input{flex:1;min-width:0;background:#120f20;border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:var(--txt);font:inherit;outline:none}
+.search input:focus{border-color:var(--accent)}
+.hint{font-size:11px;color:var(--dim);margin:8px 2px 0}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;padding:7px 13px;border-radius:999px;font-size:13px;background:transparent;border:1px solid var(--line)}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#150f27;font-weight:700}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:10px 12px;cursor:pointer}
+.row:hover{border-color:var(--accent)}
+.row .idx{width:24px;flex:0 0 24px;color:var(--dim);font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
+.row .info{min-width:0;flex:1}
+.row .n{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .a{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .act{font-size:12px;color:var(--accent);flex:0 0 auto}
+.empty{text-align:center;color:var(--dim);font-size:13px;padding:30px 10px}
+.lyric{text-align:center;padding:8px 4px;color:var(--dim);font-size:15px;line-height:2}
+.lyric .cur{color:var(--txt);font-weight:700;font-size:18px}
+footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;font-size:11px;color:var(--dim);flex-wrap:wrap}
+.addr{word-break:break-all;font-family:ui-monospace,monospace;color:var(--accent2);font-size:11px}
+.warn{color:#ffb4a8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">F</div>
+    <div><h1>Folia · 网页版</h1><div class="hint" style="margin:2px 0 0">这一页就是 Folia，歌和歌词都在手机上的应用里</div></div>
+    <div class="sub"><span class="dot" id="dot"></span><span id="status">连接中…</span></div>
+  </header>
+
+  <div class="card">
+    <div class="now">
+      <img class="cover" id="cover" alt="封面" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='76'%3E%3Crect width='76' height='76' fill='%232a2340'/%3E%3C/svg%3E">
+      <div class="meta">
+        <div class="title" id="title">还没有播放</div>
+        <div class="artist" id="artist">在下面搜一首歌，或者用手机上的应用点一首</div>
+        <div class="bar" id="bar" title="点一下拖到指定位置"><i id="barfill"></i></div>
+        <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="ghost" onclick="cmd({type:'prev'})" title="上一首">&#9664;&#9664;</button>
+      <button class="primary" id="playbtn" onclick="cmd({type:'toggle'})">&#9654;</button>
+      <button class="ghost" onclick="cmd({type:'next'})" title="下一首">&#9654;&#9654;</button>
+      <div class="vol">音量 <input type="range" id="vol" min="0" max="100" value="80" onchange="cmd({type:'volume',value:this.value/100})"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="search">
+      <input id="q" type="search" placeholder="搜歌…" onkeydown="if(event.key==='Enter')doSearch()">
+      <button class="primary" style="width:auto;height:auto;border-radius:12px;padding:10px 16px;font-size:14px" onclick="doSearch()">搜索</button>
+    </div>
+    <div class="hint" id="srcHint">搜索走当前平台</div>
+  </div>
+
+  <nav class="tabs" id="tabs"></nav>
+  <div class="list" id="list"></div>
+
+  <footer>
+    <span>地址 <span class="addr" id="addr"></span></span>
+    <button class="ghost" onclick="cmd({type:'setMode',mode:'app'})">切回应用本体</button>
+  </footer>
+</div>
+
+<script>
+var state={v:0,song:null,playing:false,positionMs:0,durationMs:0,volume:0.8,
+  queue:[],favorites:[],playlists:[],lyrics:{lines:[],index:-1},
+  search:{query:'',loading:false,results:[]},providerLabel:'',mode:'web',status:'connecting'};
+var tab='search';
+var TABS=[['search','搜索结果'],['favorites','我喜欢'],['playlists','歌单'],['queue','队列'],['lyrics','歌词']];
+function el(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function fmt(ms){ms=Math.max(0,Number(ms)||0);var s=Math.floor(ms/1000);return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);}
+function cmd(obj){
+  fetch('api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj),cache:'no-store'})
+    .then(function(){setTimeout(tick,220);}).catch(function(){setStatus(false);});
+}
+function setStatus(ok){
+  el('dot').className='dot'+(ok?' ok':'');
+  el('status').textContent=ok?'已连接':'连不上应用';
+}
+function doSearch(){
+  var q=el('q').value.trim();if(!q)return;
+  tab='search';state.search.loading=true;render();
+  cmd({type:'search',query:q});
+}
+function rowHtml(i,n,a,act,click){
+  return '<div class="row" onclick="'+click+'">'+
+    '<div class="idx">'+esc(i)+'</div>'+
+    '<div class="info"><div class="n">'+esc(n)+'</div><div class="a">'+esc(a)+'</div></div>'+
+    (act?'<div class="act">'+esc(act)+'</div>':'')+'</div>';
+}
+function renderTabs(){
+  var h='';for(var i=0;i<TABS.length;i++){
+    h+='<button class="tab'+(tab===TABS[i][0]?' on':'')+'" onclick="setTab(\''+TABS[i][0]+'\')">'+TABS[i][1]+'</button>';
+  }
+  el('tabs').innerHTML=h;
+}
+function setTab(t){tab=t;render();}
+function render(){
+  var s=state;
+  el('addr').textContent=location.href;
+  el('srcHint').textContent='搜索走 '+(s.providerLabel||'当前平台')+' · 切平台在手机上的应用里切';
+  var song=s.song||{};
+  el('title').textContent=song.title||'还没有播放';
+  el('artist').textContent=song.artist||'在下面搜一首歌，或者用手机上的应用点一首';
+  if(song.cover)el('cover').src=song.cover;
+  var dur=Number(s.durationMs)||0,pos=Math.min(Number(s.positionMs)||0,dur||1e12);
+  el('barfill').style.width=(dur?Math.min(100,pos/dur*100):0)+'%';
+  el('pos').textContent=fmt(pos);el('dur').textContent=fmt(dur);
+  el('playbtn').innerHTML=s.playing?'&#10074;&#10074;':'&#9654;';
+  if(document.activeElement!==el('vol'))el('vol').value=Math.round((Number(s.volume)||0.8)*100);
+  renderTabs();
+  var h='',i,x;
+  if(tab==='search'){
+    var r=(s.search&&s.search.results)||[];
+    if(s.search&&s.search.loading)h='<div class="empty">正在搜 '+esc(s.search.query||'')+' …</div>';
+    else if(!r.length)h='<div class="empty">上面输入歌名，搜完点一条就能放</div>';
+    else for(i=0;i<r.length;i++){x=r[i];h+=rowHtml(i+1,x.title,x.artist,'播放','playSearch('+i+')');}
+  }else if(tab==='favorites'){
+    var f=s.favorites||[];
+    if(!f.length)h='<div class="empty">这里还没有收藏，播放时点手机上的红心就有了</div>';
+    else for(i=0;i<f.length;i++){x=f[i];h+=rowHtml(i+1,x.title,x.artist,'播放','playById(\''+encodeURIComponent(String(x.id||''))+'\')');}
+  }else if(tab==='playlists'){
+    var pl=s.playlists||[];
+    if(!pl.length)h='<div class="empty">当前平台还没有读到歌单</div>';
+    else for(i=0;i<pl.length;i++){x=pl[i];h+=rowHtml(i+1,x.name,(x.count||'')+' 首','打开','openPlaylist(\''+encodeURIComponent(String(x.id||''))+'\')');}
+  }else if(tab==='queue'){
+    var q=s.queue||[];
+    if(!q.length)h='<div class="empty">队列是空的</div>';
+    else for(i=0;i<q.length;i++){x=q[i];h+=rowHtml(i+1,x.title,x.artist,'播放','queuePlay('+i+')');}
+  }else{
+    var ls=(s.lyrics&&s.lyrics.lines)||[],ci=(s.lyrics&&s.lyrics.index)||-1;
+    if(!ls.length)h='<div class="empty">这首歌暂时没有歌词</div>';
+    else{h='<div class="card lyric">';for(i=0;i<ls.length;i++){h+='<div'+(i===ci?' class="cur"':'')+'>'+esc(ls[i].text)+'</div>';}h+='</div>';}
+  }
+  el('list').innerHTML=h;
+}
+function playSearch(i){cmd({type:'playSearch',index:i});}
+function queuePlay(i){cmd({type:'queuePlay',index:i});}
+function playById(id){cmd({type:'playById',id:decodeURIComponent(id)});}
+function openPlaylist(id){cmd({type:'openPlaylist',id:decodeURIComponent(id)});}
+function tick(){
+  fetch('api/state',{cache:'no-store'}).then(function(r){return r.json();}).then(function(s){
+    if(!s||typeof s!=='object')return;
+    state=s;setStatus(true);
+    if(s.status==='error')el('status').textContent='应用里出错了';
+    render();
+  }).catch(function(){setStatus(false);});
+}
+el('bar').onclick=function(e){
+  var r=this.getBoundingClientRect(),d=Number(state.durationMs)||0;
+  if(d>0)cmd({type:'seek',value:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*d});
+};
+setStatus(false);render();tick();setInterval(tick,1500);
+</script>
+</body>
+</html>

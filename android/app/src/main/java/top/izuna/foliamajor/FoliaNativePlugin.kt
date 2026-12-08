@@ -1544,6 +1544,49 @@ class FoliaNativePlugin : Plugin() {
         call.resolve()
     }
 
+
+    /** 网页版 Folia：把本地服务对局域网开放，并把手机 IP / 端口交给 Web 层生成二维码。 */
+    @PluginMethod
+    fun foliaRemotePrepare(call: PluginCall) {
+        try {
+            if (localAudioServer == null) localAudioServer = LocalAudioServer(getContext())
+            val port = localAudioServer!!.start()
+            localAudioServer!!.setLanClientsAllowed(true)
+            localAudioServer!!.setRemoteUiEnabled(true)
+            val result = JSObject()
+            result.put("port", port)
+            val lanIp = LocalAudioServer.lanIpv4()
+            if (lanIp != null) result.put("lanIp", lanIp)
+            call.resolve(result)
+        } catch (error: Exception) {
+            call.reject(error.message, error)
+        }
+    }
+
+    /** 切回应用本体：只收掉网页入口，不动投送那条 /remote-audio/ 的开关。 */
+    @PluginMethod
+    fun foliaRemoteStop(call: PluginCall) {
+        localAudioServer?.setRemoteUiEnabled(false)
+        call.resolve()
+    }
+
+    /** WebView 把当前界面压成一份 JSON 推过来，浏览器那一页读的就是它。 */
+    @PluginMethod
+    fun foliaRemotePush(call: PluginCall) {
+        val snapshot = call.getString("snapshot") ?: "{}"
+        localAudioServer?.setRemoteUiSnapshot(snapshot)
+        call.resolve()
+    }
+
+    /** 浏览器点过的按钮排队在这里，WebView 一次取走并执行。 */
+    @PluginMethod
+    fun foliaRemotePoll(call: PluginCall) {
+        val commands = localAudioServer?.drainRemoteUiCommands() ?: "[]"
+        val result = JSObject()
+        result.put("commands", commands)
+        call.resolve(result)
+    }
+
     /*
      * 媒体缓存（App 私有目录）。
      *

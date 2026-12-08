@@ -1,6 +1,25 @@
 
 
 export default {
+    "foliaRemote": {
+        "group": "界面方式",
+        "modeLabel": "用哪个界面",
+        "modeHint": "选网页版时，手机上这个应用负责放歌，浏览器里那一页就是 Folia 的界面。",
+        "modeApp": "应用本体",
+        "modeWeb": "网页版 Folia",
+        "address": "网页地址",
+        "status": "服务状态",
+        "ready": "已开启，可以扫码",
+        "starting": "服务启动中…",
+        "backToApp": "切回应用本体",
+        "qrLabel": "扫码打开",
+        "qrAlt": "网页版 Folia 二维码",
+        "qrPending": "正在生成二维码…",
+        "qrWaiting": "等服务起来后这里会出现二维码",
+        "webHint": "这一版把界面交给浏览器。用手机或同一 WiFi 的设备扫下面的码，那一页就是 Folia：搜歌、点歌、看歌词都在这儿操作。",
+        "webNote": "手机和扫码的设备要在同一个 WiFi。切回去不会停歌。",
+        "copied": "已复制"
+    },
     "common": {
         "cancel": "取消",
         "confirm": "确定",

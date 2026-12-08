@@ -14,6 +14,9 @@ import { useAppPlaybackActions } from './components/app/appWiring/useAppPlayback
 import { useAppWallAndHome } from './components/app/appWiring/useAppWallAndHome';
 import { useAppPlayerPanel } from './components/app/appWiring/useAppPlayerPanel';
 import { useAppOverlayModels } from './components/app/appWiring/useAppOverlayModels';
+import { useFoliaRemoteBridge } from './services/foliaRemote';
+import { useRemoteUiStore } from './stores/useRemoteUiStore';
+import RemoteUiModeScreen from './components/app/remote/RemoteUiModeScreen';
 
 // src/App.tsx
 // 应用入口：把接线 hook 依次接上，每一步把上一步的模型交出去，最后交给 AppSurface 画。
@@ -34,5 +37,10 @@ export default function App() {
     const appPlayerPanel = useAppPlayerPanel(appWallAndHome);
     const appOverlayModels = useAppOverlayModels(appPlayerPanel);
 
+    // 界面方式由用户在设置里选：网页版把这一屏让给浏览器，应用本体继续在后台放歌。
+    const mode = useRemoteUiStore(state => state.mode);
+    useFoliaRemoteBridge(appOverlayModels);
+
+    if (mode === 'web') return <RemoteUiModeScreen />;
     return <AppSurface model={appOverlayModels} />;
 }

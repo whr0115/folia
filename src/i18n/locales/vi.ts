@@ -1,6 +1,25 @@
 // Vietnamese (vi) interface text, laid out line for line like en.ts.
 
 export default {
+    "foliaRemote": {
+        "group": "Giao diện",
+        "modeLabel": "Dùng giao diện nào",
+        "modeHint": "Với bản web, ứng dụng này vẫn phát nhạc còn trang trình duyệt trở thành Folia.",
+        "modeApp": "Trong ứng dụng",
+        "modeWeb": "Folia trên web",
+        "address": "Địa chỉ web",
+        "status": "Trạng thái",
+        "ready": "Sẵn sàng, quét mã đi",
+        "starting": "Đang khởi động dịch vụ…",
+        "backToApp": "Về ứng dụng",
+        "qrLabel": "Quét để mở",
+        "qrAlt": "Mã QR Folia web",
+        "qrPending": "Đang tạo mã QR…",
+        "qrWaiting": "Mã QR hiện ra khi dịch vụ sẵn sàng",
+        "webHint": "Bản này giao giao diện cho trình duyệt. Quét mã bên dưới bằng máy cùng WiFi; trang đó chính là Folia: tìm bài, phát nhạc và xem lời ở đó.",
+        "webNote": "Hai thiết bị phải cùng WiFi. Chuyển về không dừng nhạc.",
+        "copied": "Đã sao chép"
+    },
     "lxmusic": {
         "importTitle": "Nhập nguồn nhạc",
         "importNotice": "Nguồn đã nhập cung cấp địa chỉ phát và lời bài hát, được ưu tiên hơn API phát mặc định: tìm kiếm, danh sách phát và bảng xếp hạng vẫn lấy từ endpoint công khai sẵn có của LX Music. Chỉ khi mọi nguồn đều không đưa ra được địa chỉ thì mới (với công tắc cho phép) lùi về liên kết miễn phí công khai. Script nguồn chạy trực tiếp trong ứng dụng này, cùng mô hình tin cậy như LX Music desktop: chỉ nhập script bạn tin tưởng.",

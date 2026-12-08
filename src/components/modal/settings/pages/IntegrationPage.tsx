@@ -6,7 +6,7 @@ import { usePlayerChromeSettingsStore } from '../../../../stores/usePlayerChrome
 import { useStageSettingsStore } from '../../../../stores/useStageSettingsStore';
 import { Button, CopyValue, Group, Reveal, Row, Status, Toggle, Value, type SettingsOptionDef } from '../kit';
 import NavidromeRows from './integration/NavidromeRows';
-import { O, LX_SOURCE, SERVICES, STREAMING, SYSTEM_LYRICS } from './integration/options';
+import { O, LX_SOURCE, REMOTE_UI, SERVICES, STREAMING, SYSTEM_LYRICS } from './integration/options';
 import { MARKET, M } from './integration/market';
 import MarketPage from './integration/MarketPage';
 import { openMarketPanel } from './integration/market/MarketEntryButton';
@@ -15,6 +15,7 @@ import AndroidColorOsLyricsSetting from '../AndroidColorOsLyricsSetting';
 import { hasElectronBridge, isCapacitorAndroid } from '../../../../platform/runtime';
 import { DesktopStageRows, WebStageRows } from './integration/StageModeRows';
 import SyncServerRows from './integration/SyncServerRows';
+import RemoteUiRows from './integration/RemoteUiRows';
 import { useSettingsPage } from './settingsPageContext';
 import { LxSourcePanel } from '../../../lxmusic/LxSourcePanel';
 
@@ -45,6 +46,13 @@ const IntegrationPage: React.FC = () => {
 
     return (
         <>
+            {/* 界面方式放在最上面：先决定「用哪张脸」，再谈连到哪儿。 */}
+            {isCapacitorAndroid() && (
+                <Group def={REMOTE_UI}>
+                    <RemoteUiRows />
+                </Group>
+            )}
+
             <Group def={SERVICES}>
                 <NavidromeRows />
                 <SyncServerRows />

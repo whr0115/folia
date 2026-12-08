@@ -1,6 +1,25 @@
 
 
 export default {
+    "foliaRemote": {
+        "group": "Cara tampilan",
+        "modeLabel": "Antarmuka mana",
+        "modeHint": "Dengan versi web, aplikasi ini tetap memutar musik dan halaman browser menjadi Folia.",
+        "modeApp": "Di aplikasi",
+        "modeWeb": "Folia di web",
+        "address": "Alamat web",
+        "status": "Status layanan",
+        "ready": "Siap, pindai kodenya",
+        "starting": "Menyiapkan layanan…",
+        "backToApp": "Kembali ke aplikasi",
+        "qrLabel": "Pindai untuk membuka",
+        "qrAlt": "Kode QR Folia web",
+        "qrPending": "Membuat kode QR…",
+        "qrWaiting": "Kode QR muncul setelah layanan siap",
+        "webHint": "Versi ini menyerahkan antarmuka ke browser. Pindai kode di bawah dengan ponsel di WiFi yang sama; halaman itulah Folia: cari, putar, dan baca lirik di sana.",
+        "webNote": "Kedua perangkat harus di WiFi yang sama. Kembali ke aplikasi tidak menghentikan musik.",
+        "copied": "Tersalin"
+    },
     "lxmusic": {
         "importTitle": "Impor sumber",
         "importNotice": "Sumber yang diimpor menyediakan URL pemutaran dan lirik, didahulukan dari API pemutaran bawaan: pencarian, playlist dan tangga lagu tetap dari endpoint publik LX Music sendiri. Hanya bila semua sumber gagal memberi URL, pemutaran mundur (bila sakelar menyala) ke tautan gratis publik. Skrip sumber berjalan langsung di dalam aplikasi ini, model kepercayaan yang sama dengan LX Music desktop: impor hanya skrip yang kamu percaya.",

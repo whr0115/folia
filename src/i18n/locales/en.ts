@@ -1,6 +1,25 @@
 
 
 export default {
+    "foliaRemote": {
+        "group": "Interface",
+        "modeLabel": "Which interface",
+        "modeHint": "With the web version, this app keeps playing music and the browser page becomes Folia.",
+        "modeApp": "In the app",
+        "modeWeb": "Folia on the web",
+        "address": "Web address",
+        "status": "Service",
+        "ready": "Ready — scan the code",
+        "starting": "Starting the service…",
+        "backToApp": "Back to the app",
+        "qrLabel": "Scan to open",
+        "qrAlt": "Folia web QR code",
+        "qrPending": "Generating QR code…",
+        "qrWaiting": "The QR code appears once the service is up",
+        "webHint": "This build hands the interface to a browser. Scan the code below with a phone on the same Wi-Fi; that page is Folia: search, play and read lyrics there.",
+        "webNote": "Both devices must share a Wi-Fi network. Switching back does not stop playback.",
+        "copied": "Copied"
+    },
     "lxmusic": {
         "importTitle": "Import a source",
         "importNotice": "An imported source supplies playback URLs and lyrics, ahead of the default playback API: search, playlists and charts still come from LX Music's own public endpoints. Only when every source fails to produce a URL does playback fall back (with the switch on) to the public free link. Source scripts run directly inside this app, the same trust model as LX Music desktop: only import scripts you trust.",

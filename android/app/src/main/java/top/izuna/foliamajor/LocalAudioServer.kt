@@ -169,6 +169,7 @@ class LocalAudioServer(context: Context) {
         }
         private const val AUDIO_PATH_PREFIX = "/audio/"
         private const val REMOTE_AUDIO_PATH_PREFIX = "/remote-audio/"
+        private const val REMOTE_UI_PATH_PREFIX = "/folia/"
         private const val VIDEO_LAYER_PATH_PREFIX = "/video-layer/"
         /*
          * 媒体缓存（在线歌的本地副本）存放的那一路。
@@ -417,6 +418,107 @@ class LocalAudioServer(context: Context) {
     @Volatile
     private var allowLanClients = false
 
+    // —— 网页版 Folia：/folia/ ——
+    // 这一路不碰播放，只做三件事：发一页静态 HTML、吐一份状态快照、收一串按钮指令。
+    // 真正的搜索 / 点歌 / 收藏仍由 WebView 里的应用本体执行，所以网页和 App 是同一份数据。
+    @Volatile
+    private var remoteUiEnabled = false
+    @Volatile
+    private var remoteUiSnapshot = "{}"
+    private val remoteUiCommands = java.util.Collections.synchronizedList(mutableListOf<String>())
+
+    fun setRemoteUiEnabled(enabled: Boolean) {
+        remoteUiEnabled = enabled
+        if (!enabled) {
+            synchronized(remoteUiCommands) { remoteUiCommands.clear() }
+            remoteUiSnapshot = "{}"
+        }
+    }
+
+    fun setRemoteUiSnapshot(snapshot: String) {
+        remoteUiSnapshot = if (snapshot.length > 512_000) "{}" else snapshot
+    }
+
+    fun drainRemoteUiCommands(): String {
+        val copy = synchronized(remoteUiCommands) {
+            val list = ArrayList(remoteUiCommands)
+            remoteUiCommands.clear()
+            list
+        }
+        val out = StringBuilder("[")
+        for (i in copy.indices) {
+            if (i > 0) out.append(',')
+            out.append(copy[i])
+        }
+        out.append(']')
+        return out.toString()
+    }
+
+    private fun handleRemoteUi(
+        output: OutputStream,
+        method: String,
+        path: String,
+        headers: Map<String, String>,
+        input: InputStream,
+    ): Boolean {
+        if (!remoteUiEnabled || !path.startsWith(REMOTE_UI_PATH_PREFIX)) return false
+        val route = path.substring(REMOTE_UI_PATH_PREFIX.length)
+        if (method == "GET" && (route.isEmpty() || route == "index.html")) {
+            val bytes = try {
+                context.assets.open("public/folia-remote.html").use { it.readBytes() }
+            } catch (_: Exception) {
+                try {
+                    context.assets.open("folia-remote.html").use { it.readBytes() }
+                } catch (_: Exception) {
+                    "<!doctype html><meta charset='utf-8'><body>网页版 Folia 的资源没打进包里，请重新出包。</body>"
+                        .toByteArray(StandardCharsets.UTF_8)
+                }
+            }
+            writeRemoteUiBytes(output, "text/html; charset=utf-8", bytes)
+            return true
+        }
+        if (method == "GET" && route == "api/state") {
+            writeRemoteUiBytes(output, "application/json; charset=utf-8", remoteUiSnapshot.toByteArray(StandardCharsets.UTF_8))
+            return true
+        }
+        if (method == "GET" && route == "api/commands") {
+            writeRemoteUiBytes(output, "application/json; charset=utf-8", drainRemoteUiCommands().toByteArray(StandardCharsets.UTF_8))
+            return true
+        }
+        if (method == "POST" && route == "api/command") {
+            val length = headers["content-length"]?.toIntOrNull() ?: 0
+            val body = if (length > 0 && length <= 8192) {
+                val buffer = ByteArray(length)
+                var read = 0
+                while (read < length) {
+                    val n = input.read(buffer, read, length - read)
+                    if (n < 0) break
+                    read += n
+                }
+                String(buffer, 0, read, StandardCharsets.UTF_8)
+            } else ""
+            if (body.isNotEmpty() && body.length <= 8192) remoteUiCommands.add(body)
+            writeRemoteUiBytes(output, "application/json; charset=utf-8", "{\"ok\":true}".toByteArray(StandardCharsets.UTF_8))
+            return true
+        }
+        writeRemoteUiBytes(output, "text/plain; charset=utf-8", "Not Found".toByteArray(StandardCharsets.UTF_8))
+        return true
+    }
+
+    private fun writeRemoteUiBytes(output: OutputStream, contentType: String, bytes: ByteArray) {
+        val header = "HTTP/1.1 200 OK\r\n" +
+            "Content-Type: " + contentType + "\r\n" +
+            "Content-Length: " + bytes.size + "\r\n" +
+            "Access-Control-Allow-Origin: *\r\n" +
+            "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n" +
+            "Access-Control-Allow-Headers: content-type\r\n" +
+            "Cache-Control: no-store\r\n" +
+            "Connection: close\r\n\r\n"
+        output.write(header.toByteArray(StandardCharsets.US_ASCII))
+        output.write(bytes)
+        output.flush()
+    }
+
     fun setLanClientsAllowed(allowed: Boolean) {
         allowLanClients = allowed
     }
@@ -594,7 +696,9 @@ class LocalAudioServer(context: Context) {
                          * 免得为了投一首歌把整个手机曲库暴露到同一个 WiFi 上。
                          */
                         if (!client.inetAddress.isLoopbackAddress
-                            && (!allowLanClients || !path.startsWith(REMOTE_AUDIO_PATH_PREFIX))) {
+                            && (!allowLanClients
+                                || !(path.startsWith(REMOTE_AUDIO_PATH_PREFIX)
+                                     || (remoteUiEnabled && path.startsWith(REMOTE_UI_PATH_PREFIX))))) {
                             val denied = "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
                             output.write(denied.toByteArray(StandardCharsets.US_ASCII))
                             output.flush()
@@ -611,7 +715,7 @@ class LocalAudioServer(context: Context) {
                         if ("OPTIONS" == requestParts[0]) {
                             val response = "HTTP/1.1 204 No Content\r\n" +
                                 "Access-Control-Allow-Origin: *\r\n" +
-                                "Access-Control-Allow-Methods: GET, HEAD, PUT, DELETE, OPTIONS\r\n" +
+                                "Access-Control-Allow-Methods: GET, HEAD, POST, PUT, DELETE, OPTIONS\r\n" +
                                 "Access-Control-Allow-Headers: range, content-range, content-length, content-type\r\n" +
                                 "Access-Control-Expose-Headers: range, content-range, content-length, accept-ranges\r\n" +
                                 "Access-Control-Max-Age: 86400\r\n" +
@@ -620,6 +724,9 @@ class LocalAudioServer(context: Context) {
                             output.flush()
                             return
                         }
+                        // 网页版 Folia：静态页、状态快照、指令队列。放在音频转发之前，
+                        // 没开启时整条路径直接落回原来的 404，不影响既有链路。
+                        if (handleRemoteUi(output, requestParts[0], path, headers, input)) return
                         if (path.startsWith(REMOTE_AUDIO_PATH_PREFIX)) {
                             streamRemoteAudio(output, requestParts, headers, path.substring(REMOTE_AUDIO_PATH_PREFIX.length))
                             return

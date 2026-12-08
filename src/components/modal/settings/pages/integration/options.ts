@@ -34,6 +34,16 @@ export const SYSTEM_LYRICS: SettingsGroupDef = {
  * 一进去就是脚本的导入与启停，管的东西完全独立。跟服务组并排放着，用户得先越过 navidrome
  * 的六七行才看得到它。
  */
+/**
+ * 界面方式：应用本体，还是同一 WiFi 里的网页版 Folia。
+ * 只在安卓上出现——网页服务由安卓原生的本地 HTTP 服务托管。
+ */
+export const REMOTE_UI: SettingsGroupDef = {
+    id: 'remoteUi',
+    titleKey: 'foliaRemote.group',
+    available: () => isCapacitorAndroid(),
+};
+
 export const LX_SOURCE: SettingsGroupDef = {
     id: 'lxSource',
     titleKey: 'options.settingsHeadingLxSource',
@@ -48,6 +58,10 @@ export const LX_SOURCE: SettingsGroupDef = {
 
 
 export const O = {
+    remoteUiMode: option(REMOTE_UI, 'foliaRemoteUiMode', 'foliaRemote.modeLabel', {
+        noteKey: 'foliaRemote.modeHint',
+        available: () => isCapacitorAndroid(),
+    }),
     navidrome: option(SERVICES, 'navidrome', 'navidrome.enable'),
     navidromeUrl: option(SERVICES, 'navidromeServerUrl', 'navidrome.serverUrl'),
     navidromeUsername: option(SERVICES, 'navidromeUsername', 'navidrome.username'),
