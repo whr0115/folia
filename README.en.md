@@ -24,6 +24,7 @@ Found something broken? Open an [issue](https://github.com/whr0115/folia/issues)
 - [Install and update](#install-and-update)
 - [Permissions](#permissions)
 - [Compatibility and limits](#compatibility-and-limits)
+- [Why the background still gets killed](#why-the-background-still-gets-killed)
 - [Troubleshooting](#troubleshooting)
 - [Building from source](#building-from-source)
 - [Feedback](#feedback)
@@ -135,6 +136,37 @@ else; if you previously installed one, uninstall it first.
 - The Capacitor container does **not** promise full-disk library scanning, Android Auto or store distribution.
 - Qishui's upstream service has stopped; this branch no longer offers sign-in or playback for it.
 - Copyright for online music, lyrics and artwork belongs to the respective rights holders.
+
+## Why the background still gets killed
+
+Straight answer: **the standard mode can be killed**. Opening a memory-hungry app like WeChat, or
+leaving the screen off for a few minutes, is enough for MIUI / ColorOS / Funtouch / MagicOS to reap
+the process. The foreground service (`FoliaPlaybackService`), the `mediaPlayback` service type,
+MediaSession and `START_STICKY` are all already on — there is nothing left to add here. A vendor's
+"freeze background / clean all" rule simply does not consult any of those.
+
+Apps like Kugou or NetEase Cloud Music survive mostly because vendors put them on a music
+allowlist checked by **package name *and* signing certificate**, which is a commercial arrangement a
+self-signed build cannot join. Their audio also lives in a native player, so the music keeps going
+when the UI dies. This fork plays through a WebView `<audio>` element: once the process goes, the sound
+goes. That is an architectural difference, not a missing switch.
+
+Two modes live in Settings → Connections & integrations → System lyrics:
+
+| Mode | What it does | Cost |
+| --- | --- | --- |
+| Standard (default) | Foreground service as usual; notification is withdrawn when the heartbeat stops | Lightest; a kill means a cold start |
+| Try harder to stay in the background | Keeps the notification, tries to bring the service back after the task is swiped away, clears a lyric line that scrolls with no sound for ~30s, and restores timeline + settings from disk after a kill | One persistent notification; some ROMs block background restarts, so **still no guarantee** |
+
+Both modes ship in the same APK with the same signing key; only that one switch differs, so there
+is no second build to compile. Either way, tap "Allow background" / "Autostart" — that row links
+straight to the system settings.
+
+**There is no build with a borrowed package name.** Changing `applicationId` to a commercial music
+app's name does not get you onto the allowlist (the signature will not match), but it does push the
+genuine app off the phone, misroute WeChat / QQ callbacks and third-party sign-in, and force a long
+list of hard-coded authorities, broadcast actions, widget ids and media-session names to be rewritten.
+This repo ships one package name only: `top.izuna.foliamajor`.
 
 ## Troubleshooting
 

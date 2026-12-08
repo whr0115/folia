@@ -161,6 +161,8 @@ class FoliaPlaybackService : android.app.Service() {
 
     /** 最近一次敲下心跳的时刻（elapsedRealtime）；0 = 服务起来后还没活过 —— 那不收。 */
     private var lastHeartbeatAtMs = 0L
+    /** 最近一次确实探测到「还在播」的时刻。激进档收空转歌词用，标准档不读它。 */
+    private var lastAliveAtMs = 0L
 
     private val heartbeatTick: Runnable = object : Runnable {
         override fun run() {
@@ -169,6 +171,14 @@ class FoliaPlaybackService : android.app.Service() {
             }
             val alive = FoliaPlaybackPlugin.isBridgeAlive()
                     || top.izuna.foliamajor.player.FoliaNativePlayerPlugin.isNativePlaying()
+            val hasMedia = try {
+                top.izuna.foliamajor.player.FoliaNativePlayerPlugin.hasActiveMedia()
+            } catch (error: Throwable) {
+                false
+            }
+            if (alive) {
+                lastAliveAtMs = android.os.SystemClock.elapsedRealtime()
+            }
             /*
              * 状态栏歌词开着时，链路自己切到原生这条：不再等 WebView 推送。
              * WebView 一进后台就会被冻住，桥断、推送停；但只要前台服务还活着，
@@ -198,6 +208,7 @@ class FoliaPlaybackService : android.app.Service() {
             } else if (lastHeartbeatAtMs > 0L && !playConfirmPending
                     && !top.izuna.foliamajor.player.FoliaNativePlayerPlugin.hasActiveMedia()
                     && !statusBarLyrics
+                    && !aggressiveKeepAlive()
                     && android.os.SystemClock.elapsedRealtime() - lastHeartbeatAtMs > HEARTBEAT_WITHDRAW_MS) {
                 // 只在「曾经活过」之后才收：服务刚起、桥还没连上时心跳本来就还没敲过。
                 // playConfirmPending 挡着的是「用户刚按下播放、正在等回话」那一拍。
@@ -209,12 +220,34 @@ class FoliaPlaybackService : android.app.Service() {
                 // 什么都没有」—— 那时每个键都是死键。
                 withdrawMediaNotification()
             }
-            if (statusBarLyrics) {
-                // 服务在，窗口就在；心跳也自己续，不靠 Web 那边推。
+            /*
+             * 状态栏歌词：服务在、窗口就在，心跳自己续，不靠 WebView 推。
+             *
+             * 标准档保持无条件续 —— 后台 WebView 被冻住时桥和原生播放器都可能报
+             * 「没在放」，但音频其实还在 WebView 的 <audio> 里出声；按 alive 收窗会把
+             * 正在唱的歌词掐掉，那是回归。
+             *
+             * 只有激进档才加一道兜底：连续 OVERLAY_GRACE_MS 既没有桥、没有原生媒体、
+             * 也没在等播放确认，才认定播放真没了，把那一行收起来。用户说的
+             * 「歌词还在跳、没声音」由这一档处理。
+             */
+            val nowMs = android.os.SystemClock.elapsedRealtime()
+            val keepOverlay = statusBarLyrics && (
+                    alive || hasMedia || playConfirmPending
+                            || !aggressiveKeepAlive()
+                            || lastAliveAtMs == 0L
+                            || nowMs - lastAliveAtMs < OVERLAY_GRACE_MS)
+            if (keepOverlay) {
                 overlay.start()
                 top.izuna.foliamajor.wallpaper.WallpaperLyricsState.heartbeat()
-                lastHeartbeatAtMs = android.os.SystemClock.elapsedRealtime()
+                lastHeartbeatAtMs = nowMs
                 nextDelay = WALLPAPER_HEARTBEAT_TICK_MS
+            } else {
+                try {
+                    overlay.stop()
+                } catch (error: Throwable) {
+                    Log.w(TAG, "stop idle floating lyrics overlay failed", error)
+                }
             }
             /*
              * 通知栏歌词：直接从壁纸那份时间轴按当前位置取行，不依赖 WebView。
@@ -289,6 +322,64 @@ class FoliaPlaybackService : android.app.Service() {
             notificationManager?.cancel(NOTIFICATION_ID)
         } catch (ignored: Throwable) {
         }
+        // 通知都撤了，那一行歌词不该继续挂在状态栏上跳 —— 用户说的「没声音了词还在」。
+        try {
+            top.izuna.foliamajor.wallpaper.FloatingLyricsOverlay.shared(this).stop()
+        } catch (ignored: Throwable) {
+        }
+    }
+
+    /**
+     * 进程被系统回收后，START_STICKY 重建服务时内存里的壁纸歌词状态是空的：
+     * 时间轴、tuning（含状态栏歌词开关与激进档开关）、主题色全没了。
+     *
+     * 先从盘上接回来，悬浮窗 / 通知栏歌词 / 小组件才能自己接着走，不用等 WebView
+     * 冷启动后重新推一轮 —— 那一轮往往十几秒，用户看到的就是「歌词还在跳、没声音、
+     * 切回来应用重启」。restore() 自带守卫，内存里已有状态时不会覆盖，热路径无副作用。
+     */
+    private fun restoreLyricsState() {
+        try {
+            top.izuna.foliamajor.wallpaper.WallpaperLyricsState.restore(this)
+        } catch (error: Throwable) {
+            Log.w(TAG, "restore wallpaper lyrics state failed", error)
+        }
+    }
+
+    /** 激进保活档：Web 层通过 tuning 表下发，默认关。 */
+    private fun aggressiveKeepAlive(): Boolean {
+        return try {
+            (top.izuna.foliamajor.wallpaper.WallpaperLyricsState
+                    .tuning()["wp.aggressiveKeepAlive"] ?: 0f) >= 0.5f
+        } catch (error: Throwable) {
+            false
+        }
+    }
+
+    /**
+     * 划掉最近任务后给自己排一个兜底闹钟。
+     *
+     * 一部分国产 ROM 会把前台服务连同任务一起清掉，START_STICKY 在这些 ROM 上不一定
+     * 兑现。这里只排一次 1.5 秒后的「把自己重新拉起来」，能不能起来由系统说了算：
+     * Android 12+ 限制后台启动前台服务，被拒时系统侧记一条日志，不会崩我们的进程。
+     * 所以是「试试」，不是保证，也只在激进档排。
+     */
+    private fun scheduleRescue() {
+        try {
+            val manager = getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+            val rescue = Intent(this, FoliaPlaybackService::class.java).setAction(ACTION_RESCUE)
+            val pending = PendingIntent.getService(
+                    this, 0x2F02, rescue,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val trigger = android.os.SystemClock.elapsedRealtime() + RESCUE_DELAY_MS
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                manager.setAndAllowWhileIdle(
+                        android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, pending)
+            } else {
+                manager.set(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, pending)
+            }
+        } catch (error: Throwable) {
+            Log.w(TAG, "schedule rescue alarm failed", error)
+        }
     }
 
     override fun onCreate() {
@@ -313,6 +404,8 @@ class FoliaPlaybackService : android.app.Service() {
         // 主线程一忙起来（切登录平台时 WebView 正在重载）就把这 5 秒耗掉了。
         // MediaSession 建好之后再重贴一次通知，好让它带上 MediaStyle 的 token。
         promoteToForeground()
+        // 前台化已经兑现，再接落盘状态（读 SharedPreferences 不碰 5 秒倒计时）。
+        restoreLyricsState()
         ensureMediaSession()
         // 循环模式与随机：从原生设置里读回来。设置是**应用级**的事实，不该由前台每次
         // 被唤醒时补一句 —— 服务可能在 WebView 完全不在场的情况下重启（进程被回收、
@@ -687,6 +780,8 @@ class FoliaPlaybackService : android.app.Service() {
          */
         foregrounded = false
         promoteToForeground()
+        // START_STICKY 重建只走这里、不经过 onCreate，落盘状态必须在这儿也接一次。
+        restoreLyricsState()
         if (intent != null) {
             val action: String? = intent.getAction()
             if (action != null) {
@@ -762,6 +857,10 @@ class FoliaPlaybackService : android.app.Service() {
                         applyMetadata()
                         applyPlaybackState()
                     }
+                    ACTION_RESCUE -> {
+                        // 兜底闹钟只是把服务重新拉起来：入口已经前台化、状态已经 restore，
+                        // 这里不额外做事，免得和 START_STICKY 的重建抢一拍。
+                    }
                     ACTION_STOP_FOREGROUND -> {
                         stopForegroundCompat()
                         stopSelf()
@@ -808,7 +907,12 @@ class FoliaPlaybackService : android.app.Service() {
         persistPositionSnapshot(commit = true)
         persistQueueSnapshot()
         if (running) {
+            restoreLyricsState()
             promoteToForeground()
+            // 激进档：划掉任务后再排一次兜底自拉，部分 ROM 会连前台服务一起清。
+            if (aggressiveKeepAlive()) {
+                scheduleRescue()
+            }
             try {
                 top.izuna.foliamajor.wallpaper.FloatingLyricsOverlay.shared(this).start()
             } catch (error: Throwable) {
@@ -2031,7 +2135,16 @@ class FoliaPlaybackService : android.app.Service() {
          * 后者再慢也无所谓 —— 倒计时已经不可能超时了。
          */
         try {
-            startForeground(NOTIFICATION_ID, buildPlaceholderNotification())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                // Android 14 起前台服务类型要显式带上；清单里虽已声明 mediaPlayback，
+                // 三参调用才不会在系统升级后被判成「缺类型」。
+                startForeground(
+                        NOTIFICATION_ID,
+                        buildPlaceholderNotification(),
+                        android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            } else {
+                startForeground(NOTIFICATION_ID, buildPlaceholderNotification())
+            }
             foregrounded = true
         } catch (error: Throwable) {
             Log.e(TAG, "startForeground failed; keeping the service alive without it", error)
@@ -3140,6 +3253,11 @@ class FoliaPlaybackService : android.app.Service() {
          * 挂着只会让人以为还在放。
          */
         private const val HEARTBEAT_WITHDRAW_MS = 10_000L
+        /** 划掉任务后的兜底自拉：只排一次，能不能起来由系统决定。 */
+        private const val ACTION_RESCUE = "top.izuna.foliamajor.action.RESCUE"
+        private const val RESCUE_DELAY_MS = 1_500L
+        /** 激进档：连续这么久确实没有播放迹象，才收掉空转的那行歌词。 */
+        private const val OVERLAY_GRACE_MS = 30_000L
 
         /**
          * 通知栏支持哪些动作。

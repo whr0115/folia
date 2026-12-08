@@ -512,3 +512,17 @@ export const readStoredWallpaperFloatingTextWeight = (): 0 | 1 | 2 => {
     const parsed = Number(localStorage.getItem(WALLPAPER_FLOATING_TEXT_WEIGHT_STORAGE_KEY));
     return parsed === 0 || parsed === 2 ? parsed : 1;
 };
+
+// ---------------------------------------------------------------------------
+// 激进保活档（fork 独有，安卓）
+//
+// 默认关。开着时前台服务不主动撤通知、划掉最近任务后排一次兜底自拉、
+// 连续 30 秒没有播放迹象才收掉空转的状态栏歌词。关着就是标准档，最省电。
+// 两档共用同一个 APK、同一把签名，只是这份开关不同 —— 不为此多编一份包。
+// ---------------------------------------------------------------------------
+
+export const AGGRESSIVE_KEEP_ALIVE_STORAGE_KEY = 'folia.aggressiveKeepAlive';
+
+export const readStoredAggressiveKeepAlive = () =>
+    typeof window !== 'undefined'
+    && localStorage.getItem(AGGRESSIVE_KEEP_ALIVE_STORAGE_KEY) === 'true';

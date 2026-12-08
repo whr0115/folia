@@ -4528,6 +4528,8 @@ export default {
     "widgetLyricsDesc": "长按桌面 → 小组件 → 找到 Folia，拖上去就能看歌名和当前歌词；跟着播放自动刷新。",
     "powerSaveTitle": "省电模式",
     "powerSaveDesc": "一下关掉可视化动画、把帧率压到 30、画布降到 0.75 倍、界面动效全部降级。关掉时按开启前的设置原样还原。",
+    "aggressiveKeepAliveTitle": "更努力地留在后台",
+    "aggressiveKeepAliveDesc": "开着会一直留着播放通知、划掉任务后试着把自己拉回来，歌词空转一会儿也会自己收掉。关着是最省电的标准档。国产 ROM 仍可能杀掉，不保证。",
     "statusBarLyricsKeepAliveTitle": "后台别被系统收掉",
         "statusBarLyricsKeepAliveHint": "放歌时前台服务已经会自己接管歌词，不用一直开着 App。国产 ROM 还会杀后台，把电池优化白名单和自启动点一下，息屏后才不会断。",
         "statusBarLyricsKeepAliveBattery": "允许后台运行",

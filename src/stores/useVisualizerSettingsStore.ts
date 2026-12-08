@@ -30,6 +30,8 @@ import { SMART_BEAT_STORAGE_KEY, type SmartBeatPatch, VISUALIZER_OPACITY_STORAGE
 import { getStoredBoolean, getStoredString, setStoredBoolean, setStoredString } from './storagePrimitives';
 import { RANDOM_VISUALIZER_MODES_STORAGE_KEY, readStoredRandomVisualizerModes } from './visualizerSettingsPersistence';
 import {
+    readStoredAggressiveKeepAlive,
+    AGGRESSIVE_KEEP_ALIVE_STORAGE_KEY,
     readStoredWallpaperFloatingTextColor,
     readStoredWallpaperFloatingTextColorEnabled,
     readStoredWallpaperFloatingTextWeight,
@@ -208,6 +210,8 @@ type OwnSettingsState = {
     wallpaperFloatingTextColor: string;
     /** 状态栏歌词字重：0 细 / 1 常规 / 2 加粗。 */
     wallpaperFloatingTextWeight: 0 | 1 | 2;
+    /** 激进保活档：默认关。关着是标准档，系统要收就收。 */
+    aggressiveKeepAlive: boolean;
     /** 叠层是否在所有应用之上显示。关掉时只在桌面（壁纸可见）时挂着。 */
     wallpaperOverlayAllApps: boolean;
     /** 跟随 + 叠层时，隐藏原生那层歌词，避免和可视化的歌词叠在一起。 */
@@ -268,6 +272,7 @@ type OwnSettingsState = {
     handleToggleWallpaperFloatingTextColorEnabled: (enable: boolean) => void;
     handleSetWallpaperFloatingTextColor: (color: string) => void;
     handleSetWallpaperFloatingTextWeight: (weight: 0 | 1 | 2) => void;
+    handleToggleAggressiveKeepAlive: (enable: boolean) => void;
     handleToggleWallpaperOverlayAllApps: (enable: boolean) => void;
     handleToggleWallpaperOverlayHideNativeLyrics: (enable: boolean) => void;
     handleToggleWallpaperOverlayHideNativeProgress: (enable: boolean) => void;
@@ -357,6 +362,7 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
     wallpaperFloatingTextColorEnabled: readStoredWallpaperFloatingTextColorEnabled(),
     wallpaperFloatingTextColor: readStoredWallpaperFloatingTextColor(),
     wallpaperFloatingTextWeight: readStoredWallpaperFloatingTextWeight(),
+    aggressiveKeepAlive: readStoredAggressiveKeepAlive(),
     wallpaperOverlayAllApps: readStoredWallpaperOverlayAllApps(),
     wallpaperOverlayHideNativeLyrics: readStoredWallpaperOverlayHideNativeLyrics(),
     wallpaperOverlayHideNativeProgress: readStoredWallpaperOverlayHideNativeProgress(),
@@ -628,6 +634,10 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
         const clamped: 0 | 1 | 2 = weight === 0 || weight === 2 ? weight : 1;
         localStorage.setItem(WALLPAPER_FLOATING_TEXT_WEIGHT_STORAGE_KEY, String(clamped));
         set({ wallpaperFloatingTextWeight: clamped });
+    },
+    handleToggleAggressiveKeepAlive: (enable) => {
+        localStorage.setItem(AGGRESSIVE_KEEP_ALIVE_STORAGE_KEY, enable ? 'true' : 'false');
+        set({ aggressiveKeepAlive: enable });
     },
     handleToggleWallpaperOverlayAllApps: (enable) => {
         localStorage.setItem(WALLPAPER_OVERLAY_ALL_APPS_STORAGE_KEY, enable ? 'true' : 'false');

@@ -4449,6 +4449,8 @@ export default {
     "widgetLyricsDesc": "Nhấn giữ màn hình chính → Tiện ích → Folia. Hiện tên bài hát và câu lời hiện tại, tự cập nhật theo bài phát.",
     "powerSaveTitle": "Chế độ tiết kiệm pin",
     "powerSaveDesc": "Đổi hiệu ứng thành ảnh tĩnh, giới hạn 30 khung hình/giây, giảm canvas còn 0,75x và giản lược mọi hiệu ứng chuyển động. Tắt đi sẽ khôi phục đúng như trước lúc bật.",
+    "aggressiveKeepAliveTitle": "Cố bám nền lâu hơn",
+    "aggressiveKeepAliveDesc": "Khi bật, thông báo phát nhạc luôn giữ, dịch vụ thử tự khởi lại sau khi bạn vuốt bỏ tác vụ, và dòng lời cứ chạy mà không có tiếng sẽ tự ẩn. Tắt là chế độ chuẩn, nhẹ pin nhất. Một số ROM vẫn có thể kill — không đảm bảo.",
     "statusBarLyricsKeepAliveTitle": "Đừng để hệ thống tắt",
         "statusBarLyricsKeepAliveHint": "Khi phát nhạc, dịch vụ foreground đã tự lo phần lời bài hát, bạn không cần giữ app mở. Một số ROM vẫn tắt app nền — hãy cấp miễn trừ pin và tự khởi động, nếu không sẽ dừng sau khi tắt màn hình.",
         "statusBarLyricsKeepAliveBattery": "Cho chạy nền",

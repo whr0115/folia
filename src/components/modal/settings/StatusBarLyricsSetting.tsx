@@ -36,6 +36,8 @@ export const StatusBarLyricsSetting: React.FC = () => {
     const setTextColor = useVisualizerSettingsStore(state => state.handleSetWallpaperFloatingTextColor);
     const textWeight = useVisualizerSettingsStore(state => state.wallpaperFloatingTextWeight);
     const setTextWeight = useVisualizerSettingsStore(state => state.handleSetWallpaperFloatingTextWeight);
+    const aggressive = useVisualizerSettingsStore(state => state.aggressiveKeepAlive);
+    const toggleAggressive = useVisualizerSettingsStore(state => state.handleToggleAggressiveKeepAlive);
     // 读得到保活状态才画「自启动」按钮；老 APK 没有那三个原生方法时只留文字引导。
     const [keepAliveReady, setKeepAliveReady] = React.useState(false);
     React.useEffect(() => {
@@ -143,6 +145,12 @@ export const StatusBarLyricsSetting: React.FC = () => {
                     ]}
                     onChange={value => setTextWeight(Number(value) as 0 | 1 | 2)}
                 />
+            </Row>
+            <Row
+                label={t('options.aggressiveKeepAliveTitle', '更努力地留在后台')}
+                hint={t('options.aggressiveKeepAliveDesc', '开着会一直留着播放通知、划掉任务后试着把自己拉回来，歌词空转一会儿也会自己收掉。关着是最省电的标准档。国产 ROM 仍可能杀掉，不保证。')}
+            >
+                <Toggle checked={aggressive} onChange={toggleAggressive} />
             </Row>
             <Row
                 label={t('options.notificationLyricsTitle', '通知栏歌词')}

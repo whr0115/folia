@@ -4412,6 +4412,8 @@ export default {
     "widgetLyricsDesc": "Tekan lama layar utama → Widget → Folia. Menampilkan lagu dan baris lirik saat ini, diperbarui otomatis.",
     "powerSaveTitle": "Mode hemat daya",
     "powerSaveDesc": "Mematikan animasi visualizer, membatasi frame rate ke 30, menurunkan kanvas ke 0,75x, dan menyederhanakan semua animasi UI. Saat dimatikan, semua kembali seperti semula.",
+    "aggressiveKeepAliveTitle": "Lebih keras bertahan di latar belakang",
+    "aggressiveKeepAliveDesc": "Saat aktif, notifikasi pemutaran tetap ada, layanan dicoba dihidupkan lagi setelah tugas dihapus, dan baris lirik yang terus bergulir tanpa suara akan disingkirkan. Saat mati ini mode standar paling hemat. Beberapa ROM tetap bisa mematikannya — tidak ada jaminan.",
     "statusBarLyricsKeepAliveTitle": "Jangan sampai sistem mematikan",
         "statusBarLyricsKeepAliveHint": "Saat lagu diputar, layanan latar depan sudah mengambil alih lirik, jadi aplikasi tidak perlu terus dibuka. Beberapa ROM tetap mematikan aplikasi di latar belakang — izinkan pengecualian baterai dan autostart, kalau tidak akan berhenti setelah layar mati.",
         "statusBarLyricsKeepAliveBattery": "Izinkan latar belakang",

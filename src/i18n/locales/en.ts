@@ -4449,6 +4449,8 @@ export default {
     "widgetLyricsDesc": "Long-press the home screen → Widgets → Folia. It shows the song and the current lyric line and refreshes as you play.",
     "powerSaveTitle": "Power saving mode",
     "powerSaveDesc": "Turns the visualiser to a still image, caps the frame rate at 30, drops the canvas to 0.75x and reduces every UI animation. Switching it off restores everything exactly as it was.",
+    "aggressiveKeepAliveTitle": "Try harder to stay in the background",
+    "aggressiveKeepAliveDesc": "Keeps the playback notification up, tries to bring the service back after you swipe the task away, and clears a lyric line that keeps scrolling with no sound. Off is the standard, lightest mode. Some ROMs will still kill it — no guarantee.",
     "statusBarLyricsKeepAliveTitle": "Don't let the system kill it",
         "statusBarLyricsKeepAliveHint": "The foreground service takes over the lyrics while you play, so you don't have to keep the app open. Some ROMs still kill background apps — grant the battery exemption and autostart, or it'll stop after the screen goes off.",
         "statusBarLyricsKeepAliveBattery": "Allow background",

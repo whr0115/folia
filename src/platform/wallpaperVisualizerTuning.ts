@@ -133,6 +133,8 @@ export const WALLPAPER_GLOBAL_KEYS = {
     floatingTextColorB: 'wp.floatingTextColorB',
     /** 字重：0 细 / 1 常规 / 2 加粗。 */
     floatingTextWeight: 'wp.floatingTextWeight',
+    /** 激进保活档：1 = 开。前台服务读它决定要不要一直留着通知 / 兜底自拉。 */
+    aggressiveKeepAlive: 'wp.aggressiveKeepAlive',
     /** 歌词字体是否走「单独指定」的那份（0 = 跟随播放页，不给原生两层覆盖字体）。 */
     lyricsFontCustom: 'wp.lyricsFontCustom',
     /** 叠层总开关。关掉就一层都不挂。 */
@@ -263,6 +265,8 @@ export const withGlobalSettings = (
     const textWeight = settings.wallpaperFloatingTextWeight;
     out[WALLPAPER_GLOBAL_KEYS.floatingTextWeight] =
         textWeight === 0 || textWeight === 2 ? textWeight : 1;
+    out[WALLPAPER_GLOBAL_KEYS.aggressiveKeepAlive] =
+        settings.aggressiveKeepAlive === true ? 1 : 0;
     out[WALLPAPER_GLOBAL_KEYS.overlayEnabled] = settings.wallpaperOverlayEnabled === false ? 0 : 1;
     out[WALLPAPER_GLOBAL_KEYS.showOnLockScreen] = settings.wallpaperOverlayLockScreen ? 1 : 0;
     out[WALLPAPER_GLOBAL_KEYS.overlayLockScreenOnly] = settings.wallpaperOverlayLockScreenOnly ? 1 : 0;
