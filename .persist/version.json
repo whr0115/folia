@@ -1,0 +1,9 @@
+{
+  "version": "0.7.29.10",
+  "commit": "9ec1a3b",
+  "date": "2026-12-07",
+  "note": "图标去掉 by maimai 署名（全部 dpi 的 launcher / round / foreground）",
+  "apk": "/workspace/folia/.persist/folia-0.7.29.10-9ec1a3b-release-signed.apk",
+  "size_bytes": 151578575,
+  "sha256": "cd5e47519567e247789b05194937e535101c6f726242924ec93385c360a163ac"
+}
