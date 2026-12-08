@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.7.29.11",
+    "commit": "47de960",
+    "date": "2026-12-08",
+    "note": "修复的分支 bug：applyTextWeight 跨类引用 textPaint / loadedFontKey"
+  },
+  {
     "version": "0.7.29.10",
     "commit": "9ec1a3b",
     "date": "2026-12-07",
