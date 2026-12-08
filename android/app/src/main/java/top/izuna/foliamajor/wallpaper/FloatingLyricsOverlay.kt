@@ -317,24 +317,6 @@ class FloatingLyricsOverlay private constructor(context: Context) {
             return android.graphics.Color.argb(255, r, g, b)
         }
 
-        /**
-         * 每帧现读字重，和底色浓度一个道理：滑条推过来要当场生效，不能等换歌。
-         *
-         * 单独指定过字体时不覆盖 Typeface（那是用户挑的字体），只用 fakeBold 模拟加粗；
-         * 没指定字体时才按细 / 常规 / 粗换系统字族。
-         */
-        private fun applyTextWeight() {
-            val weight = tuningFloat(KEY_TEXT_WEIGHT, 1f, 0f, 2f)
-            textPaint.isFakeBoldText = weight >= 1.5f
-            if (loadedFontKey == null) {
-                textPaint.typeface = when {
-                    weight <= 0.5f -> Typeface.create("sans-serif-light", Typeface.NORMAL)
-                    weight >= 1.5f -> Typeface.create("sans-serif", Typeface.BOLD)
-                    else -> Typeface.DEFAULT
-                }
-            }
-        }
-
         private fun clamp01(value: Float): Float {
             return if (value < 0f) 0f else if (value > 1f) 1f else value
         }
@@ -1467,6 +1449,24 @@ class FloatingLyricsOverlay private constructor(context: Context) {
             if (if (fontKey == null) loadedFontKey == null else fontKey.equals(loadedFontKey)) return
             loadedFontKey = fontKey
             textPaint.typeface = WallpaperLyricsFont.load(context)
+        }
+
+        /**
+         * 每帧现读字重，和底色浓度一个道理：滑条推过来要当场生效，不能等换歌。
+         *
+         * 单独指定过字体时不覆盖 Typeface（那是用户挑的字体），只用 fakeBold 模拟加粗；
+         * 没指定字体时才按细 / 常规 / 粗换系统字族。
+         */
+        private fun applyTextWeight() {
+            val weight = tuningFloat(KEY_TEXT_WEIGHT, 1f, 0f, 2f)
+            textPaint.isFakeBoldText = weight >= 1.5f
+            if (loadedFontKey == null) {
+                textPaint.typeface = when {
+                    weight <= 0.5f -> Typeface.create("sans-serif-light", Typeface.NORMAL)
+                    weight >= 1.5f -> Typeface.create("sans-serif", Typeface.BOLD)
+                    else -> Typeface.DEFAULT
+                }
+            }
         }
 
         private fun refreshPalette() {
