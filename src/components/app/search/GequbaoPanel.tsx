@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { UnifiedSong } from '../../../types';
+import { proxyNativeRemoteAudioUrl } from '../../../services/nativeRemoteAudio';
 import {
     gequbaoDetailUrl,
     gequbaoFavoriteList,
     gequbaoLogin,
     gequbaoLoginUrl,
     gequbaoLogout,
+    gequbaoPlayUrl,
     gequbaoProbeLogin,
     gequbaoSearch,
     gequbaoSetFavorite,
@@ -13,14 +16,16 @@ import {
 } from '../../../services/gequbao/gequbaoClient';
 
 // src/components/app/search/GequbaoPanel.tsx
-// 歌曲宝那一栏：登录填在这儿，「我喜欢」和搜索结果直接列在应用里。
+// 歌曲宝那一栏：登录填在这儿，「我喜欢」和搜索结果直接列在应用里，点 ▶ 直接放。
 // 样式沿用搜索页已有的控件，不另起一套视觉。
 
 type GequbaoPanelProps = {
     onOpenUrl: (url: string) => void;
+    /** 搜索页本来就有的「播放这一首」回调，直接复用，不另造一条播放链路。 */
+    onPlayTrack?: (track: UnifiedSong) => void;
 };
 
-const GequbaoPanel: React.FC<GequbaoPanelProps> = ({ onOpenUrl }) => {
+const GequbaoPanel: React.FC<GequbaoPanelProps> = ({ onOpenUrl, onPlayTrack }) => {
     const { t } = useTranslation();
     const [tab, setTab] = useState<'search' | 'favorites'>('search');
     const [query, setQuery] = useState('');
@@ -33,6 +38,7 @@ const GequbaoPanel: React.FC<GequbaoPanelProps> = ({ onOpenUrl }) => {
     const [password, setPassword] = useState('');
     const [remember, setRemember] = useState(true);
     const [pendingId, setPendingId] = useState('');
+    const [playingId, setPlayingId] = useState('');
 
     const favoriteIds = useMemo(() => new Set(favorites.map(song => song.musicId)), [favorites]);
 
@@ -110,6 +116,43 @@ const GequbaoPanel: React.FC<GequbaoPanelProps> = ({ onOpenUrl }) => {
             setPendingId('');
         }
     }, [favoriteIds, loggedIn, pendingId, t]);
+
+    /**
+     * 点歌：详情页里的加密 id → 酷我直链 → 本机回环代理（CDN 不给 ACAO，<audio> 会挂）
+     * → 交给搜索页原本的 onPlayTrack，主播放链路照常跑，不另起一套播放器。
+     */
+    const playSong = useCallback(async (song: GequbaoSong) => {
+        if (!onPlayTrack || playingId) return;
+        setPlayingId(song.musicId);
+        setError('');
+        try {
+            const raw = await gequbaoPlayUrl(song.musicId);
+            if (!raw) {
+                setError(t('gequbao.playFailed'));
+                return;
+            }
+            const audioUrl = await proxyNativeRemoteAudioUrl(raw, { allowAnyHost: true }) || raw;
+            const track: UnifiedSong = {
+                id: 'gequbao:' + song.musicId,
+                name: song.title,
+                artists: song.author ? [{ id: song.author, name: song.author }] : [],
+                album: { id: 'gequbao', name: t('gequbao.title') },
+                durationMs: 0,
+                sourceRef: {
+                    kind: 'online',
+                    providerId: 'gequbao',
+                    mediaId: song.musicId,
+                    providerData: { gequbao: true },
+                },
+                directAudioUrl: audioUrl,
+            };
+            onPlayTrack(track);
+        } catch {
+            setError(t('gequbao.playFailed'));
+        } finally {
+            setPlayingId('');
+        }
+    }, [onPlayTrack, playingId, t]);
 
     const doLogout = useCallback(async () => {
         await gequbaoLogout();
@@ -196,6 +239,7 @@ const GequbaoPanel: React.FC<GequbaoPanelProps> = ({ onOpenUrl }) => {
 
             {error && <p className="text-xs opacity-70">{error}</p>}
             {busy && <p className="text-xs opacity-55">{t('gequbao.searching')}</p>}
+            {playingId && <p className="text-xs opacity-55">{t('gequbao.resolving')}</p>}
 
             {!busy && rows.length > 0 && (
                 <p className="text-xs opacity-55">{t('gequbao.count', { n: rows.length })}</p>
@@ -207,6 +251,17 @@ const GequbaoPanel: React.FC<GequbaoPanelProps> = ({ onOpenUrl }) => {
             <div className="min-h-0 flex-1 overflow-y-auto">
                 {rows.map(song => (
                     <div key={song.musicId} className="flex items-center gap-3 py-2" style={{ borderBottom: '1px solid rgba(128,128,128,0.18)' }}>
+                        {onPlayTrack && (
+                            <button
+                                type="button"
+                                className="search-flat-button"
+                                disabled={playingId === song.musicId}
+                                onClick={() => void playSong(song)}
+                                aria-label={t('gequbao.play')}
+                            >
+                                ▶
+                            </button>
+                        )}
                         <button
                             type="button"
                             className="min-w-0 flex-1 text-left"

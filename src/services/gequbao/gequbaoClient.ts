@@ -1,11 +1,12 @@
 // src/services/gequbao/gequbaoClient.ts
 // 歌曲宝的应用内客户端。接口全部来自真机抓包，字段按站点返回原样解析，不猜。
-// 所有请求走 createNativeFetch：安卓上由原生 OkHttp 代发，不受 CORS 管；
-// 登录与后续请求共用同一条通道，Cookie 由原生侧维持。非安卓回落普通 fetch。
+// 所有请求走 createNativeFetch：安卓上由原生 OkHttp 代发，不受 CORS 管。
+// 登录回包的 Set-Cookie 自己收好、下次请求手动带上 —— 原生桥的 CookieJar 不保证跨次请求留着。
 
 import { createNativeFetch } from '../nativeHttpFetch';
 
 const BASE = 'https://www.gequbao.com';
+const COOKIE_STORE_KEY = 'folia.gequbao.cookies';
 const http = createNativeFetch();
 
 const FORM_HEADERS: Record<string, string> = {
@@ -24,13 +25,62 @@ export type GequbaoSong = {
 
 type JsonLike = { code?: number; msg?: string; data?: unknown; [key: string]: unknown };
 
+/** 只留会话相关的两个 Cookie，别把统计站那串也存下来。 */
+let cookieJar: Record<string, string> = (() => {
+    try {
+        const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(COOKIE_STORE_KEY) : null;
+        const parsed = raw ? JSON.parse(raw) as Record<string, string> : {};
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch { return {}; }
+})();
+
+const cookieHeader = (): string => Object.entries(cookieJar)
+    .map(([name, value]) => `${name}=${value}`)
+    .join('; ');
+
+const saveCookieJar = (): void => {
+    try {
+        if (typeof localStorage !== 'undefined') localStorage.setItem(COOKIE_STORE_KEY, JSON.stringify(cookieJar));
+    } catch { /* 存不下就只留在内存里，这一次会话照样带得上 */ }
+};
+
+/** 从 302 / 200 的响应里把会话 Cookie 摘出来。原生桥把 Set-Cookie 拼成了一个头。 */
+const harvestCookies = (res: Response): void => {
+    try {
+        const raw = res.headers.get('set-cookie');
+        if (!raw) return;
+        let changed = false;
+        for (const part of raw.split(/,(?=\s*[^;,=\s]+=)/)) {
+            const first = part.split(';')[0];
+            const eq = first.indexOf('=');
+            if (eq <= 0) continue;
+            const name = first.slice(0, eq).trim();
+            const value = first.slice(eq + 1).trim();
+            if (/^(gequbao_session|remember_web_)/.test(name) && value && value !== 'deleted') {
+                cookieJar[name] = value;
+                changed = true;
+            }
+        }
+        if (changed) saveCookieJar();
+    } catch { /* 头读不到时，原生侧自己的 CookieJar 也许还带着 */ }
+};
+
+const clearCookies = (): void => {
+    cookieJar = {};
+    saveCookieJar();
+};
+
 async function postForm(path: string, data: Record<string, string>): Promise<{ json: JsonLike | null; text: string; ok: boolean }> {
+    const headers: Record<string, string> = { ...FORM_HEADERS };
+    const cookie = cookieHeader();
+    if (cookie) headers.cookie = cookie;
     const res = await http(BASE + path, {
         method: 'POST',
-        headers: FORM_HEADERS,
+        headers,
         body: new URLSearchParams(data).toString(),
         redirect: 'follow',
     });
+    harvestCookies(res);
     const text = await res.text();
     let json: JsonLike | null = null;
     try { json = JSON.parse(text) as JsonLike; } catch { /* 登录成功是 302 后的 HTML */ }
@@ -38,11 +88,11 @@ async function postForm(path: string, data: Record<string, string>): Promise<{ j
 }
 
 async function getText(path: string): Promise<string> {
-    const res = await http(BASE + path, {
-        method: 'GET',
-        headers: { accept: 'text/html,application/xhtml+xml', referer: BASE + '/' },
-        redirect: 'follow',
-    });
+    const headers: Record<string, string> = { accept: 'text/html,application/xhtml+xml', referer: BASE + '/' };
+    const cookie = cookieHeader();
+    if (cookie) headers.cookie = cookie;
+    const res = await http(BASE + path, { method: 'GET', headers, redirect: 'follow' });
+    harvestCookies(res);
     return res.text();
 }
 
@@ -78,6 +128,7 @@ export const gequbaoLogin = async (username: string, password: string, remember:
 
 export const gequbaoLogout = async (): Promise<void> => {
     try { await getText('/member/auth/logout'); } catch { /* 忽略 */ }
+    clearCookies();
 };
 
 /** 探活：能读出收藏列表就算登着。未登录时站点会回登录页或空响应。 */
@@ -112,12 +163,6 @@ export const gequbaoSetFavorite = async (musicId: string, add: boolean): Promise
         music_id: musicId,
     });
     return ok && Boolean(json && json.code === 1);
-};
-
-export const gequbaoIsFavorite = async (musicId: string): Promise<boolean> => {
-    const { json } = await postForm('/member/music/status', { music_id: musicId });
-    const data = json?.data as { isFavorite?: boolean } | undefined;
-    return Boolean(data?.isFavorite);
 };
 
 /** 搜索：POST /api/s 拿结果页地址，GET 该页解析服务端渲染的歌曲行。 */

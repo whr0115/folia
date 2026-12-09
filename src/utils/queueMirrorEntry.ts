@@ -158,6 +158,10 @@ export const buildQueueMirrorEntry = (
         providerMid: identity.providerMid,
         providerHash: identity.providerHash,
         providerAlbumAudioId: identity.providerAlbumAudioId,
+        // 原生不认识歌曲宝，但条目里带了 url 就直接用，不必自己再去取流。
+        ...(song.directAudioUrl && !isWebViewOnlyUrl(song.directAudioUrl)
+            ? { url: song.directAudioUrl }
+            : {}),
         liked: likeState?.liked ?? false,
         canLike: likeState?.canLike ?? false,
     };

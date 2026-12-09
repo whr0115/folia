@@ -286,7 +286,11 @@ type StagePlayerQueueDiffDraft = {
  * 白白多问一次接口。判据放在 omni 里，这一层不认识具体是哪一家。
  */
 const audioSourceUrlOf = async (song: SongResult | undefined): Promise<string | null> => {
-    if (!song || !omni.needsWebResolvedAudio(song)) return null;
+    if (!song) return null;
+    // 歌曲宝这类外部音源：地址已经取好了，别去问一个不认识它的 provider。
+    const direct = String((song as SongResult & { directAudioUrl?: string }).directAudioUrl || '').trim();
+    if (direct) return direct;
+    if (!omni.needsWebResolvedAudio(song)) return null;
     try {
         const source = await omni.getAudioSource(song, 'standard');
         return source?.url ?? null;

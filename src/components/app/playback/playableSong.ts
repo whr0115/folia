@@ -13,6 +13,8 @@ import { isLocalPlaybackSong, isNavidromePlaybackSong } from '../../../utils/app
  * pass; any other track passes when it is not marked unavailable and its provider can play it.
  */
 export const isQueueSongPlayable = (song: SongResult): boolean => {
+    // 自带地址的外部音源（歌曲宝）不归任何 provider 管，别被「这家能不能播」拦掉。
+    if ((song as SongResult & { directAudioUrl?: string }).directAudioUrl) return true;
     if (isLocalPlaybackSong(song) || isNavidromePlaybackSong(song)) {
         return true;
     }

@@ -60,6 +60,10 @@ export async function loadOnlineSongAudioSource(
     // The copy in the media cache is taken only where it was fetched at the level the option now
     // means for this song's provider, or at an unknown one. A copy of another level is passed
     // over for a URL of the level asked for: the option decides what plays, cached or not.
+    // 地址已经在这一边取好（歌曲宝）：直接交出去，不去问一个根本不认识它的 provider。
+    const directUrl = String((song as SongResult & { directAudioUrl?: string }).directAudioUrl || '').trim();
+    if (directUrl) return { kind: 'ok', audioSrc: directUrl };
+
     const providerId = getOnlineProviderIdForSong(song) ?? undefined;
     const level = providerId ? omni.resolveAudioQuality(providerId, audioQuality) : undefined;
     // A copy that failed to decode earlier in this session, or that the caller passes over, is not

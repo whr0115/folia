@@ -1574,6 +1574,11 @@ export interface SongResult {
   isVideo?: boolean;
   noCopyrightRcmd?: NoCopyrightRecommendation | null;
   resourceState?: boolean;
+  /**
+   * 已经取好的播放地址（歌曲宝这类外部音源）。有了它就不再问 provider 取流，
+   * 主播放链路照常跑：歌词、封面、队列、通知、原生播放都走标准那条。
+   */
+  directAudioUrl?: string;
   privilege?: SongPrivilege;
   onlineLyricsState?: OnlineLyricsState;
   matchedLyricsSource?: LyricProviderSource;

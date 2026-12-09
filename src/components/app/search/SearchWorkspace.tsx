@@ -260,7 +260,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
 
                     <div className="search-plane mx-auto mt-3 min-h-0 w-full max-w-5xl flex-1">
                         {searchSourceTab === 'gequbao' ? (
-                            <GequbaoPanel onOpenUrl={openGequbao} />
+                            <GequbaoPanel onOpenUrl={openGequbao} onPlayTrack={onPlayTrack} />
                         ) : isSearching ? (
                             <div className="flex h-full items-center justify-center">
                                 <div className="search-loader" role="status" aria-label={t('localMusic.searching')}>
