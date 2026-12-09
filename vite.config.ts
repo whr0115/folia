@@ -132,6 +132,114 @@ function devLyricProxyPlugin() {
   };
 }
 
+
+/*
+ * 低版本 WebView 的颜色降级。
+ *
+ * 之前只降了 JS 语法（build.target='es2018'）和补了运行时 API，CSS 这半边没动。
+ * color-mix() 要 Chrome 111+，WebView 96 上整条声明被引擎丢掉；本仓库有 106 条
+ * 「整条值就是 color-mix」的声明，其中 25 条还是 CSS 变量定义 —— 变量一丢，
+ * 所有引用它的文字色、底色、描边全部落回继承值，界面就变成一层半透明蒙版，
+ * 看着像换了一套页面。
+ *
+ * 做法：构建期给每条含 color-mix 的声明补一条**前置**声明，把 color-mix(...) 换成
+ * 它的第一个颜色参数（通常是 var(--x) 或 currentColor），再保留原声明在后。
+ * 新浏览器用后者覆盖，旧浏览器至少拿得到可见的颜色。动态变量参与的 mix 没法
+ * 静态算成精确 rgb，这里是「先看得见」的兜底，不是像素级还原；透明度会丢失，
+ * 所以旧 WebView 上部分色块会比新机稍实一点。
+ */
+function legacyCssColorFallback() {
+  // 找到 value 里所有 color-mix(...) 的范围（参数里可能嵌 var() / rgb() 的括号）。
+  const ranges = (value) => {
+    const out = [];
+    const marker = 'color-mix(';
+    let from = 0;
+    for (;;) {
+      const start = value.indexOf(marker, from);
+      if (start < 0) break;
+      let depth = 0;
+      let end = -1;
+      for (let i = start + marker.length - 1; i < value.length; i += 1) {
+        const ch = value[i];
+        if (ch === '(') depth += 1;
+        else if (ch === ')') {
+          depth -= 1;
+          if (depth === 0) { end = i + 1; break; }
+        }
+      }
+      if (end < 0) break;
+      out.push({ start, end, inner: value.slice(start + marker.length, end - 1) });
+      from = end;
+    }
+    return out;
+  };
+
+  // 按顶层逗号切 color-mix 的参数；第一段是 in srgb 之类的色彩空间，跳过。
+  const splitTop = (inner) => {
+    const parts = [];
+    let depth = 0;
+    let cur = '';
+    for (const ch of inner) {
+      if (ch === '(' || ch === '[') depth += 1;
+      else if (ch === ')' || ch === ']') depth -= 1;
+      if (ch === ',' && depth === 0) { parts.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+    if (cur.trim()) parts.push(cur.trim());
+    return parts;
+  };
+
+  // 从 color-mix 的参数里挑一个能直接写进 CSS 的颜色。
+  const firstColor = (inner) => {
+    const parts = splitTop(inner);
+    for (let i = 1; i < parts.length; i += 1) {
+      const match = parts[i].match(/^(var\(\s*--[\w-]+\s*\)|#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\(|currentColor|[a-zA-Z]+)/i);
+      if (!match) continue;
+      const color = match[1];
+      if (/^transparent$/i.test(color)) continue;
+      return color;
+    }
+    return '';
+  };
+
+  // 把值里每个 color-mix(...) 换成它的第一个颜色；换不出来就返回 null（不补这条）。
+  const degrade = (value, found) => {
+    let out = '';
+    let cursor = 0;
+    for (const hit of found) {
+      const color = firstColor(hit.inner);
+      if (!color) return null;
+      out += value.slice(cursor, hit.start) + color;
+      cursor = hit.end;
+    }
+    out += value.slice(cursor);
+    return out;
+  };
+
+  const declaration = /^(\s*)([-\w]+)(\s*:\s*)([^;{}]+?)(\s*!important)?\s*;/gm;
+
+  return {
+    name: 'folia-legacy-css-color-fallback',
+    enforce: 'pre',
+    transform(code, id) {
+      if (id.includes('node_modules') || !/\.css($|\?)/.test(id)) return null;
+      let touched = false;
+      const next = code.replace(declaration, (all, indent, prop, sep, rawValue, important) => {
+        if (indent.includes('@supports')) return all;
+        const value = rawValue.trim();
+        if (value.indexOf('color-mix(') < 0) return all;
+        const found = ranges(value);
+        if (!found.length) return all;
+        const fallback = degrade(value, found);
+        if (!fallback) return all;
+        touched = true;
+        return indent + prop + sep + fallback + (important || '') + ';\n' + all;
+      });
+      return touched ? { code: next, map: null } : null;
+    },
+  };
+}
+
 export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig> {
   const isCapacitorBuild = process.env.FOLIA_BUILD_TARGET === 'capacitor';
   // 本地登录：Android 包把三家音源的 API 基址写成哨兵值 `extension`，请求交给内置在
@@ -314,6 +422,7 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
       },
     },
     plugins: [
+    legacyCssColorFallback(),
       devLyricProxyPlugin(),
       commandPinyinPlugin(),
       traditionalLocalePlugin(),
