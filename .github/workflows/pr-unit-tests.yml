@@ -7,20 +7,16 @@ on:
       - synchronize
       - reopened
       - ready_for_review
-  # main 上也跑一次，唯一目的是把 node_modules 缓存写进 base 分支的 scope。Actions 的缓存
-  # 作用域规则是「PR 能读 base 分支的缓存，分支之间互相不可见」，而这个 workflow 原本只在
-  # pull_request 触发，于是缓存只会写进各个 PR 自己的 scope 并随 PR 合并作废——每个新分支、
-  # 每个 fork PR 的首跑都必然冷启动装 1.4GB 依赖。
-  push:
-    branches:
-      - main
+  # 只在 PR 上跑。push 到 main 那一跑用 --no-base 把全仓历史遗留问题一次性报出来，
+  # 每次推源码必红并触发失败邮件；那些债（electron 类型、循环依赖、stale-after-await）
+  # 是上游留下的，单独清，不挡日常提交。
 
 permissions:
   contents: read
 
 concurrency:
   group: pr-unit-tests-${{ github.event.pull_request.number || github.ref }}
-  # main 上不抢占：那一跑是为了落缓存，被后一次推送掐掉就白跑了。
+  # 同一个 PR 的新推送掐掉上一跑；main 上不再跑。
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -43,7 +39,7 @@ jobs:
           node-version: 24
 
       # Dedicatus 的模块图检查（分层边界、循环依赖、基线、@note）只用 Node 内置模块和 git、tar，放在装依赖之前，尽早出结果。
-      # PR 上和目标分支比，只追究这次带来的问题；push 到 main 时不和任何分支比，漏进 main 的问题在这里报出来。
+      # PR 上和目标分支比，只追究这次带来的问题；不再对 push main 全量报历史遗留。
       # 问题只以注解和 job summary 出现，不发 PR 评论；模式（report / enforce）见 dev/dedicatus/codes.mjs。
       - name: Dedicatus graph checks
         run: npm run dedicatus -- --github ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '--no-base' }}

@@ -1,15 +1,13 @@
 name: Sync Code Map
 
-# 代码地图是生成物，维护责任不摊派给贡献者：PR 不再校验它，改由 main 落地后自动重生成并提交。
-# 约 62% 的提交会新增或删除源文件，放在 PR 上校验会让绝大多数 PR 因为一个与改动无关的产物变红。
+# 代码地图是生成物，PR 上不校验。需要时在 Actions 里手动跑一次「Sync Code Map」生成并提交。
+# 不再每次 push main 自动跑：那个 Secret（CODEMAP_PUSH_TOKEN）本仓库没配，自动跑必然在
+# checkout 那一步报 "Input required and not supplied: token"，每推一次源码就红一次。
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/CODEMAP.md'
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 # 串行执行：并发的两次 push 各自 checkout 后推同一个分支会撞车。
 concurrency:
@@ -27,11 +25,9 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: ${{ github.ref_name }}
-          # main 的分支保护要求 Run unit tests 和 Typecheck sync-server 通过，GITHUB_TOKEN 推不进去；
-          # 在临时分支上用 workflow_dispatch 补跑的检查 GitHub 也不认，直接推和走 PR 合并都报
-          # “2 of 2 required status checks are expected”（run 40492106867、40495357734）。
-          # 保护规则只约束非管理员，所以用仓库管理员的 PAT（只授本仓库 contents: write）推送。
-          token: ${{ secrets.CODEMAP_PUSH_TOKEN }}
+          # 优先用管理员 PAT（分支保护下 GITHUB_TOKEN 可能推不进 main）；没配就回落到
+          # GITHUB_TOKEN，至少能 checkout 和生成，不会因缺 Secret 直接失败。
+          token: ${{ secrets.CODEMAP_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Install Node.js
         uses: actions/setup-node@v6

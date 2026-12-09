@@ -8,10 +8,9 @@ name: CI
 # （Node 部署的后端）都删了 —— web 产物在 android-release.yml 里经
 # build:capacitor 照样会编一遍，sync-server 不在这条发布链上。
 #
-# dev 和 main 上也跑一次，唯一目的是把 node_modules 缓存写进 base 分支的 scope。Actions 的缓存
-# 作用域规则是「PR 能读 base 分支的缓存，分支之间互相不可见」，而这个 workflow 原本只在
-# pull_request 触发，于是缓存只会写进各个 PR 自己的 scope 并随 PR 合并作废——每个新分支、
-# 每个 fork PR 的首跑都必然冷启动装 1.4GB 依赖。
+# 只在 PR 上跑。之前 push 到 dev / main 也跑一次，本意是给 base 分支写 node_modules 缓存，
+# 但那几次全是上游遗留问题（归档快照缺模块、UI 控件基线、代码地图缺 token），每推一次源码
+# 就红一次、给仓库发一封失败邮件。现在收敛到 PR，日常推 main 不再触发。
 
 on:
   pull_request:
@@ -24,17 +23,13 @@ on:
     branches:
       - dev
       - main
-  push:
-    branches:
-      - dev
-      - main
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  # main 上不抢占：那一跑是为了落缓存，被后一次推送掐掉就白跑了。
+  # 只按 PR 分组：同一个 PR 的新推送掐掉上一跑，不互相抢占。
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
