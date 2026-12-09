@@ -3,7 +3,10 @@
 export default {
     "gequbao": {
         "source": "歌曲宝",
-        "hint": "This tab opens Gequbao search results in your browser — play or download there.",
+        "title": "Gequbao",
+        "account": "Open Gequbao · sign in & liked",
+        "search": "Search this",
+        "hint": "Sign-in and your liked songs live on the Gequbao site. Open it below to fill in your login details and view your favorites; searching takes the word straight to its results.",
     },
     "foliaRemote": {
         "group": "Interface",

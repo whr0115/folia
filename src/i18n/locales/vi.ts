@@ -3,7 +3,10 @@
 export default {
     "gequbao": {
         "source": "歌曲宝",
-        "hint": "Tab này mở kết quả tìm kiếm Gequbao trong trình duyệt — nghe hoặc tải ở đó.",
+        "title": "Gequbao",
+        "account": "Mở Gequbao · đăng nhập & yêu thích",
+        "search": "Tìm từ này",
+        "hint": "Đăng nhập và danh sách yêu thích nằm trên trang Gequbao. Mở ở nút bên dưới để điền thông tin đăng nhập và xem yêu thích; tìm kiếm đưa từ khóa thẳng đến kết quả.",
     },
     "foliaRemote": {
         "group": "Giao diện",

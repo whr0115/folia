@@ -3,7 +3,10 @@
 export default {
     "gequbao": {
         "source": "歌曲宝",
-        "hint": "Tab ini membuka hasil pencarian Gequbao di browser — putar atau unduh di sana.",
+        "title": "Gequbao",
+        "account": "Buka Gequbao · masuk & favorit",
+        "search": "Cari kata ini",
+        "hint": "Masuk dan daftar lagu favorit ada di situs Gequbao. Buka di bawah untuk mengisi data login dan melihat favorit; pencarian langsung membawa kata ke hasil.",
     },
     "foliaRemote": {
         "group": "Cara tampilan",
