@@ -2,7 +2,7 @@
 
 export default {
     "gequbao": {
-        "source": "Gequbao · gequbao.com",
+        "source": "歌曲宝",
         "hint": "This tab opens Gequbao search results in your browser — play or download there.",
     },
     "foliaRemote": {

@@ -2,7 +2,7 @@
 
 export default {
     "gequbao": {
-        "source": "歌曲宝 · gequbao.com",
+        "source": "歌曲宝",
         "hint": "这一栏会在浏览器里打开歌曲宝的搜索结果，搜到就能听、能下载。",
     },
     "foliaRemote": {
