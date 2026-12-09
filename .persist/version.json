@@ -1,9 +1,9 @@
 {
-  "version": "0.7.29.10",
-  "commit": "9ec1a3b",
-  "date": "2026-12-07",
-  "note": "图标去掉 by maimai 署名（全部 dpi 的 launcher / round / foreground）",
-  "apk": "/workspace/folia/.persist/folia-0.7.29.10-9ec1a3b-release-signed.apk",
-  "size_bytes": 151578575,
-  "sha256": "cd5e47519567e247789b05194937e535101c6f726242924ec93385c360a163ac"
+  "version": "0.7.29.11",
+  "commit": "47de960",
+  "date": "2026-12-08",
+  "note": "修复的分支 bug：applyTextWeight 跨类引用 textPaint / loadedFontKey",
+  "apk": "/workspace/.persist/folia-0.7.29.11-47de960-release-signed.apk",
+  "size_bytes": 151602836,
+  "sha256": "13d4bc4a264ceda276fd314aa2851ae8fb65c3bf30b5d351bee40bc95ec6feff"
 }
