@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { gequbaoSearchUrl, openGequbao } from '../services/gequbao/gequbaoLinks';
 import { getNavidromeConfig, navidromeApi } from '../services/navidromeService';
 import type { HomeViewTab, LocalSong, SongResult, UnifiedSong } from '../types';
 import { DEFAULT_ONLINE_PROVIDER_ID, OnlineProviderError } from '../types/onlineMusic';
@@ -623,15 +624,7 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
          * 不假装自己搜出了一屏结果，免得点开是空的。
          */
         if (sourceTab === 'gequbao') {
-            const url = 'https://www.gequbao.com/s/' + encodeURIComponent(trimmedQuery);
-            void (async () => {
-                try {
-                    const { Browser } = await import('@capacitor/browser');
-                    await Browser.open({ url });
-                } catch {
-                    try { window.open(url, '_blank', 'noopener,noreferrer'); } catch { /* 浏览器不可用就作罢 */ }
-                }
-            })();
+            openGequbao(gequbaoSearchUrl(trimmedQuery));
             set({ isSearching: false, searchResults: [], searchError: null });
             return true;
         }
