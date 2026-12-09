@@ -12,7 +12,8 @@ import {
     useSearchNavigationStore,
 } from '../../../stores/useSearchNavigationStore';
 import SearchResultsList from './SearchResultsList';
-import { gequbaoHomeUrl, gequbaoSearchUrl, openGequbao } from '../../../services/gequbao/gequbaoLinks';
+import GequbaoPanel from './GequbaoPanel';
+import { openGequbao } from '../../../services/gequbao/gequbaoLinks';
 import { usePlaybackStore, selectDisplaySong } from '../../../stores/usePlaybackStore';
 import { getSongArtistLabel } from '../../../services/onlineMusic/songMetadata';
 import { songKeyOf } from '../../bilibili/BilibiliMvLayer';
@@ -258,7 +259,9 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                     </header>
 
                     <div className="search-plane mx-auto mt-3 min-h-0 w-full max-w-5xl flex-1">
-                        {isSearching ? (
+                        {searchSourceTab === 'gequbao' ? (
+                            <GequbaoPanel onOpenUrl={openGequbao} />
+                        ) : isSearching ? (
                             <div className="flex h-full items-center justify-center">
                                 <div className="search-loader" role="status" aria-label={t('localMusic.searching')}>
                                     <i />
@@ -281,31 +284,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                         ) : resultCount === 0 ? (
                             <div className="flex h-full flex-col items-center justify-center gap-6 text-center">
                                 <div className="search-void" aria-hidden="true" />
-                                {searchSourceTab === 'gequbao' ? (
-                                    <div className="mx-auto flex max-w-md flex-col items-center gap-3 text-center">
-                                        <p className="text-sm font-semibold opacity-70">{t('gequbao.title')}</p>
-                                        <p className="text-xs leading-relaxed opacity-55">{t('gequbao.hint')}</p>
-                                        <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
-                                            <button
-                                                type="button"
-                                                className="search-flat-button"
-                                                onClick={() => openGequbao(gequbaoHomeUrl())}
-                                            >
-                                                {t('gequbao.account')}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className="search-flat-button"
-                                                disabled={!submittedQuery.trim()}
-                                                onClick={() => openGequbao(gequbaoSearchUrl(submittedQuery))}
-                                            >
-                                                {t('gequbao.search')}
-                                            </button>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <p className="text-sm font-semibold opacity-60">{t('home.noResults')}</p>
-                                )}
+                                <p className="text-sm font-semibold opacity-60">{t('home.noResults')}</p>
                             </div>
                         ) : (
                             <div className="flex h-full flex-col">

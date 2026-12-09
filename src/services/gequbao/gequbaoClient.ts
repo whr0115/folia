@@ -1,0 +1,157 @@
+// src/services/gequbao/gequbaoClient.ts
+// 歌曲宝的应用内客户端。接口全部来自真机抓包，字段按站点返回原样解析，不猜。
+// 所有请求走 createNativeFetch：安卓上由原生 OkHttp 代发，不受 CORS 管；
+// 登录与后续请求共用同一条通道，Cookie 由原生侧维持。非安卓回落普通 fetch。
+
+import { createNativeFetch } from '../nativeHttpFetch';
+
+const BASE = 'https://www.gequbao.com';
+const http = createNativeFetch();
+
+const FORM_HEADERS: Record<string, string> = {
+    'content-type': 'application/x-www-form-urlencoded; charset=UTF-8',
+    'accept': 'application/json, text/javascript, */*; q=0.01',
+    'x-requested-with': 'XMLHttpRequest',
+    'origin': BASE,
+    'referer': BASE + '/',
+};
+
+export type GequbaoSong = {
+    musicId: string;
+    title: string;
+    author: string;
+};
+
+type JsonLike = { code?: number; msg?: string; data?: unknown; [key: string]: unknown };
+
+async function postForm(path: string, data: Record<string, string>): Promise<{ json: JsonLike | null; text: string; ok: boolean }> {
+    const res = await http(BASE + path, {
+        method: 'POST',
+        headers: FORM_HEADERS,
+        body: new URLSearchParams(data).toString(),
+        redirect: 'follow',
+    });
+    const text = await res.text();
+    let json: JsonLike | null = null;
+    try { json = JSON.parse(text) as JsonLike; } catch { /* 登录成功是 302 后的 HTML */ }
+    return { json, text, ok: res.ok };
+}
+
+async function getText(path: string): Promise<string> {
+    const res = await http(BASE + path, {
+        method: 'GET',
+        headers: { accept: 'text/html,application/xhtml+xml', referer: BASE + '/' },
+        redirect: 'follow',
+    });
+    return res.text();
+}
+
+const decodeEntities = (value: string): string => value
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ');
+
+const splitTitle = (raw: string): { title: string; author: string } => {
+    const clean = decodeEntities(raw).trim();
+    const parts = clean.split(' - ');
+    if (parts.length >= 2) {
+        const author = parts.pop()!.trim();
+        return { title: parts.join(' - ').trim(), author };
+    }
+    return { title: clean, author: '' };
+};
+
+/** 登录：POST /member/auth/login，成功 302 到 /member（HTML 里带登出入口）。 */
+export const gequbaoLogin = async (username: string, password: string, remember: boolean): Promise<boolean> => {
+    const { json, text, ok } = await postForm('/member/auth/login', {
+        username: username.trim(),
+        password,
+        ...(remember ? { remember: 'on' } : {}),
+    });
+    if (json && json.code === 1) return true;
+    // 302 被 follow 后拿到的是 /member 的页面；没登上会回到登录页。
+    return ok && /\/member\/auth\/logout/.test(text) && !/id="login-form"/.test(text);
+};
+
+export const gequbaoLogout = async (): Promise<void> => {
+    try { await getText('/member/auth/logout'); } catch { /* 忽略 */ }
+};
+
+/** 探活：能读出收藏列表就算登着。未登录时站点会回登录页或空响应。 */
+export const gequbaoProbeLogin = async (): Promise<boolean> => {
+    try {
+        const list = await gequbaoFavoriteList('');
+        return list !== null;
+    } catch { return false; }
+};
+
+/** 我的收藏：POST /member/music/favorite-list，data.data[].music = { id, title, author }。 */
+export const gequbaoFavoriteList = async (keyword: string, page = 1): Promise<GequbaoSong[] | null> => {
+    const { json, ok } = await postForm('/member/music/favorite-list', {
+        keyword: keyword || '',
+        page: String(page),
+    });
+    if (!ok || !json || json.code !== 1) return null;
+    const data = json.data as { data?: Array<{ music?: { id?: number | string; title?: string; author?: string } }> } | undefined;
+    const rows = data?.data ?? [];
+    return rows
+        .map(row => row.music)
+        .filter((music): music is { id: number | string; title: string; author: string } => Boolean(music && music.id != null))
+        .map(music => ({
+            musicId: String(music.id),
+            title: String(music.title ?? ''),
+            author: String(music.author ?? ''),
+        }));
+};
+
+export const gequbaoSetFavorite = async (musicId: string, add: boolean): Promise<boolean> => {
+    const { json, ok } = await postForm(add ? '/member/music/favorite-add' : '/member/music/favorite-delete', {
+        music_id: musicId,
+    });
+    return ok && Boolean(json && json.code === 1);
+};
+
+export const gequbaoIsFavorite = async (musicId: string): Promise<boolean> => {
+    const { json } = await postForm('/member/music/status', { music_id: musicId });
+    const data = json?.data as { isFavorite?: boolean } | undefined;
+    return Boolean(data?.isFavorite);
+};
+
+/** 搜索：POST /api/s 拿结果页地址，GET 该页解析服务端渲染的歌曲行。 */
+export const gequbaoSearch = async (keyword: string): Promise<GequbaoSong[]> => {
+    const trimmed = keyword.trim();
+    if (!trimmed) return [];
+    const { json } = await postForm('/api/s', { keyword: trimmed });
+    const data = json?.data as { u?: string } | undefined;
+    const path = data?.u || '/s/' + encodeURIComponent(trimmed);
+    const html = await getText(path);
+    const seen = new Set<string>();
+    const songs: GequbaoSong[] = [];
+    const pattern = /href="\/music\/(\d+)"[^>]*title="([^"]+)"/g;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(html)) !== null) {
+        const musicId = match[1];
+        if (seen.has(musicId)) continue;
+        seen.add(musicId);
+        const { title, author } = splitTitle(match[2]);
+        songs.push({ musicId, title, author });
+    }
+    return songs;
+};
+
+/** 取播放直链：详情页里的加密 id → POST /member/common-play-url。 */
+export const gequbaoPlayUrl = async (musicId: string): Promise<string> => {
+    const html = await getText('/music/' + musicId);
+    const match = /eyJ[A-Za-z0-9+/=]{40,}/.exec(html);
+    if (!match) return '';
+    const { json } = await postForm('/member/common-play-url', { id: match[0], purpose: 'play' });
+    const data = json?.data as { url?: string } | undefined;
+    return typeof data?.url === 'string' ? data.url : '';
+};
+
+export const gequbaoDetailUrl = (musicId: string): string => BASE + '/music/' + musicId;
+export const gequbaoLoginUrl = (): string => BASE + '/member/auth/login';
+export const gequbaoHomeUrl = (): string => BASE + '/';

@@ -39,7 +39,7 @@ export const resolveSearchSources = ({
         'all' as const,
         activeProviderId,
         ...others,
-        // 歌曲宝单列一栏：搜的时候会在浏览器里打开它自己的结果页，不和上面几家混进「全部」。
+        // 歌曲宝单列一栏：登录、我喜欢、搜索结果都在应用内那一栏里，不和上面几家混进「全部」。
         'gequbao' as const,
         ...(hasLocalSongs ? ['local' as const] : []),
         'cloud' as const,

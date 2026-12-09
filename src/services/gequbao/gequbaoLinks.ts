@@ -1,6 +1,6 @@
 // src/services/gequbao/gequbaoLinks.ts
-// 歌曲宝没有公开接口：登录、收藏、歌单都在它自己的网页里完成。
-// 这里只负责把词带到搜索页，和打开站点本身；不假装能替用户登录或同步收藏。
+// 应用内的登录、收藏与搜索走 gequbaoClient；这里只留「在浏览器里打开」的入口，
+// 给会话没建立起来时兜底用。
 
 const BASE = 'https://www.gequbao.com';
 
