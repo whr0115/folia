@@ -1,9 +1,9 @@
 {
-  "version": "0.7.29.10",
-  "commit": "9ec1a3b",
-  "date": "2026-12-07",
-  "note": "图标去掉 by maimai 署名（全部 dpi 的 launcher / round / foreground）",
-  "apk": "/workspace/folia/.persist/folia-0.7.29.10-9ec1a3b-release-signed.apk",
-  "size_bytes": 151578575,
-  "sha256": "cd5e47519567e247789b05194937e535101c6f726242924ec93385c360a163ac"
+  "version": "0.7.29.11",
+  "commit": "7c420f3",
+  "date": "2026-12-09",
+  "note": "歌曲宝登录会话兜底：302 里的 Cookie 不再被重定向吃掉 [skip ci]",
+  "apk": "/workspace/.persist/folia-0.7.29.11-7c420f3-release-signed.apk",
+  "size_bytes": 151607238,
+  "sha256": "4cdcaaa2dbd9105cb4ac34109f475ec16b709de5a5616ea5728b7224bbac7b88"
 }
