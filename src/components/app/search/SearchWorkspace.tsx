@@ -280,7 +280,9 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                         ) : resultCount === 0 ? (
                             <div className="flex h-full flex-col items-center justify-center gap-6 text-center">
                                 <div className="search-void" aria-hidden="true" />
-                                <p className="text-sm font-semibold opacity-60">{t('home.noResults')}</p>
+                                <p className="text-sm font-semibold opacity-60">
+                                    {searchSourceTab === 'gequbao' ? t('gequbao.hint') : t('home.noResults')}
+                                </p>
                             </div>
                         ) : (
                             <div className="flex h-full flex-col">

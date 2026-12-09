@@ -1,6 +1,10 @@
 
 
 export default {
+    "gequbao": {
+        "source": "Gequbao · gequbao.com",
+        "hint": "Tab ini membuka hasil pencarian Gequbao di browser — putar atau unduh di sana.",
+    },
     "foliaRemote": {
         "group": "Cara tampilan",
         "modeLabel": "Antarmuka mana",
@@ -690,9 +694,9 @@ export default {
         "preparingExternalPlayback": "Menyiapkan pemutaran",
         "dataSynced": "Data berhasil disinkronkan",
         "syncFailed": "Sinkronisasi gagal",
-        "loginExpired": "Login kedaluwarsa. Silakan login lagi",
-        "providerLoginExpired": "Login {{provider}} kedaluwarsa. Silakan login lagi",
-        "songLoginRequiredForProvider": "Masuk ke {{provider}} untuk memutar lagu lengkap",
+        "loginExpired": "Belum diizinkan, tidak bisa diputar",
+        "providerLoginExpired": "Belum diizinkan di {{provider}}, tidak bisa diputar",
+        "songLoginRequiredForProvider": "Belum diizinkan di {{provider}}, tidak bisa diputar",
         "songPreviewOnly": "Akun ini hanya dapat memutar pratinjau",
         "songVipFullUnavailable": "Pemutar pihak ketiga untuk sementara tidak dapat memperoleh lagu VIP lengkap",
         "songTemporarilyUnavailableMaybeRegion": "Lagu ini belum dapat diputar saat ini. Lagu ini mungkin dibatasi di wilayah Anda.",
@@ -709,7 +713,7 @@ export default {
         "songRateLimited": "Terlalu banyak permintaan. Coba lagi dalam {{seconds}} detik.",
         "songRateLimitedNoWait": "Terlalu banyak permintaan. Coba lagi nanti.",
         "songMembershipRequired": "Lagu ini memerlukan keanggotaan untuk diputar.",
-        "songLoginRequired": "Masuk ke akun untuk memutar lagu ini.",
+        "songLoginRequired": "Belum diizinkan, tidak bisa diputar",
         "songPurchaseRequired": "Lagu ini harus dibeli sebelum dapat diputar.",
         "songEntitlementRequired": "Akun Anda tidak dapat memutar lagu ini (mungkin memerlukan keanggotaan atau pembelian).",
         "loggedOut": "Berhasil logout",
@@ -3243,7 +3247,7 @@ export default {
         "unreachable": "Tidak dapat terhubung ke {{provider}}",
         "localServiceStopped": "Layanan lokal {{provider}} tidak berjalan",
         "retryLater": "{{provider}}: coba lagi nanti",
-        "signInNeeded": "Sesi masuk {{provider}} kedaluwarsa",
+        "signInNeeded": "Belum diizinkan di {{provider}}, tidak bisa diputar",
         "noAudio": "{{provider}} tidak mengembalikan audio",
         "audioUnplayable": "Audio tidak dapat diputar",
         "refused": "Permintaan ditolak oleh {{provider}}",

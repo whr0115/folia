@@ -9,8 +9,8 @@ import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProvider
 import { useLibraryStore } from '../../../stores/useLibraryStore';
 
 // src/components/app/search/searchSources.ts
-// 搜索页列出哪些来源：当前在线平台，加上已经登录的、不需要登录的在线平台；本地曲库里有歌才列本地，Navidrome
-// 开着并且填好了服务器才列它。没登录的在线平台不列（搜到了也放不了它的歌）。
+// 搜索页列出哪些来源：当前在线平台、其余配好的在线平台、单独一栏的歌曲宝；本地曲库里有歌才列本地，
+// Navidrome 开着并且填好了服务器才列它。没登录的在线平台也列（游客能搜到歌，播放才需要登录）。
 
 type SearchSourceAvailability = {
     providers: readonly ProviderAccountSummary[];
@@ -39,6 +39,8 @@ export const resolveSearchSources = ({
         'all' as const,
         activeProviderId,
         ...others,
+        // 歌曲宝单列一栏：搜的时候会在浏览器里打开它自己的结果页，不和上面几家混进「全部」。
+        'gequbao' as const,
         ...(hasLocalSongs ? ['local' as const] : []),
         'cloud' as const,
         ...(navidromeReady ? ['navidrome' as const] : []),

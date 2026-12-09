@@ -30,6 +30,8 @@ export const useSearchSourceLabel = () => {
         if (source === 'navidrome') return t('search.sourceNavidrome');
         // B 站搜的是视频，点一条直接在播放页当背景放。
         if (source === 'bilibili') return t('search.sourceBilibili');
+        // 写明是哪一家，别让人在「全部」里猜歌是谁家的。
+        if (source === 'gequbao') return t('gequbao.source');
         return omni.getProviderLabel(source);
     };
 };

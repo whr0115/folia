@@ -20,7 +20,7 @@ const LAST_HOME_VIEW_TAB_KEY = 'last_home_view_tab';
 /** 搜索历史：字符串数组的 JSON，最近的在前。列表的规则（去重、淘汰）在 utils/searchHistory.ts。 */
 const SEARCH_HISTORY_KEY = 'folia_search_history_v1';
 const DEFAULT_SEARCH_LIMIT = 30;
-export type SearchSource = OnlineProviderId | 'local' | 'navidrome' | 'cloud' | 'bilibili' | 'all';
+export type SearchSource = OnlineProviderId | 'local' | 'navidrome' | 'cloud' | 'bilibili' | 'gequbao' | 'all';
 export type SearchReturnView = 'home' | 'player';
 /** 搜什么：单曲、专辑或歌单。专辑和歌单只有在线平台搜得到（omni.getProviderSearchKinds），本地与 Navidrome 只搜单曲。 */
 export type SearchKind = OmniSearchKind;
@@ -127,7 +127,7 @@ const getSearchCacheKey = (query: string, sourceTab: SearchSource, kind: SearchK
 export const getSearchKinds = (sourceTab: SearchSource): SearchKind[] => {
     // 这几种不是某一个平台：云缓存是按歌名去各家搜，「全部」是把各家掺起来 ——
     // 它们都没有「这家平台能搜什么」可问，问了会拿到 unsupported 而把整次搜索打断。
-    if (sourceTab === 'local' || sourceTab === 'navidrome' || sourceTab === 'cloud' || sourceTab === 'all') {
+    if (sourceTab === 'local' || sourceTab === 'navidrome' || sourceTab === 'cloud' || sourceTab === 'gequbao' || sourceTab === 'all') {
         return ['song'];
     }
     const kinds = omni.getProviderSearchKinds(sourceTab);
@@ -141,7 +141,7 @@ export const resolveSearchKind = (sourceTab: SearchSource, kind: SearchKind): Se
 };
 
 export const resolveSearchSource = (tab: HomeViewTab | SearchSource): SearchSource => {
-    if (tab === 'local' || tab === 'navidrome' || tab === 'cloud' || tab === 'bilibili' || tab === 'all') {
+    if (tab === 'local' || tab === 'navidrome' || tab === 'cloud' || tab === 'bilibili' || tab === 'gequbao' || tab === 'all') {
         return tab;
     }
     if (tab !== 'playlist' && tab !== 'albums' && tab !== 'radio' && tab !== 'explore') return tab;
@@ -154,6 +154,7 @@ const providerIdOf = (tab: SearchSource): OnlineProviderId | null => {
     return resolved === 'local'
         || resolved === 'navidrome'
         || resolved === 'cloud'
+        || resolved === 'gequbao'
         || resolved === 'all'
         ? null
         : resolved;
@@ -432,6 +433,11 @@ const executeSearch = async (
         return searchAllSources(query, offset, limit, deps, onPartial);
     }
 
+    // 歌曲宝不在这几个平台里：它的结果页由浏览器打开，应用内不伪造一份空列表。
+    if (sourceTab === 'gequbao') {
+        return { results: [], collections: [], hasMore: false, nextOffset: 0 };
+    }
+
     /*
      * 「视频」那一档走单曲的路。
      *
@@ -610,6 +616,25 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
             hasMore: false,
             scrollTop: 0,
         });
+
+        /*
+         * 歌曲宝：把关键词带到它自己的搜索页（/s/<词>），在浏览器里打开。
+         * 它不登录、不收钱，搜到就能试听/下载；应用内这一栏只负责把词送过去，
+         * 不假装自己搜出了一屏结果，免得点开是空的。
+         */
+        if (sourceTab === 'gequbao') {
+            const url = 'https://www.gequbao.com/s/' + encodeURIComponent(trimmedQuery);
+            void (async () => {
+                try {
+                    const { Browser } = await import('@capacitor/browser');
+                    await Browser.open({ url });
+                } catch {
+                    try { window.open(url, '_blank', 'noopener,noreferrer'); } catch { /* 浏览器不可用就作罢 */ }
+                }
+            })();
+            set({ isSearching: false, searchResults: [], searchError: null });
+            return true;
+        }
 
         /*
          * 「全部」是流式的：一家搜完就先把那时已有的整批送上来（见 searchAllSources），

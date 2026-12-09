@@ -1,6 +1,10 @@
 
 
 export default {
+    "gequbao": {
+        "source": "歌曲宝 · gequbao.com",
+        "hint": "这一栏会在浏览器里打开歌曲宝的搜索结果，搜到就能听、能下载。",
+    },
     "foliaRemote": {
         "group": "界面方式",
         "modeLabel": "用哪个界面",
@@ -706,9 +710,9 @@ export default {
         "preparingExternalPlayback": "正在准备播放",
         "dataSynced": "数据同步成功",
         "syncFailed": "同步失败",
-        "loginExpired": "登录状态已失效，请重新登录",
-        "providerLoginExpired": "{{provider}} 登录已失效，请重新登录",
-        "songLoginRequiredForProvider": "{{provider}} 未登录，登录后才能播放完整版",
+        "loginExpired": "未授权，导致无法听",
+        "providerLoginExpired": "未授权{{provider}}，导致无法听",
+        "songLoginRequiredForProvider": "未授权{{provider}}，导致无法听",
         "songPreviewOnly": "当前账号仅可试听此歌曲",
         "songVipFullUnavailable": "第三方播放器暂时无法获取完整VIP歌曲",
         "songTemporarilyUnavailableMaybeRegion": "暂时无法播放这首歌，可能受所在地区限制",
@@ -725,7 +729,7 @@ export default {
         "songRateLimited": "请求过于频繁，请在 {{seconds}} 秒后重试",
         "songRateLimitedNoWait": "请求过于频繁，请稍后重试",
         "songMembershipRequired": "这首歌需要会员才能播放",
-        "songLoginRequired": "登录后才能播放这首歌",
+        "songLoginRequired": "未授权，导致无法听",
         "songPurchaseRequired": "这首歌需要购买后才能播放",
         "songEntitlementRequired": "当前账号没有这首歌的播放权限（可能需要会员或购买）",
         "loggedOut": "已退出登录",
@@ -3258,7 +3262,7 @@ export default {
         "unreachable": "无法连接{{provider}}",
         "localServiceStopped": "{{provider}}本地服务未启动",
         "retryLater": "{{provider}}要求稍后再试",
-        "signInNeeded": "{{provider}}登录已失效",
+        "signInNeeded": "未授权{{provider}}，导致无法听",
         "noAudio": "{{provider}}未返回音频",
         "audioUnplayable": "音频无法播放",
         "refused": "请求被{{provider}}拒绝",

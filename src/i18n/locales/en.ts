@@ -1,6 +1,10 @@
 
 
 export default {
+    "gequbao": {
+        "source": "Gequbao · gequbao.com",
+        "hint": "This tab opens Gequbao search results in your browser — play or download there.",
+    },
     "foliaRemote": {
         "group": "Interface",
         "modeLabel": "Which interface",
@@ -690,9 +694,9 @@ export default {
         "preparingExternalPlayback": "Preparing playback",
         "dataSynced": "Data synced successfully",
         "syncFailed": "Sync failed",
-        "loginExpired": "Login expired. Please sign in again",
-        "providerLoginExpired": "{{provider}} login expired. Please sign in again",
-        "songLoginRequiredForProvider": "Sign in to {{provider}} to play the full track",
+        "loginExpired": "Not authorized, can't play",
+        "providerLoginExpired": "Not authorized on {{provider}}, can't play",
+        "songLoginRequiredForProvider": "Not authorized on {{provider}}, can't play",
         "songPreviewOnly": "This account can only play a preview",
         "songVipFullUnavailable": "Third-party players can't get full VIP songs for now",
         "songTemporarilyUnavailableMaybeRegion": "Can't play this song right now. It may be restricted in your region.",
@@ -709,7 +713,7 @@ export default {
         "songRateLimited": "Too many requests. Try again in {{seconds}}s.",
         "songRateLimitedNoWait": "Too many requests. Try again later.",
         "songMembershipRequired": "This song needs a membership to play.",
-        "songLoginRequired": "Sign in to play this song.",
+        "songLoginRequired": "Not authorized, can't play",
         "songPurchaseRequired": "This song must be purchased before it can be played.",
         "songEntitlementRequired": "Your account can't play this song (a membership or purchase may be required).",
         "loggedOut": "Logged out",
@@ -3246,7 +3250,7 @@ export default {
         "unreachable": "Cannot connect to {{provider}}",
         "localServiceStopped": "The local {{provider}} service is not running",
         "retryLater": "{{provider}}: try again later",
-        "signInNeeded": "{{provider}} sign-in expired",
+        "signInNeeded": "Not authorized on {{provider}}, can't play",
         "noAudio": "{{provider}} returned no audio",
         "audioUnplayable": "The audio cannot be played",
         "refused": "Request refused by {{provider}}",

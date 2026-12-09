@@ -1,6 +1,10 @@
 // Vietnamese (vi) interface text, laid out line for line like en.ts.
 
 export default {
+    "gequbao": {
+        "source": "Gequbao · gequbao.com",
+        "hint": "Tab này mở kết quả tìm kiếm Gequbao trong trình duyệt — nghe hoặc tải ở đó.",
+    },
     "foliaRemote": {
         "group": "Giao diện",
         "modeLabel": "Dùng giao diện nào",
@@ -690,9 +694,9 @@ export default {
         "preparingExternalPlayback": "Đang chuẩn bị phát",
         "dataSynced": "Đồng bộ dữ liệu thành công",
         "syncFailed": "Đồng bộ thất bại",
-        "loginExpired": "Phiên đăng nhập hết hạn. Đăng nhập lại",
-        "providerLoginExpired": "{{provider}} login expired. Please sign in again",
-        "songLoginRequiredForProvider": "Sign in to {{provider}} to play the full track",
+        "loginExpired": "Chưa cấp quyền, không nghe được",
+        "providerLoginExpired": "Chưa cấp quyền {{provider}}, không nghe được",
+        "songLoginRequiredForProvider": "Chưa cấp quyền {{provider}}, không nghe được",
         "songPreviewOnly": "Chỉ có thể nghe thử. Đăng nhập tài khoản có quyền phát toàn bộ bài hát.",
         "songVipFullUnavailable": "Trình phát bên thứ ba tạm thời không thể lấy bản đầy đủ của bài hát VIP",
         "songTemporarilyUnavailableMaybeRegion": "Can't play this song right now. It may be restricted in your region.",
@@ -709,7 +713,7 @@ export default {
         "songRateLimited": "Yêu cầu quá nhanh. Vui lòng thử lại sau {{seconds}}s.",
         "songRateLimitedNoWait": "Too many requests. Try again later.",
         "songMembershipRequired": "This song needs a membership to play.",
-        "songLoginRequired": "Vui lòng đăng nhập để phát bài hát này.",
+        "songLoginRequired": "Chưa cấp quyền, không nghe được",
         "songPurchaseRequired": "Bài hát này yêu cầu mua album hoặc đĩa đơn trước khi phát.",
         "songEntitlementRequired": "Tài khoản hiện tại chưa có quyền phát bài hát này.",
         "loggedOut": "Đã đăng xuất",
@@ -3246,7 +3250,7 @@ export default {
         "unreachable": "Không thể kết nối tới {{provider}}",
         "localServiceStopped": "Dịch vụ {{provider}} cục bộ chưa khởi chạy",
         "retryLater": "{{provider}} yêu cầu thử lại sau",
-        "signInNeeded": "Phiên đăng nhập {{provider}} đã hết hạn",
+        "signInNeeded": "Chưa cấp quyền {{provider}}, không nghe được",
         "noAudio": "{{provider}} không trả về luồng âm thanh",
         "audioUnplayable": "Không thể phát âm thanh",
         "refused": "Yêu cầu bị {{provider}} từ chối",

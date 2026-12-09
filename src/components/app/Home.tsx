@@ -11,7 +11,6 @@ import { useFoliumHomeNavigation } from './home/useFoliumHomeNavigation';
 import { closeFoliumHomeTab } from '../../mods/folium/registries/homeTabs';
 import { FoliumHomePage } from './home/FoliumHomePage';
 import { countRender } from '../../dev/renderCount';
-import HomeQuickBar from './home/HomeQuickBar';
 
 // App-level entry for the home surface backed by a view model.
 // 首页 surface 经 Library registry 解析：选中的 suite 实现了首页就用它，否则回退默认 suite（网格的 Grid3D）。
@@ -73,8 +72,6 @@ const Home: React.FC<AppHomeProps> = ({ model, isHomeFullyHidden, isInteractive 
                 aria-hidden={hidden || undefined}
                 style={hidden ? { visibility: 'hidden', pointerEvents: 'none' } : undefined}
             >
-                {/* 首页常驻的搜索框与「我喜欢」：跟着首页一起隐身，不另起一层。 */}
-                <HomeQuickBar surfaceProps={model.surfaceProps} onOpenCollection={model.onOpenCollection} />
                 <GridViewOverlayHost
                     surfaceProps={model.surfaceProps}
                     onOpenCollection={model.onOpenCollection}
