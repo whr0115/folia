@@ -85,12 +85,19 @@ const buildHeaders = (entries: NativeHttpResponse['headers']): Headers => {
         entries.forEach((entry) => {
             if (!entry?.name || entry.value == null) return;
             // 只有 Set-Cookie 允许重复；其余同名头后者覆盖前者。
-            if (entry.name.toLowerCase() === 'set-cookie') headers.append(entry.name, String(entry.value));
+            if (entry.name.toLowerCase() === 'set-cookie') {
+                headers.append(entry.name, String(entry.value));
+                // fetch 的 Response 会把 set-cookie 挡在 header guard 外面，另挂一个普通头，
+                // 让登录这类需要自己收会话 Cookie 的调用方还读得到。
+                headers.append('x-folia-set-cookie', String(entry.value));
+            }
             else headers.set(entry.name, String(entry.value));
         });
     } else if (entries) {
         Object.entries(entries).forEach(([name, value]) => {
-            if (value != null) headers.set(name, String(value));
+            if (value == null) return;
+            headers.set(name, String(value));
+            if (name.toLowerCase() === 'set-cookie') headers.append('x-folia-set-cookie', String(value));
         });
     }
     return headers;

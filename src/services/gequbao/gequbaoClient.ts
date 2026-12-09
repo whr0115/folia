@@ -47,10 +47,18 @@ const saveCookieJar = (): void => {
 /** 从 302 / 200 的响应里把会话 Cookie 摘出来。原生桥把 Set-Cookie 拼成了一个头。 */
 const harvestCookies = (res: Response): void => {
     try {
-        const raw = res.headers.get('set-cookie');
+        // 优先读普通头：Response 的 header guard 常常把 set-cookie 本身挡掉。
+        const raw = res.headers.get('x-folia-set-cookie') || res.headers.get('set-cookie');
         if (!raw) return;
+        // 头被挡干净时，退一步遍历（部分 WebView 实现仍允许 forEach 看到它）。
+        let collected = raw;
+        if (!/gequbao_session|remember_web_/.test(collected)) {
+            res.headers.forEach((value, name) => {
+                if (name.toLowerCase() === 'set-cookie') collected += ',' + value;
+            });
+        }
         let changed = false;
-        for (const part of raw.split(/,(?=\s*[^;,=\s]+=)/)) {
+        for (const part of collected.split(/,(?=\s*[^;,=\s]+=)/)) {
             const first = part.split(';')[0];
             const eq = first.indexOf('=');
             if (eq <= 0) continue;
@@ -116,14 +124,31 @@ const splitTitle = (raw: string): { title: string; author: string } => {
 
 /** 登录：POST /member/auth/login，成功 302 到 /member（HTML 里带登出入口）。 */
 export const gequbaoLogin = async (username: string, password: string, remember: boolean): Promise<boolean> => {
-    const { json, text, ok } = await postForm('/member/auth/login', {
-        username: username.trim(),
-        password,
-        ...(remember ? { remember: 'on' } : {}),
+    // 不跟随重定向：会话 Cookie 只挂在那个 302 上，跟着跳到 /member 之后中间响应头就没了。
+    const headers: Record<string, string> = { ...FORM_HEADERS };
+    const cookie = cookieHeader();
+    if (cookie) headers.cookie = cookie;
+    const res = await http(BASE + '/member/auth/login', {
+        method: 'POST',
+        headers,
+        body: new URLSearchParams({
+            username: username.trim(),
+            password,
+            ...(remember ? { remember: 'on' } : {}),
+        }).toString(),
+        redirect: 'manual',
     });
+    harvestCookies(res);
+    const location = res.headers.get('location') || '';
+    if (res.status === 301 || res.status === 302) {
+        return /\/member(\?|$)/.test(location) || Object.keys(cookieJar).length > 0;
+    }
+    const text = await res.text();
+    let json: JsonLike | null = null;
+    try { json = JSON.parse(text) as JsonLike; } catch { /* 是 HTML */ }
     if (json && json.code === 1) return true;
-    // 302 被 follow 后拿到的是 /member 的页面；没登上会回到登录页。
-    return ok && /\/member\/auth\/logout/.test(text) && !/id="login-form"/.test(text);
+    // 有的宿主忽略了 manual，照样跟到了 /member：登出入口在、登录表单不在就算成功。
+    return res.ok && /\/member\/auth\/logout/.test(text) && !/id="login-form"/.test(text);
 };
 
 export const gequbaoLogout = async (): Promise<void> => {
