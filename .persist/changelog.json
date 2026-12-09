@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.7.29.12",
+    "commit": "819dfcb",
+    "date": "2026-12-09",
+    "note": "update workspace"
+  },
+  {
     "version": "0.7.29.11",
     "commit": "47de960",
     "date": "2026-12-08",
