@@ -6021,7 +6021,7 @@ export default {
         "cloudCache": "云缓存",
         "cloudCacheDesc": "AI 主题与 AI 导演的结果按歌词文件的 MD5 存到服务器。别人生成过的歌词你直接取答案，不再烧一次调用；自己生成完也会回传，帮下一个人省一次。",
         "cloudCacheBaseUrl": "云服务地址",
-        "cloudCacheBaseUrlDesc": "自建服务时填自己的地址，留空用官方那个。改完立刻生效。",
+        "cloudCacheBaseUrlDesc": "填自己服务器的根地址（例如 http://192.168.1.10:3000），不含 /api。改完立刻生效。",
         "cloudCacheProbe": "测试连接",
         "cloudCacheProbeOk": "云服务可达",
         "cloudCacheProbeFailed": "连不上云服务：",

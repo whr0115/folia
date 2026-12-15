@@ -5910,7 +5910,7 @@ export default {
         "cloudCache": "Cloud cache",
         "cloudCacheDesc": "AI theme and AI director results are stored on the server keyed by the MD5 of the lyric file. Lyrics someone already generated come back instantly, and anything you generate is uploaded for the next person.",
         "cloudCacheBaseUrl": "Cloud service URL",
-        "cloudCacheBaseUrlDesc": "Point this at your own server if you self-host; leave it empty for the official one. Applies immediately.",
+        "cloudCacheBaseUrlDesc": "Enter your own server root URL (e.g. http://192.168.1.10:3000), without /api. Applies immediately.",
         "cloudCacheProbe": "Test connection",
         "cloudCacheProbeOk": "Cloud service reachable",
         "cloudCacheProbeFailed": "Cannot reach the cloud service: ",

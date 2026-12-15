@@ -5873,7 +5873,7 @@ export default {
         "cloudCache": "Cache awan",
         "cloudCacheDesc": "Hasil AI theme dan AI director disimpan di server dengan kunci MD5 file lirik. Lirik yang sudah pernah dibuat orang lain langsung dipakai, dan hasil buatanmu diunggah untuk orang berikutnya.",
         "cloudCacheBaseUrl": "Alamat layanan awan",
-        "cloudCacheBaseUrlDesc": "Isi dengan alamat server sendiri jika self-host; kosongkan untuk memakai yang resmi. Langsung berlaku.",
+        "cloudCacheBaseUrlDesc": "Isi alamat root server sendiri (mis. http://192.168.1.10:3000), tanpa /api. Langsung berlaku.",
         "cloudCacheProbe": "Uji koneksi",
         "cloudCacheProbeOk": "Layanan awan dapat dihubungi",
         "cloudCacheProbeFailed": "Tidak dapat menghubungi layanan awan: ",

@@ -98,7 +98,14 @@ export const O = {
     keywordColoring: option(SONG_THEME, 'keywordColoring', 'options.keywordColoring', {
         noteKey: 'options.keywordColoringDesc',
     }),
-    // 云缓存两项已从设置搜索索引移除：后台服务停用，不再出现。
+    cloudCache: option(SONG_THEME, 'cloudCache', 'options.cloudCache', {
+        noteKey: 'options.cloudCacheDesc',
+        available: () => !hasElectronBridge(),
+    }),
+    cloudCacheBaseUrl: option(SONG_THEME, 'cloudCacheBaseUrl', 'options.cloudCacheBaseUrl', {
+        noteKey: 'options.cloudCacheBaseUrlDesc',
+        available: () => !hasElectronBridge(),
+    }),
     lyricFlat: option(VIEW, 'lyricFlat', 'options.lyricFlat', { noteKey: 'options.lyricFlatDesc' }),
     // MV 字幕来源：配 MV 时歌词用原平台的还是这条投稿的。
     mvLyricSource: option(VIEW, 'mvLyricSource', 'options.mvLyricSource', { noteKey: 'options.mvLyricSourceDesc' }),
