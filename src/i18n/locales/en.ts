@@ -5943,7 +5943,7 @@ export default {
         "cloudCacheBaseUrl": "Cloud service URL ①",
         "cloudCacheBaseUrlDesc": "Root URL of your first server (e.g. http://192.168.1.10:3000), without /api. You can add a second below: reads try them in order, writes go to both. Applies immediately.",
         "cloudCacheBaseUrl2": "Cloud service URL ②",
-        "cloudCacheBaseUrl2Desc": "Optional. With two URLs, reads try the first then the second, and anything you generate is uploaded to both.",
+        "cloudCacheBaseUrl2Desc": "Optional. A second server is often an upstream service that can vanish: if it is down the first is unaffected, reads skip it, writes still reach the other, and 'Test connection' reports each one. Leave it empty if unsure.",
         "cloudCacheProbe": "Test connection",
         "cloudCacheProbeOk": "Cloud service reachable",
         "cloudCacheProbeFailed": "Cannot reach the cloud service: ",

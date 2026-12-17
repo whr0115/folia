@@ -183,6 +183,15 @@ second empty to use just one. With both filled the client does **read in order, 
 Run `sync-server` from this repo on each machine; they keep separate SQLite files and do not have to
 agree. The switch is off by default, so no request leaves the device until you set a URL.
 
+**About the second URL: never hard-code an upstream that can vanish.** Use your always-on
+self-hosted server as URL 1; URL 2 is only an optional fallback. Public upstream services can
+stop, lose their domain or change their API at any time, so no upstream address ships as a default
+or preset. `api.folia-ice.cn` currently does not resolve, so it has not been added to any config or
+mod catalog; if it comes back and you confirm `/api` works, type it into the second field yourself
+and check both with "Test connection". A dead upstream needs no code change: reads time out and
+skip it, writes still reach the other server, and the cache never blocks generation. Clear the
+second field to go back to one server.
+
 **There is no build with a borrowed package name.** Changing `applicationId` to a commercial music
 app's name does not get you onto the allowlist (the signature will not match), but it does push the
 genuine app off the phone, misroute WeChat / QQ callbacks and third-party sign-in, and force a long

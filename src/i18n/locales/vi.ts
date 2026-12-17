@@ -5943,7 +5943,7 @@ export default {
         "cloudCacheBaseUrl": "Địa chỉ dịch vụ đám mây ①",
         "cloudCacheBaseUrlDesc": "Địa chỉ gốc của server thứ nhất (vd. http://192.168.1.10:3000), không có /api. Có thể thêm server thứ hai bên dưới: đọc theo thứ tự, ghi vào cả hai. Có hiệu lực ngay.",
         "cloudCacheBaseUrl2": "Địa chỉ dịch vụ đám mây ②",
-        "cloudCacheBaseUrl2Desc": "Có thể để trống. Khi có hai địa chỉ, đọc thử cái đầu rồi cái sau; kết quả bạn tạo được tải lên cả hai.",
+        "cloudCacheBaseUrl2Desc": "Có thể để trống. Máy thứ hai thường là dịch vụ thượng nguồn, có thể mất bất cứ lúc nào: khi mất máy đầu vẫn chạy, đọc sẽ bỏ qua, ghi vẫn tới máy kia, và 'Kiểm tra kết nối' báo từng máy. Không chắc thì để trống.",
         "cloudCacheProbe": "Test connection",
         "cloudCacheProbeOk": "Cloud service reachable",
         "cloudCacheProbeFailed": "Cannot reach the cloud service: ",

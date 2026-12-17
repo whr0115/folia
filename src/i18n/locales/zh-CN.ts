@@ -6054,7 +6054,7 @@ export default {
         "cloudCacheBaseUrl": "云服务地址 ①",
         "cloudCacheBaseUrlDesc": "填第一台服务器的根地址（例如 http://192.168.1.10:3000），不含 /api。下面可以再填一台：拉取按顺序问、推送两台都写。改完立刻生效。",
         "cloudCacheBaseUrl2": "云服务地址 ②",
-        "cloudCacheBaseUrl2Desc": "可不填。填了就两台一起用：拉取先问第一台、没命中再问这台；自己生成的结果两台都上传。",
+        "cloudCacheBaseUrl2Desc": "可不填。第二台常是上游服务，随时可能断：断了不影响第一台，拉取会自动跳过、推送另一台照写，「测试连接」逐台报结果。拿不准就留空。",
         "cloudCacheProbe": "测试连接",
         "cloudCacheProbeOk": "云服务可达",
         "cloudCacheProbeFailed": "连不上云服务：",

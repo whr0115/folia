@@ -5906,7 +5906,7 @@ export default {
         "cloudCacheBaseUrl": "Alamat layanan awan ①",
         "cloudCacheBaseUrlDesc": "Alamat root server pertama (mis. http://192.168.1.10:3000), tanpa /api. Bisa isi satu lagi di bawah: baca dicoba berurutan, tulis ke dua-duanya. Langsung berlaku.",
         "cloudCacheBaseUrl2": "Alamat layanan awan ②",
-        "cloudCacheBaseUrl2Desc": "Boleh kosong. Kalau diisi, baca mencoba yang pertama lalu yang kedua; hasil buatanmu diunggah ke dua-duanya.",
+        "cloudCacheBaseUrl2Desc": "Boleh kosong. Server kedua sering berupa layanan hulu yang bisa mati kapan saja: saat mati yang pertama tetap jalan, pembacaan dilewati, unggahan ke yang lain tetap berjalan, dan 'Uji koneksi' melaporkan satu per satu. Kosongkan bila ragu.",
         "cloudCacheProbe": "Uji koneksi",
         "cloudCacheProbeOk": "Layanan awan dapat dihubungi",
         "cloudCacheProbeFailed": "Tidak dapat menghubungi layanan awan: ",
