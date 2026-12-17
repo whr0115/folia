@@ -132,11 +132,35 @@ export const getVisualizerScopedSeed = (mode: VisualizerMode, scope: string) =>
     `${scope}-${getVisualizerRegistryEntry(mode).previewSeed}`;
 
 /*
- * P0-1：模组运行时贡献通道整体移除。保留导出名是为了不打断仍 import 它们的
- * 模组注册文件（见删除清单）；它们现在一律拒绝新增、不接受任何模组来源的样式。
+ * 模组运行时的可视化贡献通道：把 entry 加进活跃注册表，所有遍历
+ * VISUALIZER_REGISTRY 或按 mode 查询的地方都能立刻看到，无需重新构建。
+ * mode 由加载器加前缀（`mod:<modId>:<id>`），模组无法遮蔽内置样式；重复 mode 会被拒绝。
  */
-export const appendVisualizerEntry = (_entry: VisualizerRegistryEntry): boolean => false;
-export const removeVisualizerEntry = (_mode: VisualizerMode): boolean => false;
+export const appendVisualizerEntry = (entry: VisualizerRegistryEntry): boolean => {
+    if (VISUALIZER_REGISTRY_BY_MODE[entry.mode]) {
+        return false;
+    }
+    VISUALIZER_REGISTRY_BY_MODE[entry.mode] = entry;
+    VISUALIZER_REGISTRY.push(entry);
+    VISUALIZER_REGISTRY.sort((left, right) => left.order - right.order);
+    return true;
+};
+
+/*
+ * 移除一个运行时贡献的样式（模组停用 / 卸载 / 重载时）：有序表和按 mode 的查找都要清掉。
+ * 内置样式没有移除路径（也不需要），它们只存在于初始注册表里。
+ */
+export const removeVisualizerEntry = (mode: VisualizerMode): boolean => {
+    if (!VISUALIZER_REGISTRY_BY_MODE[mode]) {
+        return false;
+    }
+    delete VISUALIZER_REGISTRY_BY_MODE[mode];
+    const index = VISUALIZER_REGISTRY.findIndex((entry) => entry.mode === mode);
+    if (index >= 0) {
+        VISUALIZER_REGISTRY.splice(index, 1);
+    }
+    return true;
+};
 
 registerVisualizerModeLabelResolver((mode, t) => (
     hasVisualizerMode(mode) ? getVisualizerModeLabel(mode as VisualizerMode, t) : null

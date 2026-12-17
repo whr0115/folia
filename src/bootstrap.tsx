@@ -10,10 +10,13 @@ import ObsNowPlayingSourceApp from './components/obs/ObsNowPlayingSourceApp';
 import ObsPlayerCapSourceApp from './components/obs/ObsPlayerCapSourceApp';
 import { initializeLocalCoverRuntime } from './services/localCoverRuntime';
 import { installLibrarySuiteChromeCommands } from './library/app/installLibrarySuiteChromeCommands';
-// P0-1：模组启动链整体移除；改为等 i18n 动态语言包 + 当前样式的 lazy 实现就绪。
+// 模组启动链恢复：client 入口随首屏注册，同时保留 P0-2/P0-4 的 i18n 与样式惰性加载。
+import { noteFoliumFirstScreenMounted, startFoliumForMainWindow } from './mods/runtime/mainWindowStart';
 import { i18nReady } from './i18n/config';
 import { ensureVisualizerLoaded } from './components/visualizer/registry';
-import { librarySuitesReady } from './library/registry';import { installNativeDragGuard } from './utils/nativeDragGuard';
+import { librarySuitesReady } from './library/registry';
+import { installNativeDragGuard } from './utils/nativeDragGuard';
+import { installFoliumHomePageDismissal } from './components/app/home/foliumHomePageDismissal';
 import { prewarmSavedVisualizer, prewarmVisualizersWhenIdle } from './components/visualizer/prewarmVisualizers';
 import { bootNavidromeServerPreset } from './services/navidromeServerPreset';
 import { isNavidromeEnabled } from './services/navidromeService';
@@ -39,7 +42,11 @@ import './stores/useGlassSurfaceSettingsStore';
 // src/bootstrap.tsx
 // Mounts the React app after index.tsx installs runtime-level browser shims.
 
-// P0-1：模组启动链已移除，首屏不再等待任何模组 client 注册。
+/*
+ * 首屏给模组 client 的注册窗口：所有 client 合起来最多等这么久，超时未就绪的
+ * 不挡首屏，等它们真的起来了再接上（mainWindowStart.ts）。这个上限只在这里。
+ */
+const FIRST_SCREEN_MOD_WAIT_MS = 1500;
 
 // #394: with a selection on the page, native drag-and-drop would hijack slider gestures. Installed
 // here, for every surface this bundle mounts, rather than inside App so the remote-control and OBS
@@ -65,13 +72,12 @@ const isRemoteControl = isRemoteControlSurface;
 // window, so a client activated there would never be torn down.
 const isMainApp = isMainAppSurface;
 
-// 首帧挂载后触发样式空闲预暖。模组启动链已整体移除，这里不再通知任何模组运行时。
+// 首帧挂载后触发样式空闲预暖，并通知模组运行时首屏已挂载。
+// 这个 effect 在同一次 commit 里排在所有子组件 effect 之后，因此首屏每个模组的
+// mount 都已返回——正是模组启动可以收尾的时刻。
 const FirstScreenMounted: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     React.useEffect(() => {
-        // P0-1 移除模组运行时时，模组首屏挂载通知函数的 import 被摘掉，调用却留在这里。
-        // 模组整体移除后它已无任何消费者；裸标识符会在 React 首帧的 useEffect 里抛
-        // ReferenceError，没有 ErrorBoundary 时整个 root 被卸载、遮罩随后移除，
-        // 表现就是「启动完成一闪而过 + 永久黑屏」。这里只保留样式预暖。
+        noteFoliumFirstScreenMounted();
         prewarmVisualizersWhenIdle();
     }, []);
     return <>{children}</>;
@@ -175,6 +181,17 @@ if (isMainApp) prewarmSavedVisualizer();
 // 两者都是动态 import，失败也不能卡住启动（下面的 8s 兜底仍在）。
 void i18nReady.then(() => bootLog('i18n', '当前语言包就绪'));
 void librarySuitesReady.then(() => bootLog('library', '曲库套件就绪'));
+
+// 模组 client 启动：渲染端在这里注册内置与已安装模组的 client，首屏最多等
+// FIRST_SCREEN_MOD_WAIT_MS，超时未就绪的不挡首屏。非主窗口直接跳过。
+const bootFolium = async () => {
+    if (!isMainApp) return;
+    bootStep('mods', '启动模组运行时');
+    installFoliumHomePageDismissal();
+    await startFoliumForMainWindow({ firstScreenWaitMs: FIRST_SCREEN_MOD_WAIT_MS });
+    bootLog('mods', '模组运行时启动完成');
+};
+
 const bootStartupAssets = async () => {
     bootStep('i18n', '加载当前语言包与曲库套件');
     await Promise.all([i18nReady, librarySuitesReady]);
@@ -221,11 +238,15 @@ const bootFallbackTimer = setTimeout(() => {
     renderOnce();
 }, BOOT_RENDER_FALLBACK_MS);
 
-void Promise.allSettled([bootStartupAssets(), bootNavidrome()])
-    .then(([folium, navidrome]) => {
-        if (folium.status === 'rejected') {
-            console.error('[Bootstrap] startup assets failed:', folium.reason);
-            bootLog('bootstrap', '启动资源加载失败：' + String(folium.reason), true);
+void Promise.allSettled([bootStartupAssets(), bootFolium(), bootNavidrome()])
+    .then(([assets, mods, navidrome]) => {
+        if (assets.status === 'rejected') {
+            console.error('[Bootstrap] startup assets failed:', assets.reason);
+            bootLog('bootstrap', '启动资源加载失败：' + String(assets.reason), true);
+        }
+        if (mods.status === 'rejected') {
+            console.warn('[Bootstrap] mod runtime start failed:', mods.reason);
+            bootLog('bootstrap', '模组运行时启动失败：' + String(mods.reason), true);
         }
         if (navidrome.status === 'rejected') {
             console.warn('[Navidrome] Server preset boot failed:', navidrome.reason);

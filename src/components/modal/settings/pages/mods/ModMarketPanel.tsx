@@ -15,7 +15,9 @@ import {
     COMMUNITY_CATALOG_SOURCE,
     fetchCommunityCatalog,
     fetchCommunityZipBase64,
+    fetchOfficialZipBase64,
 } from '../../../../../data/communityMods';
+import { OFFICIAL_DOWNLOADS } from '../../../../../data/officialDownloads';
 import { FIELD_CLASS } from '../../kit';
 import { openExternalUrl } from '../../../../../utils/openExternalUrl';
 import { useModsStore } from '../../../../../mods/useModsStore';
@@ -34,14 +36,26 @@ const ORIGIN_KEY: Record<FoliumOrigin, string> = {
     qqgroup: 'mods.marketOriginQqgroup',
 };
 
-/** 从 GitHub 仓库拉 zip → base64 交给原生桥安装；raw 失败自动回退 CDN。 */
-const installRemoteZip = async (downloadUrl: string): Promise<{ ok: boolean; id?: string; error?: string }> => {
+/** QQ 群模组：从 GitHub 仓库拉 zip → base64 交给原生桥安装；raw 失败自动回退 CDN。 */
+const installCommunityZip = async (zip: string): Promise<{ ok: boolean; id?: string; error?: string }> => {
     try {
-        const base64 = await fetchCommunityZipBase64(downloadUrl);
+        const base64 = await fetchCommunityZipBase64(zip);
         return await useModsStore.getState().installModFromZipFile({
-            name: downloadUrl.split('/').pop() || 'mod.zip',
+            name: zip.split('/').pop() || 'mod.zip',
             base64,
         });
+    } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : 'install-failed' };
+    }
+};
+
+/** 官方模组：从 folium-compound 官方站拉带签名的 zip，核对 SHA-256 后安装。 */
+const installOfficialZip = async (entry: FoliumCatalogEntry): Promise<{ ok: boolean; id?: string; error?: string }> => {
+    const download = OFFICIAL_DOWNLOADS[entry.id];
+    if (!download) return { ok: false, error: 'no-download' };
+    try {
+        const base64 = await fetchOfficialZipBase64(download);
+        return await useModsStore.getState().installModFromZipFile({ name: download.fileName, base64 });
     } catch (error) {
         return { ok: false, error: error instanceof Error ? error.message : 'install-failed' };
     }
@@ -52,7 +66,7 @@ const PAGE_SIZE = 30;
 const chipClass = (active: boolean) => (
     `st-t-fast shrink-0 rounded-lg px-2.5 py-1 text-[12px] leading-5 transition-colors ${
         active
-            ? 'bg-[var(--st-accent)] text-white'
+            ? 'bg-[var(--st-accent)] text-[var(--st-on-accent)]'
             : 'bg-[var(--st-fill)] text-[color:var(--st-t2)] hover:bg-[var(--st-fill2)]'
     }`
 );
@@ -76,14 +90,18 @@ const ModMarketCard: React.FC<{ entry: FoliumCatalogEntry }> = ({ entry }) => {
     const [installing, setInstalling] = useState(false);
     const [installNotice, setInstallNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
     const isAwesome = entry.origin === 'awesome';
-    const remote = Boolean(entry.downloadUrl);
+    const isCommunityZip = Boolean(entry.downloadUrl);
+    const isOfficialZip = Boolean(OFFICIAL_DOWNLOADS[entry.id]);
+    const canInstall = isCommunityZip || isOfficialZip;
 
     const handleInstall = async () => {
-        if (!entry.downloadUrl || installing) return;
+        if (!canInstall || installing) return;
         setInstalling(true);
         setInstallNotice(null);
         try {
-            const result = await installRemoteZip(entry.downloadUrl);
+            const result = isCommunityZip && entry.downloadUrl
+                ? await installCommunityZip(entry.downloadUrl)
+                : await installOfficialZip(entry);
             setInstallNotice(result.ok
                 ? { kind: 'ok', text: t('mods.marketInstalled', { id: result.id ?? entry.id }) }
                 : { kind: 'error', text: t('mods.marketInstallFailed', { error: result.error ?? '' }) });
@@ -125,12 +143,12 @@ const ModMarketCard: React.FC<{ entry: FoliumCatalogEntry }> = ({ entry }) => {
                     {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                     {t('mods.marketDetail')}
                 </button>
-                {remote ? (
+                {canInstall ? (
                     <button
                         type="button"
                         disabled={installing}
                         onClick={() => void handleInstall()}
-                        className="st-t-fast inline-flex items-center gap-1 rounded-lg bg-[var(--st-accent)] px-2.5 py-1 text-[12px] text-white hover:opacity-90 disabled:opacity-60"
+                        className="st-t-fast inline-flex items-center gap-1 rounded-lg bg-[var(--st-accent)] px-2.5 py-1 text-[12px] text-[var(--st-on-accent)] hover:opacity-90 disabled:opacity-60"
                     >
                         <Download size={13} />
                         {t(installing ? 'mods.marketInstalling' : 'mods.marketInstallBundled')}

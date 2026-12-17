@@ -104,6 +104,23 @@ android {
         ndk {
             abiFilters 'arm64-v8a'
         }
+        /*
+         * Node 运行时（nodejs-mobile 18.20.4 移植版，见 src/main/cpp/）。
+         *
+         * Folium 模组系统分两半：渲染端的 client 入口，和主进程的 main 入口。桌面端由
+         * Electron 主进程提供后者；安卓没有主进程，所以带 Node 入口（`main`）的模组
+         * （例如 mod-market 的 catalog 抓取与下载）根本跑不起来。这里把 Node 搬进 App，
+         * 让模组的 main 入口能在真机上真的执行。
+         *
+         * ⚠️ `-DANDROID_STL=c++_shared` 不能去掉：libnode.so 依赖 libc++_shared.so，
+         * 缺了它 dlopen 会失败（UnsatisfiedLinkError）。
+         */
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_shared"
+                cppFlags "-std=c++17 -fexceptions -frtti"
+            }
+        }
     }
     /*
      * 原生库压进 APK（默认是「不压缩、按页对齐」地整份存）。
@@ -251,8 +268,12 @@ android {
     kotlinOptions {
         jvmTarget = '17'
     }
-    // P0-1：Node 运行时与模组原生桥已整体移除，不再编译 libfolia-node-native.so，
-    // 48MB 的 libnode.so 也不再打进包（见删除清单）。
+    // Node 运行时的原生库（libfolia-node-native.so）与其预编译依赖（libnode.so）。
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+        }
+    }
 }
 
 try {

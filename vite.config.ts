@@ -370,7 +370,7 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
           input: {
             main: 'index.html',
             stageClient: 'stage-client.html',
-            // P0-1：模组导出页入口整体移除，不再产出一个独立的 modExport bundle。
+            modExport: 'mod-export.html',
             // 动态壁纸那层 WebView 加载的页面（见 src/entries/wallpaperSurface.ts）。
             wallpaper: 'wallpaper.html',
           },

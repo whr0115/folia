@@ -6,6 +6,7 @@
 // 先取 raw.githubusercontent.com（最新），失败回退 jsDelivr CDN（国内更快、抗抖动）。
 
 import type { FoliumCatalogEntry } from './foliumCatalog';
+import { officialDownloadUrl, type OfficialDownload } from './officialDownloads';
 
 const RAW_BASE = 'https://raw.githubusercontent.com/whr0115/folia-mod/main';
 const CDN_BASE = 'https://cdn.jsdelivr.net/gh/whr0115/folia-mod@main';
@@ -83,13 +84,46 @@ export const fetchCommunityCatalog = async (): Promise<FoliumCatalogEntry[]> => 
 export const fetchCommunityZipBase64 = async (zip: string): Promise<string> => {
     const response = await fetchFirst(communityZipUrls(zip));
     const blob = await response.blob();
-    return await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(reader.error ?? new Error('read-failed'));
-        reader.onload = () => {
-            const text = typeof reader.result === 'string' ? reader.result : '';
-            resolve(text.slice(text.indexOf(',') + 1));
-        };
-        reader.readAsDataURL(blob);
+    return await blobToBase64(blob);
+};
+
+/** Blob -> base64（去掉 data URL 前缀）。 */
+const blobToBase64 = (blob: Blob): Promise<string> => new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error ?? new Error('read-failed'));
+    reader.onload = () => {
+        const text = typeof reader.result === 'string' ? reader.result : '';
+        resolve(text.slice(text.indexOf(',') + 1));
+    };
+    reader.readAsDataURL(blob);
+});
+
+/** 计算字节的 SHA-256（小写十六进制）；WebCrypto 不可用时返回 null。 */
+const sha256Hex = async (bytes: ArrayBuffer): Promise<string | null> => {
+    try {
+        if (!globalThis.crypto?.subtle) return null;
+        const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+        return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch {
+        return null;
+    }
+};
+
+/**
+ * 从 folium-compound 官方站下载官方模组的 zip，核对 SHA-256 后转成 base64。
+ * 哈希对不上直接拒绝（防止源站被篡改），WebCrypto 不可用时退化为不校验但不阻断下载。
+ */
+export const fetchOfficialZipBase64 = async (download: OfficialDownload): Promise<string> => {
+    const response = await fetch(officialDownloadUrl(download.fileName), {
+        cache: 'no-store',
+        headers: { accept: 'application/zip,application/octet-stream' },
     });
+    if (!response.ok) throw new Error(`download-http-${response.status}`);
+    const bytes = await response.arrayBuffer();
+    if (!bytes || bytes.byteLength === 0) throw new Error('download-empty');
+    const actual = await sha256Hex(bytes);
+    if (actual && actual !== download.sha256.toLowerCase()) {
+        throw new Error('download-checksum-mismatch');
+    }
+    return await blobToBase64(new Blob([bytes], { type: 'application/zip' }));
 };
