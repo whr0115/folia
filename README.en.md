@@ -86,6 +86,7 @@ one release; the in-app **Settings → Help → Release notes** carries the full
 | Visualizer overlay | A WebView above the wallpaper running the player's own renderer. |
 | Music lock screen | The same overlay hosted on the lock screen, with dismiss, artwork, title, progress and transport controls. |
 | Status-bar lyrics | The app's own floating window on the top strip, single-line lyrics like KuGou; **no root**, adjustable size and width. |
+| Mod market | Built-in catalog of 141 official, community, beta and Awesome-Folia mods; browse offline, filter by category and tag, and open the site with the name pre-filled to download. |
 | Native lock-screen lyrics | Writes `MediaMetadata["lyricInfo"]` on ColorOS; the ROM decides whether to render it. |
 | Safe area and cutouts | Native code publishes `--folia-safe-area-*`; immersive mode leaves no black bars. |
 | Foreground playback | Foreground service + media notification; notification, lock screen and headset controls return to the app. |
@@ -163,6 +164,12 @@ Two modes live in Settings → Connections & integrations → System lyrics:
 Both modes ship in the same APK with the same signing key; only that one switch differs, so there
 is no second build to compile. Either way, tap "Allow background" / "Autostart" — that row links
 straight to the system settings.
+
+While playing, the service holds a partial wake lock so the heartbeat, lyric timeline and
+status-bar lyric keep going with the screen off. If the process really is reaped, the rebuilt
+service clears that lyric line first and only brings it back once playback is confirmed (or a
+playback signal arrives within the grace period), restoring the saved position from disk — no
+more "lyrics still scrolling with no sound".
 
 ## Cloud cache: two server URLs
 

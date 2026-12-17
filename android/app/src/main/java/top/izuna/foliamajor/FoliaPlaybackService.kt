@@ -128,6 +128,15 @@ class FoliaPlaybackService : android.app.Service() {
      * [HOST_WAKE_HOLD_MS] 就自动放开，不会留下一把永久耗电的锁。
      */
     private var hostingWakeLock: PowerManager.WakeLock? = null
+    /**
+     * 这次服务是「进程被系统收掉后重建」起来的。
+     *
+     * 正常收尾会走 onDestroy 并把 serviceRunning 写回 false；被 ROM 直接收掉时
+     * 没有那一拍，标记仍是 true，下次 onCreate / onStartCommand 一读就知道。
+     * 这种复活不该立刻把状态栏歌词重新挂上去空转：落盘的时间轴是死数据，
+     * 得等真的有播放信号（或宽限内再次确认在放）才恢复。
+     */
+    private var restartedAfterKill = false
     /** 有一次「乐观播放」在等确认。 */
     private var playConfirmPending = false
     /** 那次乐观播放切的那一刻的位置：冻回去要落在这儿，不能落在已经被推出去的地方。 */
@@ -249,19 +258,25 @@ class FoliaPlaybackService : android.app.Service() {
             /*
              * 状态栏歌词：服务在、窗口就在，心跳自己续，不靠 WebView 推。
              *
-             * 标准档保持无条件续 —— 后台 WebView 被冻住时桥和原生播放器都可能报
-             * 「没在放」，但音频其实还在 WebView 的 <audio> 里出声；按 alive 收窗会把
-             * 正在唱的歌词掐掉，那是回归。
-             *
-             * 只有激进档才加一道兜底：连续 OVERLAY_GRACE_MS 既没有桥、没有原生媒体、
-             * 也没在等播放确认，才认定播放真没了，把那一行收起来。用户说的
-             * 「歌词还在跳、没声音」由这一档处理。
+             * 后台 WebView 被冻住时桥和原生播放器都可能报「没在放」，但音频其实
+             * 还在出声；所以判据不是这一拍的 alive，而是「最近确实放过歌」——
+             * 见下面的 recentlyAlive 与 HOSTING_GRACE_MS 宽限。
+             * 宽限过了仍没有任何播放迹象，就把那一行收起来，不再照死时间轴空转。
              */
+            /*
+             * 被杀后不空转：标准档也不再无条件续。
+             *
+             * 上一版 `|| !aggressiveKeepAlive()` 让标准档永远挂着，于是进程被收、
+             * 播放早没了，那一行还照着死时间轴跳 —— 用户说的「没声音了词还在」。
+             * 现在统一看「最近有没有真的放过歌」：alive / 原生手上还有媒体 /
+             * 正在等播放确认都算，此外给 HOSTING_GRACE_MS 的宽限挡住 WebView
+             * 冻结、缓冲、切歌那几拍的短暂失联。宽限过了就收，不再空转。
+             */
+            val recentlyAlive = lastAliveAtMs > 0L && nowMs - lastAliveAtMs < HOSTING_GRACE_MS
             val keepOverlay = statusBarLyrics && (
                     alive || hasMedia || playConfirmPending
-                            || !aggressiveKeepAlive()
-                            || lastAliveAtMs == 0L
-                            || nowMs - lastAliveAtMs < OVERLAY_GRACE_MS)
+                            || (!restartedAfterKill && lastAliveAtMs == 0L)
+                            || recentlyAlive)
             if (keepOverlay) {
                 overlay.start()
                 // 心跳自己把那一行往前推：绘制读的是同一份时间轴，不靠 WebView 重画。
@@ -426,6 +441,20 @@ class FoliaPlaybackService : android.app.Service() {
         } catch (error: Throwable) {
             Log.w(TAG, "restore wallpaper lyrics state failed", error)
         }
+        /*
+         * 位置也接回来。进程被收掉时音频一定停了，所以把歌词时间轴冻在落盘秒数上，
+         * 不假装还在放；Web 层冷启动后推来的 playing / 新锚点会自然接过去。
+         * 没有会话快照时什么都不做，别把 0 秒硬塞进现有时间轴。
+         */
+        try {
+            val disk = SessionSnapshotStore.load(this)
+            if (disk != null && disk.positionMs > 0L) {
+                cachedPositionMs = disk.positionMs
+                top.izuna.foliamajor.wallpaper.WallpaperLyricsState.setAnchor(disk.positionMs, false)
+            }
+        } catch (error: Throwable) {
+            Log.w(TAG, "restore playback position failed", error)
+        }
     }
 
     /** 激进保活档：Web 层通过 tuning 表下发，默认关。 */
@@ -469,6 +498,14 @@ class FoliaPlaybackService : android.app.Service() {
         super.onCreate()
         running = true
         snapshotSource = this
+        // 进程被收掉 vs 正常停止：靠这个落盘标记区分，见 restartedAfterKill。
+        val hostPrefs = getSharedPreferences(HOST_PREFS, Context.MODE_PRIVATE)
+        restartedAfterKill = hostPrefs.getBoolean(KEY_SERVICE_RUNNING, false)
+        if (restartedAfterKill) {
+            Log.i(TAG, "service restarted after the process was reaped; holding lyrics until playback is confirmed")
+            hostPrefs.edit().putLong(KEY_LAST_KILLED_AT, System.currentTimeMillis()).apply()
+        }
+        hostPrefs.edit().putBoolean(KEY_SERVICE_RUNNING, true).apply()
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         // 新实例起来了：前台状态必须从零算。它是静态的，进程活着时插件读它
         // （isForegrounded）决定走 startService 还是 startForegroundService；留着上一个
@@ -497,8 +534,10 @@ class FoliaPlaybackService : android.app.Service() {
         publishNotification()
         // 状态栏歌词由前台服务托管：冷启动、或进程被回收后 START_STICKY 重跑时，
         // MainActivity 未必在场，这里自己把悬浮窗的巡检拉起来。start() 幂等。
+        // 被系统收掉后的复活例外：先收掉可能残留的那一行，等心跳确认真在放再挂。
         try {
-            top.izuna.foliamajor.wallpaper.FloatingLyricsOverlay.shared(this).start()
+            val overlay = top.izuna.foliamajor.wallpaper.FloatingLyricsOverlay.shared(this)
+            if (restartedAfterKill) overlay.stop() else overlay.start()
         } catch (error: Throwable) {
             Log.w(TAG, "floating lyrics overlay start failed", error)
         }
@@ -1026,6 +1065,12 @@ class FoliaPlaybackService : android.app.Service() {
         // ForegroundServiceDidNotStartInTimeException。（onCreate 里也重置一次，双保险。）
         foregrounded = false
         cachedNotification = null
+        // 正常收尾：下次起来就不是「被系统收掉后复活」。
+        try {
+            getSharedPreferences(HOST_PREFS, Context.MODE_PRIVATE)
+                    .edit().putBoolean(KEY_SERVICE_RUNNING, false).apply()
+        } catch (ignored: Throwable) {
+        }
         updateHostingWakeLock(false)
         if (mediaSession != null) {
             mediaSession?.setActive(false)
@@ -3340,14 +3385,16 @@ class FoliaPlaybackService : android.app.Service() {
         /** 划掉任务后的兜底自拉：只排一次，能不能起来由系统决定。 */
         private const val ACTION_RESCUE = "top.izuna.foliamajor.action.RESCUE"
         private const val RESCUE_DELAY_MS = 1_500L
-        /** 激进档：连续这么久确实没有播放迹象，才收掉空转的那行歌词。 */
-        private const val OVERLAY_GRACE_MS = 30_000L
         /** 唤醒锁单次持有上限：心跳每 2 秒续一次，断了最多再撑 1 分钟自动放开。 */
         private const val HOST_WAKE_HOLD_MS = 60_000L
         /** 最近确实在放过歌之后，还允许服务留在前台多久（挡 WebView 冻结的短暂失联）。 */
         private const val HOSTING_GRACE_MS = 60_000L
         /** 原生位置与歌词时间轴差到这个量级才重设锚点，正常播放不打扰。 */
         private const val LYRIC_ANCHOR_DRIFT_MS = 1_200L
+        /** 服务存活标记：被系统收掉时来不及写回 false，复活时据此判断。 */
+        private const val HOST_PREFS = "folia_playback_host"
+        private const val KEY_SERVICE_RUNNING = "serviceRunning"
+        private const val KEY_LAST_KILLED_AT = "lastKilledAt"
 
         /**
          * 通知栏支持哪些动作。
