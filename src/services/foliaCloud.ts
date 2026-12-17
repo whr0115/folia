@@ -26,11 +26,14 @@ export interface FoliaCloudSettings {
     enabled: boolean;
     /** 云服务地址（不含 /api）。 */
     baseUrl: string;
+    /** 第二个云服务地址（不含 /api）。留空 = 只填了一个。 */
+    baseUrl2: string;
 }
 
 export const DEFAULT_FOLIA_CLOUD_SETTINGS: FoliaCloudSettings = {
     enabled: false,
     baseUrl: DEFAULT_CLOUD_BASE_URL,
+    baseUrl2: '',
 };
 
 let cachedSettings: FoliaCloudSettings | null = null;
@@ -58,6 +61,7 @@ export const readFoliaCloudSettings = (): FoliaCloudSettings => {
     cachedSettings = {
         enabled: parsed?.enabled === undefined ? false : parsed.enabled !== false,
         baseUrl: normalizeBaseUrl(parsed?.baseUrl) || DEFAULT_CLOUD_BASE_URL,
+        baseUrl2: normalizeBaseUrl(parsed?.baseUrl2),
     };
     return { ...cachedSettings };
 };
@@ -69,6 +73,10 @@ export const updateFoliaCloudSettings = (patch: Partial<FoliaCloudSettings>): Fo
         baseUrl: patch.baseUrl === undefined
             ? current.baseUrl
             : (normalizeBaseUrl(patch.baseUrl) || DEFAULT_CLOUD_BASE_URL),
+        // 第二个允许清空：清空就是回到「只用一个地址」。
+        baseUrl2: patch.baseUrl2 === undefined
+            ? current.baseUrl2
+            : normalizeBaseUrl(patch.baseUrl2),
     };
     cachedSettings = next;
     if (typeof localStorage !== 'undefined') {
@@ -95,7 +103,28 @@ export const isFoliaCloudCacheEnabled = (): boolean => readFoliaCloudSettings().
 
 export const resolveCloudBaseUrl = (): string => readFoliaCloudSettings().baseUrl;
 
+/**
+ * 填过的云服务地址，按「第一个、第二个」的顺序，去重。
+ *
+ * 大部分代码只读第一个（resolveCloudApiUrl），双写双读的那几条走这个列表：
+ * 拉取按顺序问、先命中先用，推送每个都写一遍。
+ */
+export const resolveCloudBaseUrls = (): string[] => {
+    const settings = readFoliaCloudSettings();
+    const out: string[] = [];
+    [settings.baseUrl, settings.baseUrl2].forEach((raw) => {
+        const base = normalizeBaseUrl(raw);
+        if (base && !out.includes(base)) out.push(base);
+    });
+    return out;
+};
+
 /** `<base>/api/<path>`，`path` 里不要带前导斜杠。 */
 export const resolveCloudApiUrl = (path: string): string => (
     `${resolveCloudBaseUrl()}/api/${String(path).replace(/^\/+/, '')}`
+);
+
+/** 双写双读用：每个地址各拼一条 `<base>/api/<path>`。 */
+export const resolveCloudApiUrls = (path: string): string[] => (
+    resolveCloudBaseUrls().map((base) => `${base}/api/${String(path).replace(/^\/+/, '')}`)
 );

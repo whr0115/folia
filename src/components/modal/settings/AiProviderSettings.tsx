@@ -10,13 +10,13 @@ import {
     type AiProviderId,
 } from '../../../services/aiSettings';
 import { GEMINI_DEFAULT_API_BASE } from '../../../../shared/geminiEndpoint.mjs';
-import { resolveAiCloudCacheUrl } from '../../../services/aiCloudCache';
 import { STAGE_CACHE_KIND } from '../../../services/aiStage';
 import {
     getFoliaCloudSettingsVersion,
     readFoliaCloudSettings,
     subscribeFoliaCloudSettings,
     updateFoliaCloudSettings,
+    resolveCloudApiUrls,
 } from '../../../services/foliaCloud';
 import { createAiFetch } from '../../../services/aiNativeFetch';
 import { Select, Toggle } from './kit';
@@ -128,35 +128,37 @@ const AiProviderSettings: React.FC<AiProviderSettingsProps> = ({ settingsCardCla
         setTestState('done');
     };
 
+    /* 填了几个地址就测几个，逐个报结果：一个挂了不影响另一个。 */
     const runCacheProbe = async () => {
         setCacheProbe({ state: 'running', ok: false, text: '' });
         const startedAt = Date.now();
-        try {
-            const response = await createAiFetch()(
-                resolveAiCloudCacheUrl(STAGE_CACHE_KIND, CLOUD_CACHE_PROBE_KEY),
-                { method: 'GET', headers: { Accept: 'application/json' } },
-            );
-            if (!response.ok) {
-                setCacheProbe({
-                    state: 'done',
-                    ok: false,
-                    text: `${t('options.cloudCacheProbeFailed')} HTTP ${response.status}`,
+        const urls = resolveCloudApiUrls(`ai-cache/${STAGE_CACHE_KIND}/${CLOUD_CACHE_PROBE_KEY}`);
+        const reports: string[] = [];
+        let anyOk = false;
+        for (const url of urls) {
+            const host = url.replace(/\/api\/.*$/, '');
+            try {
+                const response = await createAiFetch()(url, {
+                    method: 'GET', headers: { Accept: 'application/json' },
                 });
-                return;
+                if (!response.ok) {
+                    reports.push(`${host} ${t('options.cloudCacheProbeFailed')} HTTP ${response.status}`);
+                    continue;
+                }
+                await response.json().catch(() => null);
+                anyOk = true;
+                reports.push(`${host} ${t('options.cloudCacheProbeOk')}`);
+            } catch (error) {
+                reports.push(`${host} ${t('options.cloudCacheProbeFailed')} ${String((error as Error)?.message ?? error)}`);
             }
-            await response.json().catch(() => null);
-            setCacheProbe({
-                state: 'done',
-                ok: true,
-                text: `${t('options.cloudCacheProbeOk')} · ${Date.now() - startedAt} ms`,
-            });
-        } catch (error) {
-            setCacheProbe({
-                state: 'done',
-                ok: false,
-                text: `${t('options.cloudCacheProbeFailed')} ${String((error as Error)?.message ?? error)}`,
-            });
         }
+        setCacheProbe({
+            state: 'done',
+            ok: anyOk,
+            text: reports.length === 0
+                ? t('options.cloudCacheProbeFailed')
+                : `${reports.join(' · ')}${anyOk ? ` · ${Date.now() - startedAt} ms` : ''}`,
+        });
     };
 
     const fieldClass = 'w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm focus:outline-none focus:border-white/30 transition-colors';
@@ -514,6 +516,25 @@ const AiProviderSettings: React.FC<AiProviderSettingsProps> = ({ settingsCardCla
                         />
                         <span className="block text-[10px] opacity-45" style={{ color: 'var(--text-secondary)' }}>
                             {t('options.cloudCacheBaseUrlDesc')}
+                        </span>
+                    </label>
+
+                    <label className="block space-y-1 text-left">
+                        <span className="text-xs opacity-60" style={{ color: 'var(--text-secondary)' }}>
+                            {t('options.cloudCacheBaseUrl2')}
+                        </span>
+                        <TextField
+                            type="text"
+                            autoComplete="off"
+                            spellCheck={false}
+                            value={cloudCache.baseUrl2}
+                            onChange={(event) => updateFoliaCloudSettings({ baseUrl2: event.target.value })}
+                            placeholder="http://192.168.1.11:3000"
+                            className={fieldClass}
+                            style={{ color: 'var(--text-primary)' }}
+                        />
+                        <span className="block text-[10px] opacity-45" style={{ color: 'var(--text-secondary)' }}>
+                            {t('options.cloudCacheBaseUrl2Desc')}
                         </span>
                     </label>
 

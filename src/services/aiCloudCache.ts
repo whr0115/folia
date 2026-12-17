@@ -1,6 +1,6 @@
 import { createAiFetch, fetchAiCacheViaNative } from './aiNativeFetch';
 import { describeAiTarget, type AiCompletionTarget } from './aiCompletion';
-import { isFoliaCloudCacheEnabled, resolveCloudApiUrl } from './foliaCloud';
+import { isFoliaCloudCacheEnabled, resolveCloudApiUrl, resolveCloudApiUrls } from './foliaCloud';
 import { dropLocalCloudEntry, forgetLocalCloudMiss, readLocalCloudEntry, readLocalCloudMiss, rememberLocalCloudMiss, writeLocalCloudEntry } from './aiCloudCacheLocal';
 import { md5 } from '../utils/md5';
 
@@ -53,12 +53,6 @@ export const resolveAiCloudCacheUrl = (kind: AiCloudCacheKind, key: string): str
     resolveCloudApiUrl(`ai-cache/${encodeURIComponent(kind)}/${encodeURIComponent(key)}`)
 );
 
-/** 精确键没命中时的兜底：按歌名要一批候选。 */
-const resolveAiCloudResolveUrl = (): string => resolveCloudApiUrl('ai-cache/resolve');
-
-/** 「云端现在有哪些歌」—— 首页「AI 主题」那一屏的歌名清单。 */
-const resolveAiCloudSongsUrl = (): string => resolveCloudApiUrl('ai-cache/songs');
-
 /**
  * 歌名清单里的一行（按歌名去重：同一首歌的几个歌词版本合起来算一首）。
  *
@@ -99,17 +93,24 @@ export const listAiCloudCacheSongs = async (
     // 搜索框里那个「AI 主题」来源：按歌名在云端筛。转义交给 URLSearchParams。
     const trimmedQuery = String(query ?? '').trim();
     if (trimmedQuery) search.set('q', trimmedQuery);
-    try {
-        const response = await createAiFetch()(`${resolveAiCloudSongsUrl()}?${search.toString()}`, {
+    /*
+     * 双写双读：按填的顺序问，第一个给出可用清单的就用它；那边空了再问下一个。
+     * 解析不动的响应不阻塞功能，跟缓存一贯的纪律一致。
+     */
+    const aiFetch = createAiFetch();
+    for (const base of resolveCloudApiUrls('ai-cache/songs')) {
+      try {
+        const response = await aiFetch(`${base}?${search.toString()}`, {
             method: 'GET',
             headers: { Accept: 'application/json' },
             signal: withTimeout(),
         });
-        if (!response.ok) return empty;
+        if (!response.ok) continue;
         const data = await response.json().catch(() => null) as {
             ok?: unknown; total?: unknown; limit?: unknown; offset?: unknown; songs?: unknown;
         } | null;
         const list = Array.isArray(data?.songs) ? data?.songs : [];
+        if (list.length === 0) continue;
         const songs: AiCloudCacheSongEntry[] = [];
         list.forEach((entry: unknown) => {
             if (!isPlainObject(entry)) return;
@@ -130,9 +131,11 @@ export const listAiCloudCacheSongs = async (
             offset: Number(data?.offset ?? offset) || offset,
             songs,
         };
-    } catch {
-        return empty;
+      } catch {
+        // 换下一个地址。
+      }
     }
+    return empty;
 };
 
 /**
@@ -335,39 +338,49 @@ export const fetchEntry = async (kind: AiCloudCacheKind, key: string): Promise<u
     /* 本地先看：这条键取过一次就不用再打扰服务器。 */
     const local = await readLocalCloudEntry(kind, key);
     if (local) return local.payload;
-    try {
-        const response = await createAiFetch()(resolveAiCloudCacheUrl(kind, key), {
-            method: 'GET',
-            headers: { Accept: 'application/json' },
-            signal: withTimeout(),
-        });
-        if (!response.ok) return null;
-        const data = await response.json().catch(() => null) as { hit?: unknown; entry?: unknown } | null;
-        const entry = data?.entry;
-        if (data?.hit !== true || !isPlainObject(entry) || !('payload' in entry)) return null;
-        /* 取到就落本地。这条路取的是「按已知键」的一条，认它作 exact —— 内容有没有被
-           早年的「强制匹配」污染，由调用方（按高亮词判定那一步）负责，不是这里。 */
-        void writeLocalCloudEntry(kind, key, entry.payload, 'exact');
-        return entry.payload;
-    } catch {
-        return null;
+    /*
+     * 双写双读：按填的顺序问，**真的命中了**才停；第一台回「没有」或连不上就问下一台。
+     * `withTimeout()` 每轮现造 —— AbortSignal 超时作废后不能给下一台复用。
+     */
+    const aiFetch = createAiFetch();
+    for (const url of resolveCloudApiUrls(
+            `ai-cache/${encodeURIComponent(kind)}/${encodeURIComponent(key)}`)) {
+        try {
+            const response = await aiFetch(url, {
+                method: 'GET', headers: { Accept: 'application/json' }, signal: withTimeout(),
+            });
+            if (!response.ok) continue;
+            const data = await response.json().catch(() => null) as { hit?: unknown; entry?: unknown } | null;
+            const entry = data?.entry;
+            if (data?.hit !== true || !isPlainObject(entry) || !('payload' in entry)) continue;
+            /* 取到就落本地。这条路取的是「按已知键」的一条，认它作 exact —— 内容有没有被
+               早年的「强制匹配」污染，由调用方（按高亮词判定那一步）负责，不是这里。 */
+            void writeLocalCloudEntry(kind, key, entry.payload, 'exact');
+            return entry.payload;
+        } catch {
+            // 换下一个地址。
+        }
     }
+    return null;
 };
 
 const fetchResolveCandidates = async (
     kind: AiCloudCacheKind,
     songTitle: string,
 ): Promise<ResolveCandidate[]> => {
-    try {
-        const response = await createAiFetch()(resolveAiCloudResolveUrl(), {
+    const aiFetch = createAiFetch();
+    for (const base of resolveCloudApiUrls('ai-cache/resolve')) {
+      try {
+        const response = await aiFetch(base, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({ kind, songTitle }),
             signal: withTimeout(),
         });
-        if (!response.ok) return [];
+        if (!response.ok) continue;
         const data = await response.json().catch(() => null) as { candidates?: unknown } | null;
         const list = Array.isArray(data?.candidates) ? data?.candidates : [];
+        if (list.length === 0) continue;
         const out: ResolveCandidate[] = [];
         list.forEach((entry: unknown) => {
             if (!isPlainObject(entry)) return;
@@ -378,10 +391,12 @@ const fetchResolveCandidates = async (
                 : [];
             out.push({ key, words });
         });
-        return out;
-    } catch {
-        return [];
+        if (out.length > 0) return out;
+      } catch {
+        // 换下一个地址。
+      }
     }
+    return [];
 };
 
 /*
@@ -480,7 +495,7 @@ export const pullAiCloudCache = async (
 
     if (wasRecentMiss(kind, key)) return { status: 'miss' };
 
-    const url = resolveAiCloudCacheUrl(kind, key);
+    const urls = resolveCloudApiUrls(`ai-cache/${encodeURIComponent(kind)}/${encodeURIComponent(key)}`);
     let data: { hit?: unknown; entry?: unknown } | null = null;
 
     /*
@@ -499,40 +514,51 @@ export const pullAiCloudCache = async (
      * 被早年「强制匹配 + 回填」写进来的，键对了内容却不是这首的。
      */
     let native: { ok: boolean; body: string } | null = null;
+    /** 有几台确实回了「这条没有」——全部都回了才不必再用网页那条问一遍。 */
+    let nativeMisses = 0;
     if (!judgeByWords) {
-        try {
-            native = await fetchAiCacheViaNative(key, url);
-        } catch {
-            native = null;
+        for (const url of urls) {
+            try {
+                const result = await fetchAiCacheViaNative(key, url);
+                if (!result) continue;
+                /* 原生回的是响应体原文：解析不出来就跟没命中一样，别让一条脏响应炸了整条链路。 */
+                let parsed: { hit?: unknown; entry?: unknown } | null = null;
+                try {
+                    parsed = JSON.parse(result.body) as { hit?: unknown; entry?: unknown };
+                } catch {
+                    parsed = null;
+                }
+                if (parsed?.hit === true) { native = result; data = parsed; break; }
+                if (result.ok) nativeMisses += 1;
+            } catch {
+                // 换下一个地址。
+            }
         }
     }
-    if (native) {
-        /* 原生真发了请求、服务端说没有：那就是没命中，不必再用网页那条再问一遍。 */
-        if (!native.ok) {
-            void rememberLocalCloudMiss(kind, key);
-            return { status: 'miss' };
-        }
-        /* 原生回的是响应体原文：解析不出来就跟没命中一样，别让一条脏响应炸了整条链路。 */
-        try {
-            data = JSON.parse(native.body) as { hit?: unknown; entry?: unknown };
-        } catch {
-            data = null;
-        }
+    /* 每个地址都由原生真发了请求、且都说没有：不必再用网页那条问一遍。 */
+    if (native === null && urls.length > 0 && nativeMisses >= urls.length) {
+        void rememberLocalCloudMiss(kind, key);
+        return { status: 'miss' };
     }
 
     if (!judgeByWords && !data) {
-        try {
-            const response = await createAiFetch()(url, {
-                method: 'GET',
-                headers: { Accept: 'application/json' },
-                signal: withTimeout(),
-            });
-            /* 没命中不再当场返回 —— 下面还有一次按歌名捞的机会。 */
-            if (response.ok) {
-                data = await response.json().catch(() => null) as { hit?: unknown; entry?: unknown } | null;
+        const aiFetch = createAiFetch();
+        for (const url of urls) {
+            try {
+                const response = await aiFetch(url, {
+                    method: 'GET',
+                    headers: { Accept: 'application/json' },
+                    signal: withTimeout(),
+                });
+                /* 没命中不再当场返回 —— 下面还有一次按歌名捞的机会。 */
+                if (response.ok) {
+                    const parsed = await response.json().catch(() => null) as { hit?: unknown; entry?: unknown } | null;
+                    if (parsed?.hit === true) { data = parsed; break; }
+                    data = parsed;
+                }
+            } catch {
+                data = null;
             }
-        } catch {
-            data = null;
         }
     }
 
@@ -636,30 +662,40 @@ export const pushAiCloudCache = async (
     if (!isFoliaCloudCacheEnabled()) return false;
     if (!/^[a-f0-9]{32}$/.test(key)) return false;
 
-    try {
-        const response = await createAiFetch()(resolveAiCloudCacheUrl(kind, key), {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({
-                payload,
-                songTitle: meta.songTitle ?? '',
-                provider: meta.target?.provider ?? '',
-                model: meta.target?.model ?? '',
-                platform: meta.platform ?? '',
-                lyricHash: meta.lyricHash ?? '',
-                isPureMusic: meta.isPureMusic === true,
-            }),
-            signal: withTimeout(),
-        });
-        /* 成功就地留一份：这首自己刚生成的，下次同键本地命中，不用再问服务器。 */
-        if (response.ok) {
-            forgetMiss(kind, key);
-            void writeLocalCloudEntry(kind, key, payload, 'own');
+    /*
+     * 双写：填了几个地址就写几遍，一个失败不影响另一个。
+     * 只要有一处写成，就当这次上传成功 —— 缓存永不阻塞功能，本地那份照常落。
+     */
+    const body = JSON.stringify({
+        payload,
+        songTitle: meta.songTitle ?? '',
+        provider: meta.target?.provider ?? '',
+        model: meta.target?.model ?? '',
+        platform: meta.platform ?? '',
+        lyricHash: meta.lyricHash ?? '',
+        isPureMusic: meta.isPureMusic === true,
+    });
+    const aiFetch = createAiFetch();
+    let pushed = false;
+    for (const url of resolveCloudApiUrls(`ai-cache/${encodeURIComponent(kind)}/${encodeURIComponent(key)}`)) {
+        try {
+            const response = await aiFetch(url, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body,
+                signal: withTimeout(),
+            });
+            if (response.ok) pushed = true;
+        } catch {
+            // 这个地址写不进去，继续写下一个。
         }
-        return response.ok;
-    } catch {
-        return false;
     }
+    /* 成功就地留一份：这首自己刚生成的，下次同键本地命中，不用再问服务器。 */
+    if (pushed) {
+        forgetMiss(kind, key);
+        void writeLocalCloudEntry(kind, key, payload, 'own');
+    }
+    return pushed;
 };
 
 /**

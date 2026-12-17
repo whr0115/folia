@@ -142,14 +142,16 @@ else; if you previously installed one, uninstall it first.
 Straight answer: **the standard mode can be killed**. Opening a memory-hungry app like WeChat, or
 leaving the screen off for a few minutes, is enough for MIUI / ColorOS / Funtouch / MagicOS to reap
 the process. The foreground service (`FoliaPlaybackService`), the `mediaPlayback` service type,
-MediaSession and `START_STICKY` are all already on — there is nothing left to add here. A vendor's
-"freeze background / clean all" rule simply does not consult any of those.
+MediaSession and `START_STICKY` are all already on. While playing, the service also holds a partial
+wake lock so the heartbeat, lyric timeline, status-bar lyric and notification lyric keep going with
+the screen off — a vendor's "freeze background / clean all" rule simply does not consult any of those.
 
 Apps like Kugou or NetEase Cloud Music survive mostly because vendors put them on a music
 allowlist checked by **package name *and* signing certificate**, which is a commercial arrangement a
-self-signed build cannot join. Their audio also lives in a native player, so the music keeps going
-when the UI dies. This fork plays through a WebView `<audio>` element: once the process goes, the sound
-goes. That is an architectural difference, not a missing switch.
+self-signed build cannot join. Our playback core is already native ExoPlayer: the foreground service
+hosts the audio and the lyric timeline, and the status-bar lyric follows the service heartbeat instead
+of waiting for WebView pushes. But the UI, the bridge and the player still share one process, so a
+vendor reap takes everything down at once. That is an architectural difference, not a missing switch.
 
 Two modes live in Settings → Connections & integrations → System lyrics:
 
@@ -161,6 +163,18 @@ Two modes live in Settings → Connections & integrations → System lyrics:
 Both modes ship in the same APK with the same signing key; only that one switch differs, so there
 is no second build to compile. Either way, tap "Allow background" / "Autostart" — that row links
 straight to the system settings.
+
+## Cloud cache: two server URLs
+
+Settings → AI lyrics config → Cloud cache now has two URL fields. The first is required; leave the
+second empty to use just one. With both filled the client does **read in order, write to both**:
+
+- reads try the first server, then the second on a miss or a connection failure;
+- anything you generate is uploaded to both, one failing does not block the other;
+- "Test connection" reports each server separately so you can see which one is down.
+
+Run `sync-server` from this repo on each machine; they keep separate SQLite files and do not have to
+agree. The switch is off by default, so no request leaves the device until you set a URL.
 
 **There is no build with a borrowed package name.** Changing `applicationId` to a commercial music
 app's name does not get you onto the allowlist (the signature will not match), but it does push the

@@ -106,6 +106,10 @@ export const O = {
         noteKey: 'options.cloudCacheBaseUrlDesc',
         available: () => !hasElectronBridge(),
     }),
+    cloudCacheBaseUrl2: option(SONG_THEME, 'cloudCacheBaseUrl2', 'options.cloudCacheBaseUrl2', {
+        noteKey: 'options.cloudCacheBaseUrl2Desc',
+        available: () => !hasElectronBridge(),
+    }),
     lyricFlat: option(VIEW, 'lyricFlat', 'options.lyricFlat', { noteKey: 'options.lyricFlatDesc' }),
     // MV 字幕来源：配 MV 时歌词用原平台的还是这条投稿的。
     mvLyricSource: option(VIEW, 'mvLyricSource', 'options.mvLyricSource', { noteKey: 'options.mvLyricSourceDesc' }),
