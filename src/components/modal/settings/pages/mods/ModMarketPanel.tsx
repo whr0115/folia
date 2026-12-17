@@ -36,10 +36,11 @@ const ORIGIN_KEY: Record<FoliumOrigin, string> = {
     qqgroup: 'mods.marketOriginQqgroup',
 };
 
-/** QQ 群模组：从 GitHub 仓库拉 zip → base64 交给原生桥安装；raw 失败自动回退 CDN。 */
-const installCommunityZip = async (zip: string): Promise<{ ok: boolean; id?: string; error?: string }> => {
+/** QQ 群模组：从 GitHub 仓库拉 zip → base64 交给原生桥安装；raw 失败自动回退 CDN。
+ *  带 sizeKb 做下载后体积比对，超限/超时都会在底层抛错，这里统一转成失败提示。 */
+const installCommunityZip = async (zip: string, sizeKb?: number | null): Promise<{ ok: boolean; id?: string; error?: string }> => {
     try {
-        const base64 = await fetchCommunityZipBase64(zip);
+        const base64 = await fetchCommunityZipBase64(zip, sizeKb);
         return await useModsStore.getState().installModFromZipFile({
             name: zip.split('/').pop() || 'mod.zip',
             base64,
@@ -100,7 +101,7 @@ const ModMarketCard: React.FC<{ entry: FoliumCatalogEntry }> = ({ entry }) => {
         setInstallNotice(null);
         try {
             const result = isCommunityZip && entry.downloadUrl
-                ? await installCommunityZip(entry.downloadUrl)
+                ? await installCommunityZip(entry.downloadUrl, entry.sizeKb)
                 : await installOfficialZip(entry);
             setInstallNotice(result.ok
                 ? { kind: 'ok', text: t('mods.marketInstalled', { id: result.id ?? entry.id }) }
@@ -217,6 +218,15 @@ const ModMarketPanel: React.FC = () => {
 
     const catalog = useMemo(() => [...communityEntries, ...FOLIUM_CATALOG], [communityEntries]);
 
+    // 分类 chip 不能只写死内置 12 类：社区（qqgroup）目录用的是另一套分类
+    // （动态背景/工具与增强/歌词样式/联网与协作/音源），写死会让社区条目在分类筛选下全部消失。
+    // 这里按内置顺序打头、再并入目录里实际出现的分类，社区新增分类也能自动带出来。
+    const categories = useMemo(() => {
+        const seen = new Set<string>(FOLIUM_CATEGORIES);
+        for (const entry of catalog) if (entry.category) seen.add(entry.category);
+        return [...seen];
+    }, [catalog]);
+
     const filtered = useMemo(() => {
         const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
         return catalog.filter(entry => {
@@ -255,7 +265,7 @@ const ModMarketPanel: React.FC = () => {
                 <div className="flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]">
                     <span className="shrink-0 text-[11px] text-[color:var(--st-t3)]">{t('mods.marketCategory')}</span>
                     <button type="button" className={chipClass(category === '')} onClick={() => { setCategory(''); setLimit(PAGE_SIZE); }}>{t('mods.marketFilterAll')}</button>
-                    {FOLIUM_CATEGORIES.map(item => (
+                    {categories.map(item => (
                         <button key={item} type="button" className={chipClass(category === item)} onClick={() => { setCategory(item); setLimit(PAGE_SIZE); }}>{item}</button>
                     ))}
                 </div>
