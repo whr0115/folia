@@ -10,6 +10,7 @@ import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
@@ -115,6 +116,18 @@ class FoliaPlaybackService : android.app.Service() {
     private var cachedNotification: Notification? = null
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    /**
+     * 后台托管用的部分唤醒锁。
+     *
+     * 前台服务只保证「进程优先级」，不保证 CPU 醒着：息屏之后系统进入 Doze，
+     * 主线程 Handler 会被挂起，2 秒一刀的心跳也就停了 —— 时间轴、状态栏歌词、
+     * 通知栏歌词、小组件全跟着停。音频走 WebView 的 <audio> 时尤其明显，因为
+     * ExoPlayer 那把 WAKE_MODE_NETWORK 只在原生播放链路上，管不到这里。
+     *
+     * 非引用计数 + 每次心跳带超时重拿：服务被收或心跳断掉时，最多再撑
+     * [HOST_WAKE_HOLD_MS] 就自动放开，不会留下一把永久耗电的锁。
+     */
+    private var hostingWakeLock: PowerManager.WakeLock? = null
     /** 有一次「乐观播放」在等确认。 */
     private var playConfirmPending = false
     /** 那次乐观播放切的那一刻的位置：冻回去要落在这儿，不能落在已经被推出去的地方。 */
@@ -200,6 +213,18 @@ class FoliaPlaybackService : android.app.Service() {
              * 5 秒一刀足够回答「还活着吗」—— 撤回判定是 10 秒，最坏晚 5 秒收通知，
              * 而主线程的唤醒次数少了一半多，后台待机功耗跟着降。
              */
+            /*
+             * 服务正在托管播放（在放、原生手上还有媒体、或状态栏歌词开着）。
+             *
+             * 这几种情况下绝不自己撤掉前台化：一旦 withdrawMediaNotification 走了
+             * stopForegroundCompat，服务就掉回普通后台优先级，紧接着就是被 ROM 收掉 ——
+             * 用户说的「切个微信回来应用重启」正是从这里开始的。
+             */
+            val nowMs = android.os.SystemClock.elapsedRealtime()
+            val hosting = alive || hasMedia || statusBarLyrics || playConfirmPending
+            /** 刚还在放、只是 WebView 一冻桥暂时失联：给一段宽限，别急着自己退前台。 */
+            val withinHostGrace = lastAliveAtMs > 0L
+                    && nowMs - lastAliveAtMs < HOSTING_GRACE_MS
             var nextDelay = IDLE_HEARTBEAT_TICK_MS
             if (alive) {
                 top.izuna.foliamajor.wallpaper.WallpaperLyricsState.heartbeat()
@@ -209,6 +234,7 @@ class FoliaPlaybackService : android.app.Service() {
                     && !top.izuna.foliamajor.player.FoliaNativePlayerPlugin.hasActiveMedia()
                     && !statusBarLyrics
                     && !aggressiveKeepAlive()
+                    && !withinHostGrace
                     && android.os.SystemClock.elapsedRealtime() - lastHeartbeatAtMs > HEARTBEAT_WITHDRAW_MS) {
                 // 只在「曾经活过」之后才收：服务刚起、桥还没连上时心跳本来就还没敲过。
                 // playConfirmPending 挡着的是「用户刚按下播放、正在等回话」那一拍。
@@ -231,7 +257,6 @@ class FoliaPlaybackService : android.app.Service() {
              * 也没在等播放确认，才认定播放真没了，把那一行收起来。用户说的
              * 「歌词还在跳、没声音」由这一档处理。
              */
-            val nowMs = android.os.SystemClock.elapsedRealtime()
             val keepOverlay = statusBarLyrics && (
                     alive || hasMedia || playConfirmPending
                             || !aggressiveKeepAlive()
@@ -239,6 +264,13 @@ class FoliaPlaybackService : android.app.Service() {
                             || nowMs - lastAliveAtMs < OVERLAY_GRACE_MS)
             if (keepOverlay) {
                 overlay.start()
+                // 心跳自己把那一行往前推：绘制读的是同一份时间轴，不靠 WebView 重画。
+                alignLyricAnchorToNative()
+                try {
+                    overlay.invalidateOverlay()
+                } catch (error: Throwable) {
+                    Log.w(TAG, "invalidate floating lyrics overlay failed", error)
+                }
                 top.izuna.foliamajor.wallpaper.WallpaperLyricsState.heartbeat()
                 lastHeartbeatAtMs = nowMs
                 nextDelay = WALLPAPER_HEARTBEAT_TICK_MS
@@ -275,6 +307,9 @@ class FoliaPlaybackService : android.app.Service() {
             } catch (error: Throwable) {
                 // 桌面不支持小组件 / 资源缺失都不该打断心跳。
             }
+
+            // 托管期间每拍把唤醒锁的超时往后推一次；不再托管立刻放开。
+            updateHostingWakeLock(hosting || aggressiveKeepAlive())
 
             mainHandler.postDelayed(this, nextDelay)
 
@@ -326,6 +361,54 @@ class FoliaPlaybackService : android.app.Service() {
         try {
             top.izuna.foliamajor.wallpaper.FloatingLyricsOverlay.shared(this).stop()
         } catch (ignored: Throwable) {
+        }
+        // 前台化都退了，没必要再为它占着 CPU。
+        updateHostingWakeLock(false)
+    }
+
+    /** 托管期间保持 CPU 醒着；不再托管就立刻放开。异常一律吞掉，别让锁影响播放。 */
+    private fun updateHostingWakeLock(hold: Boolean) {
+        try {
+            if (!hold) {
+                hostingWakeLock?.let { if (it.isHeld) it.release() }
+                hostingWakeLock = null
+                return
+            }
+            if (hostingWakeLock == null) {
+                val manager = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+                hostingWakeLock = manager.newWakeLock(
+                        PowerManager.PARTIAL_WAKE_LOCK, "folia:playback-host").apply {
+                    setReferenceCounted(false)
+                }
+            }
+            val lock = hostingWakeLock ?: return
+            // 非引用计数的锁，重复 acquire 只是把超时往后推，不会叠加持有。
+            lock.acquire(HOST_WAKE_HOLD_MS)
+        } catch (error: Throwable) {
+            Log.w(TAG, "update hosting wake lock failed", error)
+        }
+    }
+
+    /**
+     * 原生播放器在放时，拿它的真实位置校正壁纸歌词的时间轴。
+     *
+     * WebView 冻住之后 Web 层再也推不来锚点，而 WallpaperLyricsState 只会按墙钟
+     * 外推 —— 缓冲、卡顿、后台限流攒下的偏差会一直留着，状态栏歌词就慢半拍。
+     * 只在偏差超过 [LYRIC_ANCHOR_DRIFT_MS] 时才重设一次，正常播放期间不碰，
+     * 免得把「锚点 + 墙钟」这套模型又改回每 2 秒拉一次的抽搐。
+     */
+    private fun alignLyricAnchorToNative() {
+        if (!top.izuna.foliamajor.player.FoliaNativePlayerPlugin.hasActiveMedia()) return
+        val nativeMs = top.izuna.foliamajor.player.FoliaNativePlayerPlugin.currentPositionMs()
+        if (nativeMs < 0L) return
+        try {
+            val state = top.izuna.foliamajor.wallpaper.WallpaperLyricsState.get()
+            if (state.placeholderOnly || state.lines.isEmpty()) return
+            if (Math.abs(state.positionMs() - nativeMs) > LYRIC_ANCHOR_DRIFT_MS) {
+                top.izuna.foliamajor.wallpaper.WallpaperLyricsState.setAnchor(nativeMs, true)
+            }
+        } catch (error: Throwable) {
+            Log.w(TAG, "align lyric anchor failed", error)
         }
     }
 
@@ -943,6 +1026,7 @@ class FoliaPlaybackService : android.app.Service() {
         // ForegroundServiceDidNotStartInTimeException。（onCreate 里也重置一次，双保险。）
         foregrounded = false
         cachedNotification = null
+        updateHostingWakeLock(false)
         if (mediaSession != null) {
             mediaSession?.setActive(false)
             mediaSession?.release()
@@ -3258,6 +3342,12 @@ class FoliaPlaybackService : android.app.Service() {
         private const val RESCUE_DELAY_MS = 1_500L
         /** 激进档：连续这么久确实没有播放迹象，才收掉空转的那行歌词。 */
         private const val OVERLAY_GRACE_MS = 30_000L
+        /** 唤醒锁单次持有上限：心跳每 2 秒续一次，断了最多再撑 1 分钟自动放开。 */
+        private const val HOST_WAKE_HOLD_MS = 60_000L
+        /** 最近确实在放过歌之后，还允许服务留在前台多久（挡 WebView 冻结的短暂失联）。 */
+        private const val HOSTING_GRACE_MS = 60_000L
+        /** 原生位置与歌词时间轴差到这个量级才重设锚点，正常播放不打扰。 */
+        private const val LYRIC_ANCHOR_DRIFT_MS = 1_200L
 
         /**
          * 通知栏支持哪些动作。
