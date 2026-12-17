@@ -4,6 +4,7 @@
 //
 // 语言列表、切换行为、缺省回退结果与改动前完全一致：supportedLngs 仍是这五个，
 // fallbackLng 仍是 'en'，中文缺 key 的回退表只在真的加载了 zh-CN 时才 flatten。
+// 注意：本项目已重新启用模组系统，mods.* 等文案必须完整保留，不能在加载时剥离。
 
 export type AppLocale = 'en' | 'zh-CN' | 'zh-TW' | 'in' | 'vi';
 
@@ -22,36 +23,14 @@ const LOCALE_LOADERS: Record<AppLocale, () => Promise<LocaleModule>> = {
 
 const localeCache = new Map<AppLocale, Record<string, unknown>>();
 
-/*
- * P0-1：模组功能块整体移除后，这些文案键不再有任何 UI 入口消费。
- * 运行时把它们从资源树里摘掉，避免残留文案被误显示；如需连数据一起从 chunk 里
- * 消失，按 README 的「i18n 模组文案物理删除」一节处理即可。
- */
-const MOD_LOCALE_KEYS = new Set([
-    'mods', 'modManager', 'modExport', 'modMarket', 'modSystem', 'modSettings',
-    'folium', 'modInstall', 'modEnable', 'modDisable', 'modCount', 'modWarning',
-]);
-
-const stripModLocaleKeys = (node: Record<string, unknown>): void => {
-    for (const key of Object.keys(node)) {
-        if (MOD_LOCALE_KEYS.has(key)) {
-            delete node[key];
-            continue;
-        }
-        const value = node[key];
-        if (value && typeof value === 'object' && !Array.isArray(value)) {
-            stripModLocaleKeys(value as Record<string, unknown>);
-        }
-    }
-};
-
 /** 惰性加载一套文案；重复调用命中缓存，不会重复发请求 / 重复解析。 */
 export const loadLocale = async (lang: AppLocale): Promise<Record<string, unknown>> => {
     const cached = localeCache.get(lang);
     if (cached) return cached;
     const module = await LOCALE_LOADERS[lang]();
     const resources = (module.default ?? module) as Record<string, unknown>;
-    stripModLocaleKeys(resources);
+    // 模组功能已在本项目重新启用，mods.* 文案有实际 UI 入口消费。
+    // 不能再剥离这些键：否则模组设置页会把所有标签显示成原始 i18n key。
     localeCache.set(lang, resources);
     return resources;
 };

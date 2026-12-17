@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, ExternalLink, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ChevronDown, ChevronUp, Download, ExternalLink, ShieldAlert, ShieldCheck } from 'lucide-react';
 import {
     FOLIUM_CATALOG,
     FOLIUM_CATEGORIES,
@@ -11,23 +11,42 @@ import {
     type FoliumCatalogEntry,
     type FoliumOrigin,
 } from '../../../../../data/foliumCatalog';
+import {
+    COMMUNITY_CATALOG_SOURCE,
+    fetchCommunityCatalog,
+    fetchCommunityZipBase64,
+} from '../../../../../data/communityMods';
 import { FIELD_CLASS } from '../../kit';
 import { openExternalUrl } from '../../../../../utils/openExternalUrl';
+import { useModsStore } from '../../../../../mods/useModsStore';
 
 // src/components/modal/settings/pages/mods/ModMarketPanel.tsx
-// 模组市场：整份清单随包内置，离线也能翻。搜索、分类、标签、来源都在本机筛，
-// 不发请求、不依赖站点活着。「下载」带词直达官方站（站点支持 ?q=），拿到 zip 后
-// 回到「已安装」页用「导入 zip」装；Awesome-Folia 的作品直接开它自己的仓库。
-//
-// 样式沿用设置 kit 的 st-* 变量与 FIELD_CLASS，不另起一套显眼控件。
+// 官方清单随包内置、离线可翻；qqgroup 来源是上游 QQ 交流群自制模组，运行时从
+// whr0115/folia-mod 仓库拉取 catalog.json（含简介）与 zip，联网检索、一键安装。
+// 搜索、分类、标签、来源都在本机筛；官方条目「下载」带词直达官方站。
 
-const ORIGINS: FoliumOrigin[] = ['official', 'community', 'beta', 'awesome'];
+const ORIGINS: FoliumOrigin[] = ['official', 'community', 'beta', 'awesome', 'qqgroup'];
 const ORIGIN_KEY: Record<FoliumOrigin, string> = {
     official: 'mods.marketOriginOfficial',
     community: 'mods.marketOriginCommunity',
     beta: 'mods.marketOriginBeta',
     awesome: 'mods.marketOriginAwesome',
+    qqgroup: 'mods.marketOriginQqgroup',
 };
+
+/** 从 GitHub 仓库拉 zip → base64 交给原生桥安装；raw 失败自动回退 CDN。 */
+const installRemoteZip = async (downloadUrl: string): Promise<{ ok: boolean; id?: string; error?: string }> => {
+    try {
+        const base64 = await fetchCommunityZipBase64(downloadUrl);
+        return await useModsStore.getState().installModFromZipFile({
+            name: downloadUrl.split('/').pop() || 'mod.zip',
+            base64,
+        });
+    } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : 'install-failed' };
+    }
+};
+
 const PAGE_SIZE = 30;
 
 const chipClass = (active: boolean) => (
@@ -54,7 +73,24 @@ const DetailRow: React.FC<{ label: string; value: React.ReactNode }> = ({ label,
 const ModMarketCard: React.FC<{ entry: FoliumCatalogEntry }> = ({ entry }) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
+    const [installing, setInstalling] = useState(false);
+    const [installNotice, setInstallNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
     const isAwesome = entry.origin === 'awesome';
+    const remote = Boolean(entry.downloadUrl);
+
+    const handleInstall = async () => {
+        if (!entry.downloadUrl || installing) return;
+        setInstalling(true);
+        setInstallNotice(null);
+        try {
+            const result = await installRemoteZip(entry.downloadUrl);
+            setInstallNotice(result.ok
+                ? { kind: 'ok', text: t('mods.marketInstalled', { id: result.id ?? entry.id }) }
+                : { kind: 'error', text: t('mods.marketInstallFailed', { error: result.error ?? '' }) });
+        } finally {
+            setInstalling(false);
+        }
+    };
 
     return (
         <div className={`${cardClass} px-3 py-2.5`}>
@@ -70,7 +106,7 @@ const ModMarketCard: React.FC<{ entry: FoliumCatalogEntry }> = ({ entry }) => {
                 {entry.version && <span className="text-[11px] text-[color:var(--st-t3)]">v{entry.version}</span>}
             </div>
 
-            <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-[color:var(--st-t2)]">{entry.description}</p>
+            <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-[12px] leading-5 text-[color:var(--st-t2)]">{entry.description}</p>
 
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[color:var(--st-t3)]">
                 {entry.author && <span>{entry.author}</span>}
@@ -89,15 +125,33 @@ const ModMarketCard: React.FC<{ entry: FoliumCatalogEntry }> = ({ entry }) => {
                     {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                     {t('mods.marketDetail')}
                 </button>
-                <button
-                    type="button"
-                    onClick={() => void openExternalUrl(isAwesome ? (entry.sourceUrl || FOLIUM_MARKET_SITE) : foliumMarketUrl(entry.name))}
-                    className="st-t-fast inline-flex items-center gap-1 rounded-lg bg-[var(--st-fill)] px-2.5 py-1 text-[12px] text-[color:var(--st-t1)] hover:bg-[var(--st-fill2)]"
-                >
-                    <ExternalLink size={13} />
-                    {t(isAwesome ? 'mods.marketGoRepo' : 'mods.marketDownload')}
-                </button>
+                {remote ? (
+                    <button
+                        type="button"
+                        disabled={installing}
+                        onClick={() => void handleInstall()}
+                        className="st-t-fast inline-flex items-center gap-1 rounded-lg bg-[var(--st-accent)] px-2.5 py-1 text-[12px] text-white hover:opacity-90 disabled:opacity-60"
+                    >
+                        <Download size={13} />
+                        {t(installing ? 'mods.marketInstalling' : 'mods.marketInstallBundled')}
+                    </button>
+                ) : (
+                    <button
+                        type="button"
+                        onClick={() => void openExternalUrl(isAwesome ? (entry.sourceUrl || FOLIUM_MARKET_SITE) : foliumMarketUrl(entry.name))}
+                        className="st-t-fast inline-flex items-center gap-1 rounded-lg bg-[var(--st-fill)] px-2.5 py-1 text-[12px] text-[color:var(--st-t1)] hover:bg-[var(--st-fill2)]"
+                    >
+                        <ExternalLink size={13} />
+                        {t(isAwesome ? 'mods.marketGoRepo' : 'mods.marketDownload')}
+                    </button>
+                )}
             </div>
+
+            {installNotice && (
+                <p className={`mt-1.5 text-[11px] leading-4 ${installNotice.kind === 'ok' ? 'text-[color:var(--st-ok)]' : 'text-[color:var(--st-warn)]'}`}>
+                    {installNotice.text}
+                </p>
+            )}
 
             {open && (
                 <div className="mt-2 space-y-1.5 border-t border-[var(--st-line)] pt-2">
@@ -133,10 +187,21 @@ const ModMarketPanel: React.FC = () => {
     const [category, setCategory] = useState('');
     const [tag, setTag] = useState('');
     const [limit, setLimit] = useState(PAGE_SIZE);
+    const [communityEntries, setCommunityEntries] = useState<FoliumCatalogEntry[]>([]);
+
+    useEffect(() => {
+        let cancelled = false;
+        void fetchCommunityCatalog().then(entries => {
+            if (!cancelled) setCommunityEntries(entries);
+        });
+        return () => { cancelled = true; };
+    }, []);
+
+    const catalog = useMemo(() => [...communityEntries, ...FOLIUM_CATALOG], [communityEntries]);
 
     const filtered = useMemo(() => {
         const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-        return FOLIUM_CATALOG.filter(entry => {
+        return catalog.filter(entry => {
             if (origin && entry.origin !== origin) return false;
             if (category && entry.category !== category) return false;
             if (tag && !entry.tags.includes(tag)) return false;
@@ -144,7 +209,7 @@ const ModMarketPanel: React.FC = () => {
             const haystack = `${entry.name} ${entry.author} ${entry.description} ${entry.category} ${entry.tags.join(' ')}`.toLowerCase();
             return words.every(word => haystack.includes(word));
         });
-    }, [query, origin, category, tag]);
+    }, [catalog, query, origin, category, tag]);
 
     const reset = () => { setQuery(''); setOrigin(''); setCategory(''); setTag(''); setLimit(PAGE_SIZE); };
 
@@ -210,6 +275,7 @@ const ModMarketPanel: React.FC = () => {
 
             <div className="space-y-1 pt-1 text-[11px] leading-4 text-[color:var(--st-t3)]">
                 <p>{t('mods.marketSourceNote', { source: FOLIUM_CATALOG_SOURCE })}</p>
+                <p>{t('mods.marketCommunityNote', { source: COMMUNITY_CATALOG_SOURCE })}</p>
                 <p>{t('mods.marketSignatureNote')}</p>
             </div>
         </div>
