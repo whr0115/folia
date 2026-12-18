@@ -164,3 +164,16 @@
 :root[data-reduce-motion~='uiMicroMotion'] [data-card-yield] {
     transition: none;
 }
+
+/* 横屏宽窗口：胶囊展开成卡片（data-capsule=expanded / quick）时，最下一行右端是 40px 的白色播放键，
+   而面板按钮仍按收起胶囊那条 56 高的基线挂在右内边 8px 上，正好压在播放键上、只露出一小块。
+   横屏下胶囊居中且限宽 520，右下角那块在胶囊之外，所以让按钮退出挂靠、回到自己原来的位置；
+   竖屏窄屏里胶囊几乎占满宽度，让出去反而会压到别处，保持原样不动。
+   条件与 PanelHandle 里 yieldsToExpandedCapsule 的媒体查询一致。 */
+@media (orientation: landscape) and (min-width: 640px) {
+    :root[data-bottom-layout='compact'][data-capsule='expanded'] .dock-companion--panel.is-docked,
+    :root[data-bottom-layout='compact'][data-capsule='quick'] .dock-companion--panel.is-docked {
+        translate: 0 0;
+        scale: 1;
+    }
+}

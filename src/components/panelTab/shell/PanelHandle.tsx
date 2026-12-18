@@ -8,6 +8,7 @@ import { usePlayerOverlayObstacle } from '../../../hooks/usePlayerOverlayLayout'
 import { PANEL_BOTTOM_LIFT_PX } from './panelBottomBaseline';
 import { Button } from '../../ui';
 import { holdCompanionHover, releaseCompanionHover, useBottomDockStore, useIsDockCompactWithCapsule } from '../../../stores/useBottomDockStore';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 
 // src/components/panelTab/shell/PanelHandle.tsx
 // The round button at the bottom right of the playing page that opens the panel and, white, closes
@@ -59,6 +60,12 @@ const PanelHandle: React.FC<PanelHandleProps> = ({
     // 位置由 bottomDock.css 按 <html data-bottom-layout> 平移过去。挂着时没有左滑开命令面板的手势：
     // 滑轨会横在胶囊上；命令面板从点胶囊或快捷行最右那一格开。
     const isDocked = useIsDockCompactWithCapsule();
+    // 横屏胶囊展开成卡片时，最下一行右端是播放键，而挂在胶囊右内边的这颗按钮正好压上去、只露一小块。
+    // 这时按钮让位到胶囊外的右下角（位置由 bottomDock.css 按同一组属性摆），不能再拿胶囊玻璃当底。
+    // 条件与 CSS 的媒体查询一致，竖屏窄屏维持原来的挂靠，不让右下角的按钮来回跳。
+    const capsuleState = useBottomDockStore(state => state.capsule);
+    const isLandscapeWide = useMediaQuery('(orientation: landscape) and (min-width: 640px)');
+    const yieldsToExpandedCapsule = isDocked && isLandscapeWide && (capsuleState === 'expanded' || capsuleState === 'quick');
     const canSlideOpenCommandPalette = !isOpen && Boolean(onOpenCommandPalette) && !isDocked;
     // 按钮这一刻画不画（下面 AnimatePresence 的条件）。它被拿掉时浏览器不会补发 pointerleave：
     // 不在这里清掉，胶囊会一直当作还在悬停、一直展开着。
@@ -459,7 +466,7 @@ const PanelHandle: React.FC<PanelHandleProps> = ({
                             className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 transform
                                 border-none absolute right-0 top-0 z-10 ${isOpen
                     ? 'bg-white text-black shadow-lg'
-                    : isDocked
+                    : isDocked && !yieldsToExpandedCapsule
                     // 挂在胶囊上：胶囊的玻璃就是它的底，不再叠一层自己的。
                         ? `bg-transparent ${isDaylight ? 'text-zinc-900 hover:bg-black/5' : 'text-white hover:bg-white/10'}`
                         : `shadow-lg backdrop-blur-md ${isDaylight ? 'bg-white/70 text-zinc-900' : 'bg-black/40 text-white'}`}`}
