@@ -1,9 +1,9 @@
 {
-  "version": "0.7.29.11",
-  "commit": "7c420f3",
-  "date": "2026-12-09",
-  "note": "歌曲宝登录会话兜底：302 里的 Cookie 不再被重定向吃掉 [skip ci]",
-  "apk": "/workspace/.persist/folia-0.7.29.11-7c420f3-release-signed.apk",
-  "size_bytes": 151607238,
-  "sha256": "4cdcaaa2dbd9105cb4ac34109f475ec16b709de5a5616ea5728b7224bbac7b88"
+  "version": "0.7.29.13",
+  "commit": "de87b4f",
+  "date": "2026-12-19",
+  "note": "update workspace",
+  "apk": "/workspace/.persist/folia-0.7.29.13-de87b4f-release-signed.apk",
+  "size_bytes": 168974544,
+  "sha256": "04a3d185bb664e0e1baf7cfae57e143a4b18fa059f4e898ce72d8c4ff459c847"
 }

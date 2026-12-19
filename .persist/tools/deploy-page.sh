@@ -8,8 +8,8 @@ PERSIST="$REPO/.persist"
 TOOLS="$PERSIST/tools"
 TEMPLATE="$TOOLS/page-template.html"
 SITE_ID=$(cat "$TOOLS/site-id.txt")
-CLI=/data/user/plugins/trae-remote-official/deployment/0.0.43/skills/deployment/scripts/trae-deploy
-PREP=/data/user/plugins/trae-remote-official/deployment/0.0.43/skills/deployment/scripts/prepare-static-function.mjs
+CLI=/data/user/plugins/trae-remote-official/deployment/0.0.58/skills/deployment/scripts/trae-deploy
+PREP=/data/user/plugins/trae-remote-official/deployment/0.0.58/skills/deployment/scripts/prepare-static-function.mjs
 
 APK=${1:-$(ls -t "$PERSIST"/folia-*-release-signed.apk | head -1)}
 BASE=$(basename "$APK")
