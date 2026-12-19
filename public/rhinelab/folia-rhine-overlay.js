@@ -63,21 +63,27 @@
     /**
      * 把卡片矩形送出去。
      *
-     * `renderer` 就是 bundle 里那个 viewer 实例（render 钩子的第二个参数），它带着
-     * `projectCard(x, y)` —— 把卡片局部坐标投到容器像素坐标。
+     * `viewer` 是 bundle 里那个档案 viewer 实例，由帧循环探针递到 window 上，
+     * 它带着 `projectCard(x, y)` —— 把卡片局部坐标投到容器像素坐标。
      *
      * 只在值真的变了才发：这函数跟着渲染循环跑，每帧都发会把主线程压满。
      */
-    function publishCardRect(renderer) {
+    function publishCardRect() {
         if (window.parent === window) return;
-        if (!renderer || typeof renderer.projectCard !== 'function') {
-            // 钩子进来了但拿不到 projectCard：把原因带给宿主，别让它静默不显示。
-            noteFailure(renderer ? 'projectCard 缺失' : 'renderer 未传入');
+        /*
+         * render 钩子的 this 是 Three 的 WebGLRenderer，projectCard 并不在它上面，
+         * 而在档案 viewer 类里（帧循环探针把实例递到 __FOLIA_RHINE_VIEWER__）。
+         * 场景还没建好时实例可能为空，等下一帧即可，不算失败。
+         */
+        var viewer = window.__FOLIA_RHINE_VIEWER__;
+        if (!viewer) return;
+        if (typeof viewer.projectCard !== 'function') {
+            noteFailure('projectCard 缺失');
             return;
         }
         try {
-            var tl = renderer.projectCard(-CARD_HALF_W, CARD_HALF_H);
-            var br = renderer.projectCard(CARD_HALF_W, -CARD_HALF_H);
+            var tl = viewer.projectCard(-CARD_HALF_W, CARD_HALF_H);
+            var br = viewer.projectCard(CARD_HALF_W, -CARD_HALF_H);
             if (!tl || !br) {
                 noteFailure('projectCard 返回空');
                 return;
@@ -169,7 +175,7 @@
     /** bundle 每次绘制回调进来：scene 是第一个参数，this 是 renderer。 */
     function onRender(scene, renderer) {
         state.stats.renders += 1;
-        publishCardRect(renderer);
+        publishCardRect();
 
         if (!state.enabled) {
             if (state.hidden) unhideRings();

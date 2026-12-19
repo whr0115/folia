@@ -122,7 +122,7 @@ const RhineVisualOverlay: React.FC<Props> = ({ state }) => {
      * 送过来、或者可视化本身挂了。静默失败没法排查，所以这里直接在屏幕上写出是哪一环。
      * 等确认位置和显隐都对了，把 DIAGNOSTIC 关掉就行。
      */
-    const DIAGNOSTIC = true;
+    const DIAGNOSTIC = false;
     if (DIAGNOSTIC) {
         const reasons = [
             `visible=${state.visible}`,

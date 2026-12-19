@@ -29,7 +29,7 @@ const hasActiveOnlineProvider = (): boolean => {
 };
 import { openLoginWindow } from '../../../components/login/loginWindowStore';
 import { Button } from '../../../components/ui/Button';
-import { LogIn } from 'lucide-react';
+import { LogIn, Settings2 } from 'lucide-react';
 
 // src/library/suites/rhine/RhineHome.tsx
 //
@@ -476,7 +476,7 @@ const RhineHome = (props: LibraryHomeSurfaceProps): React.ReactElement => {
      * （ARCHIVE / SELECT、COLUMN 导航、SESSION AUTHORIZED、REINITIALIZE），
      * 再叠一个按钮就会压住它们；顶部这一行只有品牌标题，左边正好是空的。
      */
-    const loginButton = (
+    const cornerActions = (
         <div
             /*
              * 不要 `lattice-back`：那个类是别的 suite 给「浮在磁贴墙上」的按钮
@@ -487,7 +487,7 @@ const RhineHome = (props: LibraryHomeSurfaceProps): React.ReactElement => {
              * 身上会盖住大半个 RHINE LAB 标题。往下放到品牌块下面那一带，
              * 仍然贴着左边，不挡任何东西。
              */
-            className="absolute z-50"
+            className="absolute z-50 flex items-center gap-1.5"
             style={{
                 left: 'calc(12px + var(--folia-safe-area-left, 0px))',
                 top: 'calc(96px + var(--folia-safe-area-top, 0px))',
@@ -500,6 +500,19 @@ const RhineHome = (props: LibraryHomeSurfaceProps): React.ReactElement => {
             >
                 {t('home.login')}
             </Button>
+            {/*
+             * 应用自己的设置一级入口。
+             *
+             * iframe 右上角那颗齿轮开的是三维终端的 SYSTEM SETTINGS（画质、动画、
+             * 音频、语言），Folia 的设置只藏在它面板最下面一行。这里沿用同一颗
+             * Button、同一处位置补一颗图标按钮，直接开宿主的设置中心。
+             */}
+            <Button
+                variant="fill"
+                icon={Settings2}
+                tip={t('options.settingsWindowName', '设置')}
+                onClick={() => useSettingsModalStore.getState().openSettings('options')}
+            />
         </div>
     );
 
@@ -542,7 +555,7 @@ const RhineHome = (props: LibraryHomeSurfaceProps): React.ReactElement => {
                 />
             )}
 
-            {loginButton}
+            {cornerActions}
         </div>
     );
 };

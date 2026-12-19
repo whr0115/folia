@@ -272,7 +272,7 @@
     };
 
     /*
-     * `SELECTING FILES...` 阶段的动画。
+     * `正在检索档案...` 阶段的动画。
      *
      * 那一段（n=22 到 25.68，约 3.7 秒）原本只有打字机：一个文本节点被 slice()
      * 一点点补全，打完就静止等着，屏幕上只剩一行白字，跟前后两段（开屏有扫描线、
@@ -314,7 +314,7 @@
         var sweep = document.createElement('i');
         sweep.className = 'folia-sweep';
         var title = null;
-        var target = 'SELECTING FILES...';
+        var target = '正在检索档案...';
         var started = 0;
 
         var apply = function apply() {
@@ -322,9 +322,9 @@
             /*
              * 只读**第一个文本子节点**，不能读 title.textContent。
              *
-             * .file-title 里除了 "FILE NUMBER: " 这个文本节点，后面还有
+             * .file-title 里除了 "档案编号：" 这个文本节点，后面还有
              * <span id="selected-id">X-<span id="selected-code">001</span></span>。
-             * 读整段 textContent 会得到 "SELECTING FILES...X-001"，永远不等于
+             * 读整段 textContent 会得到 "正在检索档案...X-001"，永远不等于
              * 目标串，done 永远不成立（这就是第一版没挂上的原因）。
              */
             var node = null;

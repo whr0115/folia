@@ -31,6 +31,12 @@ const PROBES = [
         inject: 'this.render=function(M,B){try{window.__FOLIA_OVERLAY_ON_RENDER__&&window.__FOLIA_OVERLAY_ON_RENDER__(M,this)}catch(_foliaErr){console.warn("[rhine-overlay] render hook",_foliaErr)}',
     },
     {
+        label: 'viewer 实例（拿 projectCard）',
+        mark: '__FOLIA_RHINE_VIEWER__',
+        anchor: 'const s=Ye;s&&Rb.render(',
+        inject: 'const s=Ye;try{window.__FOLIA_RHINE_VIEWER__=s}catch(_foliaErr){}s&&Rb.render(',
+    },
+    {
         label: 'rotation 镜像（跟随拖动）',
         mark: '__FOLIA_OVERLAY_ON_ROTATION__',
         anchor: 'this.rotation=this.targetDetail?Ie.lerp(this.rotation,this.targetRotation,o):of(this.rotation,s,!this.motion.detailTransition);',
