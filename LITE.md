@@ -1,0 +1,43 @@
+# lite-extreme 极限精简分支
+
+从 `main` 的 `ca23b21d` 拉出，**不影响 main 与 v0.7.29.12 Release**。
+
+## 目标口径
+
+只留最基础的功能：界面 + 基础播放 + 歌词；保留状态栏/悬浮歌词、主页面配置（含四语言）、AI 接入，
+以及最小播放骨架（前台服务、Capacitor 桥、MediaSession、唤醒锁、被杀恢复与状态栏歌词心跳）。
+其余连接与集成、特效、三维主题、模组、云缓存服务器、歌曲宝、多端互控一律裁掉。
+
+## 本轮（阶段一）已删
+
+- 整屏三维主题资源 `public/rhinelab/`、内置模组 `public/mods/`、示范模组 `mods/`
+- 测试 `test/`、文档 `docs/`、开发探针与性能实验 `dev/probes|perf|folium|mcp|dedicatus|*-wgsl/`
+- 桌面端 `electron/`、`packaging/`、`build/`、`api/`、`api-ts/`、`worker/`、`deploy/`、`sync-server/`、`ci/`、`tools/`、`skills/`
+- `.github/`（工作流本就全部停用）、`img/`、`assets/`、`.persist/`、`.uploads/`
+- 多入口 HTML：`stage-client.html`（多端互控）、`mod-export.html`（模组导出）、
+  `dev-probe.html`、`qq-diag.html`、`public/folia-remote.html`
+- Playwright/Vitest/eslint/vercel/wrangler 等配置与贡献者文档若干
+
+`vite.config.ts` 的 `rollupOptions.input` 同步收成 `main` + `wallpaper` 两项；
+`package.json` 的 `build` 去掉已删的 `build:vercel-api`，直接 `vite build`。
+
+## 刻意保留的（别误删）
+
+- `dev/pinyin`、`dev/i18n`、`dev/icuFolia`、`dev/nebbia`、`dev/build`、`dev/coven`：`vite.config.ts` 的插件与构建身份依赖
+- `public/folia-cover-sw.js`、`public/runtime-config.js`、`public/icon.svg`：构建期读取/入口引用
+- `scripts/`、`shared/`、`packages/`、`native/`、`src/`、`android/`：源码与安卓容器
+- `wallpaper.html` + `src/entries/wallpaperSurface.ts`：原生桌面歌词壁纸那层 WebView，属于"悬浮歌词"
+
+## 阶段二待办（本轮未做，别假装已删）
+
+`src/` 内仍留有莱茵生命宿主、模组市场/社区分区、可视化与特效、双云缓存、歌曲宝、多端互控的**源码文件**。
+它们被静态 import 网密集引用，直接删文件会留悬空 import 导致构建失败；本阶段只断掉对应构建入口与静态资源，
+需按真机 `vite build` 报错逐个清引用，分多次提交、每次留回滚点。
+
+## 出包
+
+拉本分支，`npm run build:capacitor` 后 `cap sync android`，再用 Gradle 出包。
+`cap:sync:android` 里的 `models:android` 依赖 `scripts/fetchAndroidModels.mjs`（已保留），
+若不需要模型权重可直接 `build:capacitor` + `cap sync android`。
+
+提交带 `[skip ci]`，Actions 不会触发。

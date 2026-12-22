@@ -368,10 +368,9 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
       chunkSizeWarningLimit: 700,
       rollupOptions: {
           input: {
+            // lite-extreme：只保留主界面与动态壁纸歌词层两个入口。
+            // stage-client.html / mod-export.html 已随多端互控与模组导出一起裁掉。
             main: 'index.html',
-            stageClient: 'stage-client.html',
-            modExport: 'mod-export.html',
-            // 动态壁纸那层 WebView 加载的页面（见 src/entries/wallpaperSurface.ts）。
             wallpaper: 'wallpaper.html',
           },
         output: {
