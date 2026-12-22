@@ -23,6 +23,16 @@
 
 ## 刻意保留的（别误删）
 
+- **启动日志屏（最高优先级，禁止任何阶段裁掉）**：`index.html` 内联 ES5 兜底与启动日志屏、
+  `src/bootstrap.tsx` 的启动日志/挂载进度、`src/components/AppSplashGate.tsx`、
+  `src/utils/webViewCompat.ts` 的旧 WebView API 补齐，以及右下角「日志 v6」入口。
+  老 WebView 黑屏全靠这一屏逐行定位，删了等于失去唯一诊断手段。
+- **4 个被静态 import 的资源**（`7ce0985` 曾误删，已在后续提交补回）：
+  `assets/placeholder_cover.webp`、`assets/placeholder_cover-2.webp`（`src/components/visualizer/PreviewPlaceholder.ts`）、
+  `build/miao.png`（`src/components/modal/SettingsModal.tsx`）、
+  `electron/modSystem/foliumShared.json`（`src/mods/folium/shared.ts`）。
+  顶层 `assets/`、`build/`、`electron/` 其余文件可删，这 4 个不行，删了 `vite build` 直接报 "Could not resolve"。
+  注意 `src/assets/providers/` 是 `src/` 下的目录，与顶层 `assets/` 不是同一个，一直保留。
 - `dev/pinyin`、`dev/i18n`、`dev/icuFolia`、`dev/nebbia`、`dev/build`、`dev/coven`：`vite.config.ts` 的插件与构建身份依赖
 - `public/folia-cover-sw.js`、`public/runtime-config.js`、`public/icon.svg`：构建期读取/入口引用
 - `scripts/`、`shared/`、`packages/`、`native/`、`src/`、`android/`：源码与安卓容器
