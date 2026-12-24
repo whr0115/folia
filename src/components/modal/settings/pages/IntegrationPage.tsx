@@ -7,13 +7,13 @@ import { useStageSettingsStore } from '../../../../stores/useStageSettingsStore'
 import { Button, CopyValue, Group, Reveal, Row, Status, Toggle, Value, type SettingsOptionDef } from '../kit';
 import NavidromeRows from './integration/NavidromeRows';
 import { O, LX_SOURCE, REMOTE_UI, SERVICES, STREAMING, SYSTEM_LYRICS } from './integration/options';
-import { MARKET, M } from './integration/market';
-import MarketPage from './integration/MarketPage';
-import { openMarketPanel } from './integration/market/MarketEntryButton';
+
+
+
 import StatusBarLyricsSetting from '../StatusBarLyricsSetting';
 import AndroidColorOsLyricsSetting from '../AndroidColorOsLyricsSetting';
 import { hasElectronBridge, isCapacitorAndroid } from '../../../../platform/runtime';
-import { DesktopStageRows, WebStageRows } from './integration/StageModeRows';
+
 import SyncServerRows from './integration/SyncServerRows';
 import RemoteUiRows from './integration/RemoteUiRows';
 import { useSettingsPage } from './settingsPageContext';
@@ -26,7 +26,8 @@ import { LxSourcePanel } from '../../../lxmusic/LxSourcePanel';
 // Discord, OBS and the lyric interface exist in the desktop app only. The rows of Navidrome, the
 // sync server and stage mode are in pages/integration.
 
-export const OPTIONS: SettingsOptionDef[] = Object.values(O);
+const REMOVED_GROUP_IDS = new Set(['streaming', 'market']);
+export const OPTIONS: SettingsOptionDef[] = Object.values(O).filter(o => !REMOVED_GROUP_IDS.has(o.group.id));
 
 const OBS_GUIDE_STEPS = [1, 2, 3, 4, 5, 6];
 
@@ -92,65 +93,6 @@ const IntegrationPage: React.FC = () => {
              * 登录在通用登录面板里（首页「登录到 xxx」入口）。两边都有家了，这里不留壳。
              */}
 
-            <Group def={STREAMING}>
-                <Row option={O.transparentBackground} hint={t('options.transparentPlayerBackgroundDesc')}>
-                    <Toggle checked={transparentPlayerBackground} onChange={onToggleTransparentPlayerBackground} />
-                </Row>
-                {isElectron && obs && (
-                    <>
-                        <Row option={O.obs} hint={t('options.obsBrowserSourceDesc')}>
-                            <Toggle checked={obs.enabled} onChange={enabled => void stage.onToggleObsBrowserSource?.(enabled)} />
-                        </Row>
-                        <Reveal when={obs.enabled}>
-                            <Row sub label={t('options.obsBrowserSourceAddress')}>
-                                {obs.url ? <CopyValue value={obs.url} /> : <Value>http://127.0.0.1</Value>}
-                                <Button onClick={() => void stage.onRegenerateObsBrowserSourceToken?.()}>
-                                    {t('options.regenerateObsBrowserSourceToken')}
-                                </Button>
-                            </Row>
-                            <Row sub label={t('options.obsBrowserSourceClients')}>
-                                <Status tone={obs.clientCount > 0 ? 'ok' : undefined}>{obs.clientCount}</Status>
-                            </Row>
-                            <Row sub option={O.obsKeepAnimation} hint={t('options.obsKeepMainWindowAnimationDesc')}>
-                                <Toggle checked={obsKeepAnimation} onChange={setObsKeepAnimation} />
-                            </Row>
-                            <Row
-                                sub
-                                label={t('options.obsBrowserSourceGuideTitle')}
-                                note={(
-                                    <ol className="list-decimal space-y-0.5 pl-[18px]">
-                                        {OBS_GUIDE_STEPS.map(step => <li key={step}>{t(`options.obsBrowserSourceGuideStep${step}`)}</li>)}
-                                    </ol>
-                                )}
-                            />
-                        </Reveal>
-                    </>
-                )}
-                {isElectron && lyricApiStatus && (
-                    <>
-                        <Row option={O.lyricApi} hint={t('options.lyricApiDesc')}>
-                            {lyricApiStatus.enabled && (
-                                <Status tone={lyricApiStatus.running ? 'ok' : 'error'}>
-                                    {t(lyricApiStatus.running ? 'options.lyricApiRunning' : 'options.lyricApiUnavailable')}
-                                </Status>
-                            )}
-                            <Toggle checked={lyricApiStatus.enabled} onChange={enabled => void lyricApi.onToggle?.(enabled)} />
-                        </Row>
-                        <Reveal when={lyricApiStatus.enabled}>
-                            <Row sub label={t('options.lyricApiAddress')}>
-                                {lyricApiStatus.url
-                                    ? <CopyValue value={lyricApiStatus.url} />
-                                    : <Value>{`http://127.0.0.1:${lyricApiStatus.port}/v1/lyric`}</Value>}
-                            </Row>
-                        </Reveal>
-                        <Reveal when={lyricApiStatus.enabled && Boolean(lyricApiStatus.error)}>
-                            <Row sub label={<Status tone="error">{lyricApiStatus.error}</Status>} />
-                        </Reveal>
-                    </>
-                )}
-                {isElectron ? <DesktopStageRows /> : <WebStageRows />}
-            </Group>
-
             {/*
              * 背景与字体市场。
              *
@@ -158,15 +100,6 @@ const IntegrationPage: React.FC = () => {
              * 可视化字体选择器里的「字体市场」按钮），同一件事三个入口、行为还各不一样。
              * 现在统一收到这里，应用范围也在这里改。
              */}
-            <Group def={MARKET}>
-                <Row option={M.background} hint={t('options.backgroundMarketDesc')}>
-                    {/* 市场面板挂在 SettingsModal 顶层，这里只负责广播打开请求。 */}
-                    <Button onClick={() => openMarketPanel('background')}>
-                        {t('options.marketOpen')}
-                    </Button>
-                </Row>
-            </Group>
-
             {/*
              * 系统歌词（安卓）：酷狗式状态栏歌词（应用自己的悬浮窗，不需要 root）
              * 与 ColorOS 原生锁屏歌词（ROM 原生，也不需要 root）。

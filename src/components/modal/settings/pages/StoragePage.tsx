@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LYRIC_EXPORT_COMMAND_ID } from '../../../command-palette/commands/lyricExportCommands';
+
 import ConfirmDialog from '../../../shared/ConfirmDialog';
 import { clearAllCaches } from '../../../../services/db';
 import { isCapacitorAndroid } from '../../../../platform/runtime';
 import { refreshInstrumentalStatus } from '../../../../services/playbackEngine/nativeEqualizer';
 import { nativePlayer } from '../../../../services/playbackEngine/nativePlayerPlugin';
-import { openCommandPaletteCommand } from '../../../../stores/useAppViewStore';
+
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
-import { closeSettings } from '../../../../stores/useSettingsModalStore';
+
 import { Button, CopyValue, FoldedGroup, Group, Row, Select, Toggle, Value, useSettingsKitTheme, type SettingsOptionDef } from '../kit';
 import { useSettingsPage } from './settingsPageContext';
 import ConfigTransferRows from './storage/ConfigTransferRows';
@@ -22,7 +22,8 @@ import { BACKUP, CACHE_ROWS, CACHES, MEDIA, O } from './storage/options';
 // folded group for copying and pasting the visual settings as a config code. The cache sizes and
 // the cache folder are the settings dialog's own state.
 
-export const OPTIONS: SettingsOptionDef[] = [...Object.values(O), ...CACHE_ROWS.map(row => row.option)];
+const REMOVED_GROUP_IDS = new Set(['mediaCache', 'cacheDetails']);
+export const OPTIONS: SettingsOptionDef[] = [...Object.values(O), ...CACHE_ROWS.map(row => row.option)].filter(o => !REMOVED_GROUP_IDS.has(o.group.id));
 
 // Zero is "no ceiling", which is a real answer rather than a missing one, so it gets a name.
 const CACHE_LIMITS_GB = [1, 2, 5, 10, 20, 50, 0];
@@ -90,88 +91,6 @@ const StoragePage: React.FC = () => {
 
     return (
         <>
-            <Group def={MEDIA}>
-                <Row option={O.mediaCache} hint={t('options.enableMediaCacheDesc')}>
-                    <Toggle checked={mediaCacheEnabled} onChange={setMediaCacheEnabled} />
-                </Row>
-                {isElectron && (
-                    <>
-                        <Row
-                            option={O.cacheDirectory}
-                            hint={t(cacheDirectoryIsDefault ? 'options.cacheDirectoryDefaultHint' : 'options.cacheDirectoryCustomHint')}
-                        >
-                            {cacheDirectory ? <CopyValue value={cacheDirectory} /> : <Value>...</Value>}
-                            <Button onClick={onChooseCacheDirectory} disabled={cacheDirectoryStatus !== 'idle'}>
-                                {t('options.chooseCacheDirectory')}
-                            </Button>
-                        </Row>
-                        <Row option={O.cacheLimit} hint={t('options.mediaCacheLimitDesc')}>
-                            <Select
-                                value={String(cacheLimitGb)}
-                                options={CACHE_LIMITS_GB.map(gigabytes => ({
-                                    value: String(gigabytes),
-                                    label: gigabytes === 0 ? t('options.mediaCacheLimitNone') : `${gigabytes} GB`,
-                                }))}
-                                onChange={value => setCacheLimitGb(Number(value))}
-                            />
-                        </Row>
-                    </>
-                )}
-                <Row label={t('options.cachedSongsCount')}>
-                    <Value>{mediaCount} · {cacheSizes.media}</Value>
-                </Row>
-                {isCapacitorAndroid() && (
-                    <Row label={t('options.prebuildTracks')} hint={t('options.prebuildTracksDesc')}>
-                        <Toggle checked={prebuildTracksEnabled} onChange={setPrebuildTracksEnabled} />
-                    </Row>
-                )}
-            </Group>
-
-            <Group
-                def={CACHES}
-                action={(
-                    <Button variant="quiet" onClick={() => setClearingAll('asking')} disabled={clearingAll === 'running'}>
-                        {clearingAll === 'running' ? t('options.cacheClearing') : t('options.clearAll')}
-                    </Button>
-                )}
-            >
-                {/*
-                 * 分离出来的伴奏 / 清唱单独一行，和上面那些缓存项摆在一起 ——
-                 * 它本来就是「缓存详情」里的一份，放在媒体缓存那一组反而看不出归谁管。
-                 *
-                 * 只报大小：存了几首是个会变的数，用户看这一行只想知道占了多少地方。
-                 */}
-                {isCapacitorAndroid() && (
-                    <Row label={t('options.separationCache')} hint={t('options.separationCacheClearDesc')}>
-                        <Value>{formatCacheSize(vocalCacheBytes)}</Value>
-                        <Button onClick={() => void clearSeparationCache()} disabled={clearingSeparation}>
-                            {clearingSeparation ? t('options.cacheClearing') : t('ui.clear')}
-                        </Button>
-                    </Row>
-                )}
-                {CACHE_ROWS.map(({ category, option }) => (
-                    <Row key={category} option={option}>
-                        <Value>{cacheSizes[category]}</Value>
-                        {category === 'lyrics' && (
-                            // Named for the Ponder hint of the lyric export, which finds its entry by this attribute.
-                            <span data-ponder-lyric-export-settings-entry className="contents">
-                                <Button
-                                    onClick={() => {
-                                        openCommandPaletteCommand(LYRIC_EXPORT_COMMAND_ID);
-                                        closeSettings();
-                                    }}
-                                >
-                                    {t('lyricExport.settingsEntry')}
-                                </Button>
-                            </span>
-                        )}
-                        <Button onClick={() => onClear(category)} disabled={isCleaning === category}>
-                            {isCleaning === category ? t('options.cacheClearing') : t('ui.clear')}
-                        </Button>
-                    </Row>
-                ))}
-            </Group>
-
             <FolderWatchGroup />
 
             <FoldedGroup def={BACKUP}>

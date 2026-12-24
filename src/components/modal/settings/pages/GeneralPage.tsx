@@ -2,7 +2,7 @@ import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
-import type { AppLanguagePreference } from '../../../../i18n/config';
+
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
 import { usePlayerChromeSettingsStore } from '../../../../stores/usePlayerChromeSettingsStore';
 import { selectPonderSettingsSnapshot, usePonderStore } from '../../../../stores/usePonderStore';
@@ -19,7 +19,8 @@ import { useSettingsPage } from './settingsPageContext';
 // buttons show, the desktop app's update check (with the new version, once one is found), and the
 // hints of the Ponder tutorials.
 
-export const OPTIONS: SettingsOptionDef[] = Object.values(O);
+const REMOVED_GROUP_IDS = new Set(['languageSettings', 'ponderHints']);
+export const OPTIONS: SettingsOptionDef[] = Object.values(O).filter(o => !REMOVED_GROUP_IDS.has(o.group.id));
 
 const GeneralPage: React.FC = () => {
     const { t, i18n } = useTranslation();
@@ -53,26 +54,6 @@ const GeneralPage: React.FC = () => {
 
     return (
         <>
-            <Group def={LANGUAGE} bare>
-                <Row
-                    option={O.language}
-                    hint={languagePreference === 'system' ? t('options.appLanguageSystemHint', { language: resolvedLanguageLabel }) : undefined}
-                >
-                    <Select<AppLanguagePreference>
-                        value={languagePreference}
-                        options={[
-                            { value: 'system', label: t('options.appLanguageSystem') },
-                            { value: 'zh-CN', label: t('options.appLanguageZhCN') },
-                            { value: 'zh-TW', label: t('options.appLanguageZhTW') },
-                            { value: 'en', label: t('options.appLanguageEnUS') },
-                            { value: 'in', label: t('options.appLanguageInID') },
-                            { value: 'vi', label: t('options.appLanguageViVN') },
-                        ]}
-                        onChange={preference => void setLanguagePreference(preference)}
-                    />
-                </Row>
-            </Group>
-
             <Group def={LAUNCH}>
                 <Row option={O.autoPlay} hint={t('options.autoPlayOnLaunchDesc')} note={t('options.autoPlayOnLaunchDescSub')}>
                     <Toggle checked={autoPlay} onChange={setAutoPlay} />
@@ -140,23 +121,6 @@ const GeneralPage: React.FC = () => {
                     </Row>
                 </Group>
             )}
-
-            <Group def={PONDER}>
-                <Row option={O.ponderHints} hint={t('options.ponderHintsDesc')}>
-                    <Segmented
-                        value={ponder.ponderHintVisibility}
-                        options={[
-                            { value: 'always', label: t('options.ponderHintsAlways') },
-                            { value: 'unseen', label: t('options.ponderHintsUnseen') },
-                            { value: 'off', label: t('options.ponderHintsOff') },
-                        ]}
-                        onChange={ponder.setPonderHintVisibility}
-                    />
-                </Row>
-                <Row option={O.ponderTouchButton} hint={t('options.ponderTouchButtonDesc')}>
-                    <Toggle checked={ponder.showPonderTouchButton} onChange={ponder.setShowPonderTouchButton} />
-                </Row>
-            </Group>
 
             {isCapacitorAndroid() && (
                 <Group def={ANDROID}>

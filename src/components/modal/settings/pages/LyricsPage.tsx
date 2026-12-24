@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { useLyricMatchSources } from '../../../../hooks/useLyricMatchSources';
@@ -34,7 +34,8 @@ const O = {
     formatOrder: option(FORMATS, 'localLyricFormatOrderList', 'options.localLyricFormatOrderList'),
 };
 
-export const OPTIONS: SettingsOptionDef[] = Object.values(O);
+const REMOVED_GROUP_IDS = new Set(['lyricAdjust', 'lyricWordSegmentation', 'localLyricFormatOrder']);
+export const OPTIONS: SettingsOptionDef[] = Object.values(O).filter(o => !REMOVED_GROUP_IDS.has(o.group.id));
 
 const LyricsPage: React.FC = () => {
     const { t } = useTranslation();
@@ -118,46 +119,6 @@ const LyricsPage: React.FC = () => {
                 </Row>
             </Group>
 
-            <Group def={ADJUST}>
-                <Row option={O.globalOffset} hint={t('options.globalLyricTimelineOffsetDesc')} onClick={onOpenGlobalLyricOffsetSettings}>
-                    <Value>{`${lyric.globalOffsetMs > 0 ? '+' : ''}${lyric.globalOffsetMs} ms`}</Value>
-                </Row>
-                <Row option={O.filter} hint={t('options.lyricFilterRegexDesc')} onClick={onOpenLyricFilterSettings} />
-            </Group>
-
-            <Group def={WORDS}>
-                <Row option={O.autoAiSegmentation} note={t('options.autoAiLyricSegmentationDesc')}>
-                    <Toggle checked={lyric.autoAiSegmentation} onChange={lyric.setAutoAiSegmentation} />
-                </Row>
-            </Group>
-
-            <FoldedGroup def={FORMATS} summary={t('options.localLyricFormatOrderFirst', { format: `.${lyric.formatOrder[0]}` })}>
-                <Row
-                    option={O.formatOrder}
-                    hint={t('options.localLyricFormatOrderDesc')}
-                    below={(
-                        <OrderList
-                            items={lyric.formatOrder.map(format => ({ id: format, label: `.${format}` }))}
-                            onChange={applyFormatOrder}
-                        />
-                    )}
-                >
-                    <Button
-                        icon={RotateCcw}
-                        onClick={() => applyFormatOrder([...DEFAULT_LOCAL_LYRIC_FORMAT_ORDER])}
-                        disabled={isSameLocalLyricFormatOrder(lyric.formatOrder, DEFAULT_LOCAL_LYRIC_FORMAT_ORDER)}
-                    >
-                        {t('options.localLyricFormatOrderReset')}
-                    </Button>
-                </Row>
-                <Reveal when={needsResync}>
-                    <Row notice={t('options.localLyricFormatResyncHint')}>
-                        <Button onClick={() => void resync()} disabled={isResyncing}>
-                            {t(isResyncing ? 'options.localLyricFormatResyncing' : 'options.localLyricFormatResync')}
-                        </Button>
-                    </Row>
-                </Reveal>
-            </FoldedGroup>
         </>
     );
 };

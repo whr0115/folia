@@ -19,7 +19,11 @@
 const STORAGE_KEY = 'foliaCloudSettings.v2';
 export const FOLIA_CLOUD_SETTINGS_CHANGED_EVENT = 'folia-ai-cloud-cache-settings-changed';
 
-export const DEFAULT_CLOUD_BASE_URL = 'https://localhost';
+/**
+ * 极简分支：云服务地址 ① 写死，不允许用户修改，读出来立刻生效。
+ * 旧的 localStorage 值一律忽略 —— 升级上来的用户不该还连着 localhost 或自己填的地址。
+ */
+export const DEFAULT_CLOUD_BASE_URL = 'https://api.folia-ce.cn';
 
 export interface FoliaCloudSettings {
     /** 云缓存开关。默认关闭，自建服务时由用户在设置里打开。 */
@@ -60,7 +64,8 @@ export const readFoliaCloudSettings = (): FoliaCloudSettings => {
     }
     cachedSettings = {
         enabled: parsed?.enabled === undefined ? false : parsed.enabled !== false,
-        baseUrl: normalizeBaseUrl(parsed?.baseUrl) || DEFAULT_CLOUD_BASE_URL,
+        // 极简分支：地址 ① 写死，用户不可改；旧版本存在 localStorage 里的地址一律忽略。
+        baseUrl: DEFAULT_CLOUD_BASE_URL,
         baseUrl2: normalizeBaseUrl(parsed?.baseUrl2),
     };
     return { ...cachedSettings };
@@ -70,9 +75,8 @@ export const updateFoliaCloudSettings = (patch: Partial<FoliaCloudSettings>): Fo
     const current = readFoliaCloudSettings();
     const next: FoliaCloudSettings = {
         enabled: patch.enabled === undefined ? current.enabled : patch.enabled !== false,
-        baseUrl: patch.baseUrl === undefined
-            ? current.baseUrl
-            : (normalizeBaseUrl(patch.baseUrl) || DEFAULT_CLOUD_BASE_URL),
+        // 地址 ① 写死：忽略任何写入尝试，立刻生效的永远是 api.folia-ce.cn。
+        baseUrl: DEFAULT_CLOUD_BASE_URL,
         // 第二个允许清空：清空就是回到「只用一个地址」。
         baseUrl2: patch.baseUrl2 === undefined
             ? current.baseUrl2

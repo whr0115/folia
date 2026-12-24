@@ -56,8 +56,6 @@ export const SETTINGS_NAV_GROUP_SPECS: GroupSpec[] = [
         sections: [
             { id: 'appearance', icon: Contrast, labelKey: 'options.settingsPageAppearance' },
             { id: 'player', icon: MonitorPlay, labelKey: 'options.settingsPagePlayer' },
-            { id: 'home', icon: LayoutGrid, labelKey: 'options.settingsPageHome' },
-            { id: 'graphics', icon: Gauge, labelKey: 'options.settingsPageGraphics' },
         ],
     },
     {
@@ -73,7 +71,6 @@ export const SETTINGS_NAV_GROUP_SPECS: GroupSpec[] = [
         labelKey: 'options.settingsGroupApp',
         sections: [
             { id: 'general', icon: SlidersHorizontal, labelKey: 'options.settingsPageGeneral' },
-            { id: 'interaction', icon: Keyboard, labelKey: 'options.settingsPageInteraction' },
             { id: 'integration', icon: Link2, labelKey: 'options.settingsPageIntegration' },
             // 所有 AI 功能共用的接口与密钥：主题生成以及之后用到 AI 的地方都读这一份。
             // 网页版没有用户侧的密钥（部署自己配），所以只在桌面端出现。
@@ -93,7 +90,6 @@ export const SETTINGS_NAV_GROUP_SPECS: GroupSpec[] = [
              * 安卓 App 里要跑模组，靠的是内置的 nodejs-mobile 运行时
              * （见 android/.../mods/ 下的 NodeModHost），所以这一项不再只给桌面。
              */
-            { id: 'mods', icon: Boxes, labelKey: 'options.settingsPageMods' },
             { id: 'developer', icon: Terminal, labelKey: 'options.settingsPageDeveloper' },
         ],
     },

@@ -11,7 +11,7 @@ import { useAutomixSettingsStore } from '../../../../stores/useAutomixSettingsSt
 import { useDesktopSettingsStore } from '../../../../stores/useDesktopSettingsStore';
 import { runsOnWindows } from '../../../../utils/platform';
 import { Button, Chips, Group, Reveal, Row, Segmented, Slider, Status, Toggle, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
-import AudioOutputDeviceRow from './AudioOutputDeviceRow';
+
 import HifiSettings, { HIFI_OPTIONS } from './hifi/HifiSettings';
 import { useSettingsPage } from './settingsPageContext';
 
@@ -43,7 +43,8 @@ const O = {
     voiceInputPause: option(BEHAVIOR, 'voiceInputPause', 'options.voiceInputPause', { electronOnly: true, available: () => runsOnWindows() }),
 };
 
-export const OPTIONS: SettingsOptionDef[] = [...HIFI_OPTIONS, ...Object.values(O)];
+const REMOVED_GROUP_IDS = new Set(['audioOutputSettings']);
+export const OPTIONS: SettingsOptionDef[] = [...HIFI_OPTIONS, ...Object.values(O).filter(o => !REMOVED_GROUP_IDS.has(o.group.id))];
 
 /**
  * The pass an animation chip plays when it is switched on: a ten-second blend at 120 BPM, addressed
@@ -191,30 +192,6 @@ const PlaybackPage: React.FC = () => {
                         </Row>
                     </Reveal>
                 </Reveal>
-            </Group>
-
-            <Group def={SOUND}>
-                <AudioOutputDeviceRow option={O.outputDevice} onDeviceChange={onAudioOutputDeviceChange} />
-                <Row option={O.replayGain} note={t('options.replayGainModeDesc')}>
-                    <Segmented
-                        value={replayGainMode}
-                        options={[
-                            { value: 'off', label: t('localMusic.replayGainOff') },
-                            { value: 'auto', label: t('localMusic.replayGainAuto') },
-                            { value: 'track', label: t('localMusic.replayGainTrack') },
-                            { value: 'album', label: t('localMusic.replayGainAlbum') },
-                        ]}
-                        onChange={onReplayGainModeChange}
-                    />
-                </Row>
-                <Row option={O.fade} hint={t('options.playbackFadeDesc')}>
-                    <Toggle checked={audio.fade} onChange={audio.setFade} />
-                </Row>
-                {window.electron?.requestTranscodeFallback && (
-                    <Row option={O.transcode} hint={t('options.transcodeFallbackDesc')}>
-                        <Toggle checked={audio.transcode} onChange={audio.setTranscode} />
-                    </Row>
-                )}
             </Group>
 
             <Group def={BEHAVIOR}>

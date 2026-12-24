@@ -7,18 +7,18 @@ import { usePlayerChromeSettingsStore } from '../../../../stores/usePlayerChrome
 import { openSettings } from '../../../../stores/useSettingsModalStore';
 import { useThemeSettingsStore } from '../../../../stores/useThemeSettingsStore';
 import { useVisualizerSettingsStore } from '../../../../stores/useVisualizerSettingsStore';
-import { openAIEndpointOf } from '../../../../utils/openAIEndpoint';
+
 import { Button, FoldedGroup, Group, NumberField, Reveal, Row, Segmented, TextField, Toggle, Value, parseNumberText, type SettingsOptionDef } from '../kit';
 import { settingsAnchorSubview } from '../../../../utils/settingsAnchorModel';
 import { isCapacitorAndroid } from '../../../../platform/runtime';
 import { settingsCardClassFor } from '../settingsCardClasses';
-import AndroidForceLandscapeSetting from '../AndroidForceLandscapeSetting';
-import DeviceTypeSetting from '../DeviceTypeSetting';
-import LyricFlatSetting from '../LyricFlatSetting';
+
+
+
 import LyricsWallpaperSettingsSection from '../LyricsWallpaperSettingsSection';
 import { AI, LYRICS_WALLPAPER_OPTIONS, LYRICS, LYRICS_WALLPAPER, O, SONG_THEME, THEME, VIEW } from './appearance/options';
 import AiProviderSettings from '../AiProviderSettings';
-import { AiConnectionTestReply, useAiConnectionTest } from './AiConnectionTest';
+
 import { useSettingsPage, type AiApiKeyName } from './settingsPageContext';
 
 // src/components/modal/settings/pages/AppearancePage.tsx
@@ -29,7 +29,8 @@ import { useSettingsPage, type AiApiKeyName } from './settingsPageContext';
 // here only open them.
 
 /** What the search can find on this page: the rows declared above, plus the wallpaper section's. */
-export const OPTIONS: SettingsOptionDef[] = [...Object.values(O), ...LYRICS_WALLPAPER_OPTIONS];
+const REMOVED_GROUP_IDS = new Set(['surfaceView']);
+export const OPTIONS: SettingsOptionDef[] = [...Object.values(O), ...LYRICS_WALLPAPER_OPTIONS].filter(o => !REMOVED_GROUP_IDS.has(o.group.id));
 
 /**
  * 歌词动态壁纸那一节（fork 独有，Android 专有）。
@@ -89,13 +90,6 @@ const AppearancePage: React.FC = () => {
 
             {/* 显示那三项：排在歌词那组之后、主题之前；每行自带左右两栏的行式排布。
                 液态玻璃的开关与参数在「性能与动效」页那一组里（它同时是性能设置）。 */}
-            <Group def={VIEW}>
-                <LyricFlatSetting />
-                {/* 下面两项组件内部自行判断运行时：非安卓直接返回 null，这里不用再判端。 */}
-                <DeviceTypeSetting />
-                <AndroidForceLandscapeSetting />
-            </Group>
-
             <Group def={THEME}>
                 <Row option={O.daylight} note={t('options.followSystemThemeDesc')}>
                     <Segmented<DaylightChoice>

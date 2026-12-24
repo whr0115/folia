@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { getActiveLibrarySuiteId, isWallLibrarySuite, useActiveLibrarySuiteId } from '../../../../library/app/librarySuiteChoice';
 import { PLAYER_CONTROL_SLOT_OPTIONS } from '../../../floating-player/playerControlSlotActions';
-import FastColorPicker from '../../../shared/FastColorPicker';
+
 import { useColorPreviewThrottle } from '../../../shared/useColorPreviewThrottle';
 import { playerBottomBarLiveOffset } from '../../../../stores/motionSignals';
 import { useLatticeSettingsStore } from '../../../../stores/useLatticeSettingsStore';
@@ -19,7 +19,7 @@ import { useTypographySettingsStore } from '../../../../stores/useTypographySett
 import { ensureVideoLayerFileRestored, useVideoLayerSettingsStore, VIDEO_LAYER_OPACITY_BOUNDS } from '../../../../stores/useVideoLayerSettingsStore';
 import { PLAYER_BOTTOM_BAR_BASE_OFFSET_PX, resolvePlayerBottomBarMaxOffset } from '../../../../utils/playerBottomBarLayout';
 import { Button, FoldedGroup, Group, PictureChoice, Reveal, Row, Segmented, Select, Slider, TextField, Toggle, Value, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
-import { EntryViewPicture } from './pictures';
+
 import { useSettingsPage } from './settingsPageContext';
 
 // src/components/modal/settings/pages/PlayerPage.tsx
@@ -70,7 +70,9 @@ const O = {
     headerBlur: option(PLAYER_UI, 'playerHeaderBlur', 'options.playerHeaderBlur', { electronOnly: true }),
 };
 
-export const OPTIONS: SettingsOptionDef[] = Object.values(O);
+const REMOVED_GROUP_IDS = new Set(['playbackEntryView']);
+const REMOVED_OPTION_IDS = new Set(['autoHidePlayerChrome', 'autoHideCursorWithPlayerChrome', 'hideCursorWhenIdle']);
+export const OPTIONS: SettingsOptionDef[] = Object.values(O).filter(o => !REMOVED_GROUP_IDS.has(o.group.id) && !REMOVED_OPTION_IDS.has(o.id));
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
@@ -199,77 +201,7 @@ const PlayerPage: React.FC = () => {
 
     return (
         <>
-            <Group def={VIEW}>
-                <Row option={O.entryView} hint={t('options.playbackEntryViewDesc')}>
-                    <PictureChoice
-                        value={playbackEntryView}
-                        options={[
-                            { value: 'player', label: t('playbackEntryView.player.title'), picture: <EntryViewPicture view="player" /> },
-                            { value: 'lattice', label: t('playbackEntryView.lattice.title'), picture: <EntryViewPicture view="lattice" /> },
-                            { value: 'stay', label: t('playbackEntryView.stay.title'), picture: <EntryViewPicture view="stay" /> },
-                        ]}
-                        onChange={setPlaybackEntryView}
-                    />
-                </Row>
-                <Row option={O.wallForm} note={t('options.latticeWallFormDesc')}>
-                    <Segmented
-                        value={lattice.wallForm}
-                        options={[
-                            { value: 'poster', label: t('options.latticeWallForm_poster') },
-                            { value: 'radio', label: t('options.latticeWallForm_radio') },
-                        ]}
-                        onChange={lattice.setWallForm}
-                    />
-                </Row>
-                <Reveal when={lattice.wallForm === 'radio'}>
-                    <Row sub option={O.radioHideUpcoming} hint={t('options.latticeRadioHideUpcomingDesc')}>
-                        <Toggle checked={lattice.radioHideUpcoming} onChange={lattice.setRadioHideUpcoming} />
-                    </Row>
-                </Reveal>
-                <Row option={O.vignette} note={t('options.latticeVignetteDesc')}>
-                    <Toggle checked={lattice.vignette} onChange={lattice.setVignette} />
-                </Row>
-                <Row option={O.tint} note={t('options.latticePosterTintDesc')}>
-                    <Toggle checked={lattice.tintEnabled} onChange={lattice.setTintEnabled} />
-                </Row>
-                <Reveal when={lattice.tintEnabled}>
-                    <Row sub option={O.tintCustomColor} hint={t('options.latticePosterTintCustomColorDesc')}>
-                        <Toggle checked={lattice.tintUseCustomColor} onChange={lattice.setTintUseCustomColor} />
-                    </Row>
-                    <Reveal when={lattice.tintUseCustomColor}>
-                        <Row
-                            sub
-                            option={O.tintColor}
-                            below={(
-                                <div onPointerUpCapture={tintColorPreview.flushColor} onPointerCancelCapture={tintColorPreview.flushColor}>
-                                    <FastColorPicker color={lattice.tintColor} height={128} onChange={tintColorPreview.previewColor} />
-                                </div>
-                            )}
-                        >
-                            <Value>{lattice.tintColor.toUpperCase()}</Value>
-                        </Row>
-                    </Reveal>
-                    <Row sub option={O.tintIntensity}>
-                        <Slider value={lattice.tintIntensity} min={0} max={1} step={0.01} onChange={lattice.setTintIntensity} format={percent} />
-                    </Row>
-                </Reveal>
-                <Row option={O.badgeCurrentOnly} note={t('options.latticeBadgeCurrentOnlyDesc')}>
-                    <Toggle checked={lattice.badgeCurrentOnly} onChange={lattice.setBadgeCurrentOnly} />
-                </Row>
-            </Group>
-
             <Group def={BAR}>
-                <Row option={O.autoHide} note={t('options.autoHidePlayerChromeDesc')}>
-                    <Toggle checked={chrome.autoHide} onChange={chrome.setAutoHide} />
-                </Row>
-                <Reveal when={chrome.autoHide}>
-                    <Row sub option={O.autoHideCursor} note={t('options.autoHideCursorWithPlayerChromeDesc')}>
-                        <Toggle checked={chrome.autoHideCursor} onChange={chrome.setAutoHideCursor} />
-                    </Row>
-                </Reveal>
-                <Row option={O.idleCursorHide} note={t('options.hideCursorWhenIdleDesc')}>
-                    <Toggle checked={chrome.hideCursorWhenIdle} onChange={chrome.setHideCursorWhenIdle} />
-                </Row>
                 <Row option={O.barOffset} note={t('options.playerBottomBarOffsetDesc')}>
                     <Button
                         icon={RotateCcw}

@@ -35,9 +35,8 @@ import {
 import { Button, TextField } from '@/components/ui';
 import { ensureMachineCode } from '../../../services/foliaMachineCode';
 import { fetchFoliaCredits, type FoliaCredits } from '../../../services/foliaCredits';
-import { FOLIA_WORK_SHARE_PAGE_URL } from '../../../../shared/ai/foliawork.mjs';
-import { openExternalUrl } from '../../../utils/openExternalUrl';
-import { FoliaCheckinButton, copyMachineCode } from './pages/ai/FoliaCreditsRow';
+
+
 
 // src/components/modal/settings/AiProviderSettings.tsx
 // 安卓/网页版没有 Electron 主进程，AI 凭据由用户自己填并保存在本机 —— 这是「AI 主题」在
@@ -432,52 +431,6 @@ const AiProviderSettings: React.FC<AiProviderSettingsProps> = ({ settingsCardCla
                     {t('options.aiKeyStoredLocally')}
                 </div>
 
-                <div className="space-y-3 pt-1 text-left">
-                    {renderDirectorToggle(
-                        t('aiDirector.allowAutoMode'),
-                        t('aiDirector.allowAutoModeDesc'),
-                        directorSettings.autoOnSongChange,
-                        (next) => updateDirectorSettings({ autoOnSongChange: next }),
-                    )}
-                    {renderDirectorToggle(
-                        t('aiDirector.allowAutoParams'),
-                        t('aiDirector.allowAutoParamsDesc'),
-                        directorSettings.applyParams,
-                        (next) => updateDirectorSettings({ applyParams: next }),
-                    )}
-                </div>
-
-                <div className="space-y-2 pt-1 text-left">
-                    <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                        {t('aiDirector.blockedModes')}
-                    </div>
-                    <div className="text-xs opacity-50 max-w-[380px]" style={{ color: 'var(--text-secondary)' }}>
-                        {t('aiDirector.blockedModesDesc')}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                        {directorModes.map((mode) => {
-                            /*
-                             * 锁死的一律划掉、点不动：AI 只允许用上游自带的样式。fork 自己写的
-                             * （blank / kinetic / prompt）与模组投稿的都在这一档 —— 它们的行为只有
-                             * fork 或模组自己说得清，交出去只会让 AI 选到完全不合预期的画面。
-                             */
-                            const blocked = mode.locked || directorSettings.blockedModes.includes(mode.id);
-                            return (
-                                <Button
-                                    key={mode.id}
-                                    aria-pressed={blocked}
-                                    disabled={mode.locked}
-                                    onClick={() => toggleBlockedMode(mode.id)}
-                                    title={mode.locked ? t('aiDirector.modeLockedHint') : mode.hint}
-                                    className={`px-2.5 py-1 rounded-full border text-xs transition-opacity ${modModeIds.has(mode.id) ? 'border-[color:var(--st-accent)]/40' : (isDaylight ? 'border-black/15' : 'border-white/15')} ${blocked ? 'line-through opacity-55' : 'opacity-90'} ${mode.locked ? 'cursor-not-allowed' : ''}`}
-                                    style={{ color: 'var(--text-primary)' }}
-                                >
-                                    {mode.label}
-                                </Button>
-                            );
-                        })}
-                    </div>
-                </div>
             </div>
 
             {/* 云缓存：紧挨着 AI 歌词配置下面。用应用自带的 kit 控件，不另起一套样式。 */}
@@ -500,24 +453,15 @@ const AiProviderSettings: React.FC<AiProviderSettingsProps> = ({ settingsCardCla
                 </div>
 
                 <div className="pt-4 space-y-3">
-                    <label className="block space-y-1 text-left">
+                    {/* 极简分支：云服务地址 ① 写死 api.folia-ce.cn，不允许修改，只读展示。 */}
+                    <div className="block space-y-1 text-left">
                         <span className="text-xs opacity-60" style={{ color: 'var(--text-secondary)' }}>
                             {t('options.cloudCacheBaseUrl')}
                         </span>
-                        <TextField
-                            type="text"
-                            autoComplete="off"
-                            spellCheck={false}
-                            value={cloudCache.baseUrl}
-                            onChange={(event) => updateFoliaCloudSettings({ baseUrl: event.target.value })}
-                            placeholder="http://192.168.1.10:3000"
-                            className={fieldClass}
-                            style={{ color: 'var(--text-primary)' }}
-                        />
-                        <span className="block text-[10px] opacity-45" style={{ color: 'var(--text-secondary)' }}>
-                            {t('options.cloudCacheBaseUrlDesc')}
-                        </span>
-                    </label>
+                        <div className={`${fieldClass} opacity-70 select-all`} style={{ color: 'var(--text-primary)' }}>
+                            {cloudCache.baseUrl}
+                        </div>
+                    </div>
 
                     <label className="block space-y-1 text-left">
                         <span className="text-xs opacity-60" style={{ color: 'var(--text-secondary)' }}>
