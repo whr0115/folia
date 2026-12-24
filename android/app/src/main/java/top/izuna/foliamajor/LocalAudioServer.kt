@@ -692,13 +692,20 @@ class LocalAudioServer(context: Context) {
                         val path = if (queryAt >= 0) rawPath.substring(0, queryAt) else rawPath
                         /*
                          * 投送时的对外边界：必须「投送已打开」且只访问 `/remote-audio/` 转发地址，
-                         * 才放局域网里的音响进来。本地曲库、媒体缓存、导入文件这几路永远拒绝，
-                         * 免得为了投一首歌把整个手机曲库暴露到同一个 WiFi 上。
+                         * 或网页版 `/folia/` 这一路，才放局域网里的设备进来。本地曲库、媒体缓存、
+                         * 导入文件这几路永远拒绝，免得为了投一首歌把整个手机曲库暴露到同一个 WiFi 上。
+                         *
+                         * 网页版入口单独放行根路径 `/`（和 `/index.html`）：用户从二维码或地址栏
+                         * 拿到的是 `http://手机IP:端口`，习惯直接粘根地址；这里不放行的话，
+                         * 浏览器第一发请求就吃 403「拒绝访问」，还没走到下面的 302 跳转，
+                         * 看起来就像网页端根本没起来。跳转本身不读任何本地数据。
                          */
+                        val isRemoteUiEntry = remoteUiEnabled && (path == "/" || path == "/index.html")
+                        val isRemoteUiRoute = remoteUiEnabled && path.startsWith(REMOTE_UI_PATH_PREFIX)
                         if (!client.inetAddress.isLoopbackAddress
                             && (!allowLanClients
                                 || !(path.startsWith(REMOTE_AUDIO_PATH_PREFIX)
-                                     || (remoteUiEnabled && path.startsWith(REMOTE_UI_PATH_PREFIX))))) {
+                                     || isRemoteUiEntry || isRemoteUiRoute))) {
                             val denied = "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
                             output.write(denied.toByteArray(StandardCharsets.US_ASCII))
                             output.flush()
@@ -721,6 +728,20 @@ class LocalAudioServer(context: Context) {
                                 "Access-Control-Max-Age: 86400\r\n" +
                                 "Content-Length: 0\r\nConnection: close\r\n\r\n"
                             output.write(response.toByteArray(StandardCharsets.US_ASCII))
+                            output.flush()
+                            return
+                        }
+                        /*
+                         * 网页版入口：根地址跳到 `/folia/`。必须放在 handleRemoteUi 之前，
+                         * 页面里的 api/state、api/command 写的是相对路径，只有落在 /folia/ 下
+                         * 才会解析成 /folia/api/state；直接把页面发在根路径会让接口全 404。
+                         */
+                        if (isRemoteUiEntry && ("GET" == requestParts[0] || "HEAD" == requestParts[0])) {
+                            val redirect = "HTTP/1.1 302 Found\r\n" +
+                                "Location: " + REMOTE_UI_PATH_PREFIX + "\r\n" +
+                                "Cache-Control: no-store\r\n" +
+                                "Content-Length: 0\r\nConnection: close\r\n\r\n"
+                            output.write(redirect.toByteArray(StandardCharsets.US_ASCII))
                             output.flush()
                             return
                         }

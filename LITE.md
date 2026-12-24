@@ -80,3 +80,16 @@ Node 运行时移除后模组在安卓端已不能加载，用户可见的模组
 模型权重无需预置，首次使用时会联网下载。
 
 提交带 `[skip ci]`，Actions 不会触发。
+
+## 网页版 Folia（`/folia/`）不能丢
+
+应用本体在 `LocalAudioServer` 的随机端口上提供网页端：静态页 `public/folia-remote.html`、
+`api/state` 快照、`api/command` 指令队列；网页与 App 共用同一份曲库和播放状态。
+`7ce0985` 阶段一曾把 `public/folia-remote.html` 整块删掉，现补回（与 main 同内容），
+删了会显示「网页版 Folia 的资源没打进包里」。
+
+局域网客户端访问 `http://手机IP:端口` 时，服务现在先 302 跳到 `/folia/`：
+页面里的接口是相对路径，必须在 `/folia/` 下才解析得对。`allowLanClients` 与
+`remoteUiEnabled` 由 `FoliaNativePlugin.foliaRemotePrepare` 一起打开，
+`LocalAudioServer` 的 403 收口仍只放行 `/remote-audio/`、`/folia/` 和网页入口，
+本地曲库、媒体缓存、导入文件对局域网一律拒绝。
