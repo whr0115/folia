@@ -4,8 +4,6 @@ import { type ConfigEnv, type UserConfig, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { commandPinyinPlugin } from './dev/pinyin/commandPinyinPlugin.mjs';
 import { traditionalLocalePlugin } from './dev/i18n/traditionalLocalePlugin.mjs';
-import { icuFoliaDataPlugin } from './dev/icuFolia/icuFoliaDataPlugin.mjs';
-import { nebbiaStrokesPlugin } from './dev/nebbia/nebbiaStrokesPlugin.mjs';
 import { normalizeBuildCommit, resolveBuildKind, resolveBuildRepo, resolveDevBuildKindOverride } from './dev/build/buildIdentity.mjs';
 import { VitePWA } from 'vite-plugin-pwa';
 import { execSync } from 'child_process';
@@ -425,8 +423,6 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
       devLyricProxyPlugin(),
       commandPinyinPlugin(),
       traditionalLocalePlugin(),
-      icuFoliaDataPlugin(),
-      nebbiaStrokesPlugin(),
       react(),
       ...(isCapacitorBuild ? [] : [VitePWA({
         registerType: 'autoUpdate',

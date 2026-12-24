@@ -76,17 +76,6 @@ android {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
-            /*
-             * 模型权重（assets/models/*.onnx，合计约 182MB）不能压缩。
-             *
-             * 两个原因：
-             *   1. 它们是已经量化/压缩过的权重，aapt 的 deflate 基本压不动，
-             *      打包时白花几分钟，装到机器上还得再解一次；
-             *   2. 更关键的是首次启动要把它们解压到私有目录（ONNX Runtime 要一个
-             *      真实文件路径，AssetManager 给不了 fd），noCompress 之后这一步
-             *      就是一比一的字节拷贝，快得多。
-             */
-            noCompress 'onnx'
         }
         /*
          * 只打 arm64-v8a。
@@ -103,23 +92,6 @@ android {
          */
         ndk {
             abiFilters 'arm64-v8a'
-        }
-        /*
-         * Node 运行时（nodejs-mobile 18.20.4 移植版，见 src/main/cpp/）。
-         *
-         * Folium 模组系统分两半：渲染端的 client 入口，和主进程的 main 入口。桌面端由
-         * Electron 主进程提供后者；安卓没有主进程，所以带 Node 入口（`main`）的模组
-         * （例如 mod-market 的 catalog 抓取与下载）根本跑不起来。这里把 Node 搬进 App，
-         * 让模组的 main 入口能在真机上真的执行。
-         *
-         * ⚠️ `-DANDROID_STL=c++_shared` 不能去掉：libnode.so 依赖 libc++_shared.so，
-         * 缺了它 dlopen 会失败（UnsatisfiedLinkError）。
-         */
-        externalNativeBuild {
-            cmake {
-                arguments "-DANDROID_STL=c++_shared"
-                cppFlags "-std=c++17 -fexceptions -frtti"
-            }
         }
     }
     /*
@@ -210,25 +182,14 @@ dependencies {
     /*
      * Automix 的两个分析模型（beat_this 节拍分析、scnet 四轨分离）跑在原生这一侧。
      *
-     * 权重已经内置在 assets/models/ 里（约 96MB，构建时打包），所以这里只需要推理引擎，
-     * 不需要任何下载器 —— 用户装上就有，首次用到时把 assets 里的文件拷到私有目录即可。
+     * lite-extreme：权重不再随包内置（省约 92MB），首次用到时由 AutomixModels 从镜像下载
+     * 到私有目录并校验；这里只保留推理引擎。
      *
      * 为什么在原生算而不是 WebView 里：一次前向的中间张量到几十 MB、时间以秒计
      * （旧的 htdemucs 更是接近 500MB）。放在 WebView 里既会挤爆渲染进程的堆，也会卡住界面。
      * 用 onnxruntime-android 走 NNAPI/CPU，跑在后台线程，界面不受影响。
      */
     implementation "com.microsoft.onnxruntime:onnxruntime-android:1.31.1"
-    /*
-     * ffmpeg：安卓端没有 ffmpeg 可执行文件，模组面板那条「未找到 ffmpeg」的提示就是因为
-     * 这个。桌面端可以 spawn ffmpeg，安卓只能把 ffmpeg 编进原生库 —— 用社区维护的
-     * ffmpeg-kit fork（包名仍是 com.arthenica.ffmpegkit）。
-     *
-     * 选 full 而不是 min/gpl：min 少了 libass（歌词视频字幕）与 libmp3lame，而 -gpl 变体
-     * 带 x264/x265，是 GPL-3.0 传染性许可 —— 本应用不分发源码，用不得。full 是 LGPL-3.0。
-     *
-     * 代价：arm64 的 .so 约 30MB，APK 会明显变大（模组市场里的预览与导出都要它）。
-     */
-    implementation "dev.ffmpegkit-maintained:ffmpeg-kit-full:8.1.9"
     implementation project(':capacitor-android')
     // JVM 单测里 android.jar 的 org.json 是空壳（一调用就 "not mocked"），而设置与队列
     // 这两层的数据载体就是 JSONObject —— 它们恰恰最该被单测钉住（合并语义、队列推进）。
@@ -268,12 +229,6 @@ android {
     kotlinOptions {
         jvmTarget = '17'
     }
-    // Node 运行时的原生库（libfolia-node-native.so）与其预编译依赖（libnode.so）。
-    externalNativeBuild {
-        cmake {
-            path "src/main/cpp/CMakeLists.txt"
-        }
-    }
 }
 
 try {
@@ -307,45 +262,3 @@ tasks.register('ensureCapacitorPluginsJson') {
 }
 
 tasks.named('preBuild').configure { dependsOn 'ensureCapacitorPluginsJson' }
-
-/*
- * 内置分析权重必须真的在包里。
- *
- * Kotlin 侧的 AutomixModels 只认 assets/models/beat_this.onnx 与 scnet.int8.onnx
- * （合计约 96MB，.gitignore 里不进 git）。缺了它们 gradle 照样能打出 APK ——
- * 但那是「装上以后智能动感永远没效果、分轨永远失败」的包，而失败发生在用户手机上，
- * 构建日志里一个字都没有。所以在这里当硬错误：要么先跑 `npm run models:android`，
- * 要么显式 `-PskipAutomixModelsCheck=true` 跳过（只给明确不要这两项功能的构建用）。
- */
-tasks.register('verifyAutomixModels') {
-    doLast {
-        if (project.hasProperty('skipAutomixModelsCheck')) {
-            logger.warn('verifyAutomixModels skipped (skipAutomixModelsCheck)')
-            return
-        }
-        def dir = file('src/main/assets/models')
-        def expected = [
-            'beat_this.onnx'   : 83077778L,
-            'scnet.int8.onnx'  : 12900277L,
-        ]
-        def problems = []
-        expected.each { name, bytes ->
-            def model = new File(dir, name)
-            if (!model.isFile()) {
-                problems << "${name}: 缺失".toString()
-            } else if (model.length() != bytes) {
-                problems << "${name}: ${model.length()} 字节，应为 ${bytes}".toString()
-            }
-        }
-        if (!problems.isEmpty()) {
-            throw new GradleException(
-                "分析权重不在 assets/models 下，打出来的 APK 里智能动感与分轨会是死的：\n  "
-                + problems.join('\n  ')
-                + "\n先跑 `npm run models:android`（会从镜像下载并按 sha256 校验），"
-                + "或加 -PskipAutomixModelsCheck=true 明确跳过。"
-            )
-        }
-    }
-}
-
-tasks.named('preBuild').configure { dependsOn 'verifyAutomixModels' }

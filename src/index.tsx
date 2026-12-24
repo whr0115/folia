@@ -9,7 +9,6 @@ import { installConsoleLogCapture } from './utils/consoleLogBuffer';
 import { installDebugModule } from './services/debug/debugModule';
 import { installMemorySampleFeed } from './services/debug/memorySamples';
 import { installNativeAndroidBridge } from './services/nativeAndroidBridge';
-import { installAndroidModsBridge } from './mods/android/androidModsBridge';
 import { installPerfDiagnosticsSwitch } from './utils/frameTimingDiagnostics';
 import { setMediaDiagnosticsEnabledReader } from './utils/mediaDiagnostics';
 import { usePerfDiagnosticsStore } from './stores/usePerfDiagnosticsStore';
@@ -85,9 +84,6 @@ installDeviceProfilePreference();
 // HDR 投影：上次开着的话，镜像要在首帧之前落到 <html> 上（理由同上），剩下的横屏与
 // 亮度由它自己那 5 秒倒计时带过去 —— 那时 React 还没挂载，界面上没人看着。
 installHdrProjectionPreference();
-// 安卓模组桥：必须在任何模组 client 被 import 之前挂好 window.electron.mods。
-// 这个函数在非安卓 / 无原生插件时是 no-op，桌面端不受影响。
-installAndroidModsBridge();
 
 bootStep('bootstrap', '动态加载启动模块');
 // 动态 import 的 rejection 必须接住：模块求值期抛错（例如某个 store 启动时读不到字段）

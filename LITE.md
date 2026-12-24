@@ -44,10 +44,27 @@
 它们被静态 import 网密集引用，直接删文件会留悬空 import 导致构建失败；本阶段只断掉对应构建入口与静态资源，
 需按真机 `vite build` 报错逐个清引用，分多次提交、每次留回滚点。
 
+## 阶段三：瘦身（0.7.29.16）
+
+在「主要内容不变」的前提下继续砍 APK 体积（原包 153.8MB）：
+
+- **模型改按需下载**：`assets/models/*.onnx` 不再随包（省约 92MB）。`AutomixModels.ensureLocal`
+  首次用到时从镜像下载到私有目录并校验字节数/sha256（beat_this 走 hf-mirror / huggingface，
+  scnet 走 `yue784/folia-models`）；`scripts/fetchAndroidModels.mjs` 与 Gradle 的
+  `verifyAutomixModels` 硬校验一并移除，`cap:sync:android` 不再预取权重。
+- **移除模组 Node 运行时**：删掉 `android/app/src/main/cpp/`（含 `libnode.so` 与 JNI 源码）、
+  `assets/folia-node/`、Kotlin/Java 的 `mods/` 包与 `FoliaModsPlugin`/`ModRouteProcessor` 注册、
+  `installAndroidModsBridge()` 调用，以及 build.gradle 里的 CMake `externalNativeBuild`。
+- **移除 FFmpeg 与冗余资源**：去掉 `ffmpeg-kit-full` 依赖（5 个原生 so 不再打包）；
+  删掉 `en.ts` / `in.ts` / `vi.ts` 三套语言包（界面语言只剩 zh-CN / zh-TW）；
+  移除 icu-folia 的 jieba 词典/HMM 虚拟模块（中文分词退回 ICU 自带词典，日文仍用 BudouX）；
+  删掉 `public/nebbia-strokes.json`（雾笺笔顺数据，缺失时按设计退回字体骨架追踪）。
+- 刻意保留：`public/jizura/`（跃动 kinetic 模式的渲染页与编辑器，属于功能本体）；
+  `onnxruntime-android` 推理引擎、`public/glass-presets` 等界面资源。
+
 ## 出包
 
-拉本分支，`npm run build:capacitor` 后 `cap sync android`，再用 Gradle 出包。
-`cap:sync:android` 里的 `models:android` 依赖 `scripts/fetchAndroidModels.mjs`（已保留），
-若不需要模型权重可直接 `build:capacitor` + `cap sync android`。
+拉本分支，`npm run cap:sync:android`（等价于 `build:capacitor` + `cap sync android`），再用 Gradle 出包；
+模型权重无需预置，首次使用时会联网下载。
 
 提交带 `[skip ci]`，Actions 不会触发。

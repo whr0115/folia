@@ -42,11 +42,12 @@ const getZhFallbacks = (): Record<string, string> => {
     return zhFallbacksCache;
 };
 
-export type AppLanguagePreference = 'system' | 'en' | 'zh-CN' | 'zh-TW' | 'in' | 'vi';
+// lite-extreme：界面语言只剩中文两套（zh-CN / zh-TW），en / in / vi 已移除。
+export type AppLanguagePreference = 'system' | 'zh-CN' | 'zh-TW';
 export const APP_LANGUAGE_STORAGE_KEY = 'folia_app_language';
 
 const isSupportedManualLanguage = (value: string | null | undefined): value is Exclude<AppLanguagePreference, 'system'> => (
-  value === 'en' || value === 'zh-CN' || value === 'zh-TW' || value === 'in' || value === 'vi'
+  value === 'zh-CN' || value === 'zh-TW'
 );
 
 /*
@@ -67,23 +68,12 @@ const normalizeChineseLanguage = (value: string): 'zh-CN' | 'zh-TW' => {
 };
 
 const normalizeSupportedLanguage = (value: string | null | undefined): Exclude<AppLanguagePreference, 'system'> => {
-  if (!value) {
-    return 'en';
-  }
-
-  if (value === 'in' || value.toLowerCase().startsWith('id')) {
-    return 'in';
-  }
-
-  if (value.toLowerCase() === 'vi' || value.toLowerCase().startsWith('vi-')) {
-    return 'vi';
-  }
-
-  if (value.toLowerCase().startsWith('zh')) {
+  if (value && value.toLowerCase().startsWith('zh')) {
     return normalizeChineseLanguage(value);
   }
 
-  return 'en';
+  // 非中文系统语言统一落到简体中文（语言包只剩 zh-CN / zh-TW）。
+  return 'zh-CN';
 };
 
 /*
@@ -158,11 +148,11 @@ i18n
     // supportedLngs / fallbackLng / lng / interpolation 全部保持原值，语言列表与
     // 缺省回退结果因此与改动前完全一致。
     resources: {},
-    fallbackLng: 'en',
+    fallbackLng: 'zh-CN',
     parseMissingKeyHandler: (key: string, defaultValue?: string): string => (
       resolveMissingTranslation(getZhFallbacks(), key, defaultValue)
     ),
-    supportedLngs: ['en', 'zh-CN', 'zh-TW', 'in', 'vi'],
+    supportedLngs: ['zh-CN', 'zh-TW'],
     lng: initialLanguagePreference === 'system' ? detectSystemLanguage() : initialLanguagePreference,
     interpolation: {
       escapeValue: false
@@ -209,7 +199,7 @@ export const i18nReady: Promise<void> = (async () => {
     const initial: AppLocale = initialLanguagePreference === 'system'
         ? detectSystemLanguage()
         : initialLanguagePreference;
-    await Promise.all([ensureLocale(initial), ensureLocale('en')]);
+    await ensureLocale(initial);
     // 用到才 flatten：只有当前就是简体中文时，中文回退表才会在首屏构建。
     if (initial === 'zh-CN') getZhFallbacks();
     await i18n.changeLanguage(initial);

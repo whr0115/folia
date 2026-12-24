@@ -2,12 +2,10 @@
 //
 // Automix 两个分析模型在 Android 上的接入层。
 //
-// 与上游（RemnantCloudGodofWar/folia-android）的差别：那边的权重是可下载资源，
-// 状态全部来自 Electron 主进程（window.electron.getAutomixModelsPresent）。
-// 这个分支把它们**内置进 APK**（assets/models/，约 182MB），所以：
-//   · 没有网络下载、没有镜像、没有网盘、没有「扫描本机已有文件」；
-//   · 「安装」= 把 assets 里那份拷到应用私有目录（ONNX Runtime 要真实文件路径）；
-//   · 状态只有两种：就绪 / 未就绪，未就绪时点一下几秒内就好。
+// lite-extreme：权重不再内置进 APK（省约 92MB），而是**首次用到时按需下载**到应用私有
+// 目录（Kotlin 侧 AutomixModels.ensureLocal 负责镜像、字节数与 sha256 校验），之后一直复用。
+//   · 没有下载任务时状态只有「就绪 / 未就绪」；点使用或点安装会触发下载；
+//   · 下载进度通过 modelProgress 事件回来（host 是镜像来源）；
 //
 // 对外仍然是「每个模型能不能跑」这一个布尔值，形状与上游的
 // modelAvailability 一致，所以调用点不需要区分平台。
@@ -43,7 +41,7 @@ export type AutomixModelsStatus = {
     models: AutomixModelInfo[];
     /** 私有目录，模型落地的地方。 */
     dir: string | null;
-    /** 权重是否随包内置。这个构建恒为 true。 */
+    /** 权重是否随包内置。按需下载的构建恒为 false。 */
     bundled: boolean;
 };
 
@@ -106,12 +104,9 @@ export const isNativeModelsAvailable = (): boolean => isAndroidAppShell();
 let present: Record<AutomixModelName, boolean> = { beat_this: false, scnet: false };
 let readyDir: string | null = null;
 /*
- * 权重是否随包内置（原生 getStatus 的 `bundled`）。
- *
- * 「还没落盘」和「这个包里根本没有」是两件事：前者第一次用到时拷过来就好，
- * 后者怎么点都没用。界面上的「缺少模型」只在后者出现，所以要把这个值记下来。
+ * 权重是否随包内置（原生 getStatus 的 `bundled`）。按需下载的构建恒为 false。
  */
-let bundled = isNativeModelsAvailable();
+let bundled = false;
 
 const listeners = new Set<() => void>();
 
@@ -130,13 +125,13 @@ export const modelsPresent = (): Record<AutomixModelName, boolean> => present;
 export const modelCanRun = (name: AutomixModelName): boolean => present[name];
 
 /**
- * 这个模型最终能不能跑：已经落盘，或者权重就在包里、第一次用到时拷得出来。
+ * 这个模型最终能不能跑：已经落盘，或者当前环境支持按需下载。
  *
- * 与 `modelCanRun` 分开：那个是同步的「此刻」，这个给界面判断要不要显示
- * 「本次安装缺少模型」—— 安卓内置权重的构建里，首次启动时它仍然是 true。
+ * 按需下载的构建里，未落盘时首次用到会自动下载（原生 ensureLocal），所以界面能力判断
+ * 仍然为 true，不会因为还没下载就把智能动感/分轨入口藏掉。
  */
 export const modelWillBeAvailable = (name: AutomixModelName): boolean => (
-    present[name] || (bundled && isNativeModelsAvailable())
+    present[name] || isNativeModelsAvailable()
 );
 
 /** 模型落地的目录（给设置页显示）。 */
@@ -197,9 +192,9 @@ export const fetchModelsStatus = async (): Promise<AutomixModelsStatus | null> =
 const installing = new Map<AutomixModelName, Promise<boolean>>();
 
 /**
- * 让某个模型可用。内置的权重，这里是「从 assets 拷到私有目录」。
+ * 让某个模型可用。未下载时从镜像下载并校验（需要联网，可能要几十秒）。
  *
- * 返回 false 表示失败（空间不足、assets 缺失等），调用方应当把错误显示出来
+ * 返回 false 表示失败（网络、空间不足、校验不过等），调用方应当把错误显示出来
  * 而不是假装安装成功 —— 一个永远停在「安装中」的界面比报错更难查。
  */
 export const installModel = async (name: AutomixModelName): Promise<boolean> => {

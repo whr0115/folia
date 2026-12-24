@@ -1,24 +1,19 @@
 // src/i18n/localeLoaders.ts
-// P0-2：语言包按当前语言动态 import，不再把 en / zh-CN / zh-TW / in / vi 五套
-// 一起塞进首屏 browser chunk。zh-TW 仍是构建期虚拟模块（dev/i18n/traditionalLocalePlugin.mjs）。
+// lite-extreme：只保留中文两套（zh-CN 主文案、zh-TW 构建期虚拟模块），
+// en / in / vi 三套语言包已移除，不再打进 APK。
 //
-// 语言列表、切换行为、缺省回退结果与改动前完全一致：supportedLngs 仍是这五个，
-// fallbackLng 仍是 'en'，中文缺 key 的回退表只在真的加载了 zh-CN 时才 flatten。
-// 注意：本项目已重新启用模组系统，mods.* 等文案必须完整保留，不能在加载时剥离。
+// 语言包按当前语言动态 import，用到哪套才解析哪套。
 
-export type AppLocale = 'en' | 'zh-CN' | 'zh-TW' | 'in' | 'vi';
+export type AppLocale = 'zh-CN' | 'zh-TW';
 
-export const APP_LANGUAGES: readonly AppLocale[] = ['en', 'zh-CN', 'zh-TW', 'in', 'vi'] as const;
+export const APP_LANGUAGES: readonly AppLocale[] = ['zh-CN', 'zh-TW'] as const;
 
 type LocaleModule = { default?: Record<string, unknown> } & Record<string, unknown>;
 
 // 不带 eager：Vite/Rolldown 会为每套文案切一个独立 chunk，用到哪套才解析哪套。
 const LOCALE_LOADERS: Record<AppLocale, () => Promise<LocaleModule>> = {
-    en: () => import('./locales/en.ts'),
     'zh-CN': () => import('./locales/zh-CN.ts'),
     'zh-TW': () => import('virtual:folia-locale-zh-TW'),
-    in: () => import('./locales/in.ts'),
-    vi: () => import('./locales/vi.ts'),
 };
 
 const localeCache = new Map<AppLocale, Record<string, unknown>>();

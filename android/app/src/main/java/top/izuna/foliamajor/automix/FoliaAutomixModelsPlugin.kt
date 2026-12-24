@@ -13,15 +13,14 @@ import java.nio.ByteOrder
 import java.util.concurrent.Executors
 
 /**
- * 把内置的 Automix 模型状态与推理能力暴露给 Web 层。
+ * 把 Automix 的分析模型状态与推理能力暴露给 Web 层。
  *
- * 与上游（Electron）的窗口 API 一一对应，但**没有真正意义上的下载**：
- * 权重在 APK 的 assets 里，`download` 在这个实现里就是「从 assets 拷到私有目录」，
- * 因此通常几秒内完成，也永远不会因为网络失败。
+ * lite-extreme：权重不再内置在 APK 的 assets 里，`download` 会真正按镜像下载
+ * （见 [AutomixModels.ensureLocal]），需要联网；推理能力本身不变。
  *
  * 方法：
  *   · getStatus      → 两个模型各自是否就绪、字节数、私有目录
- *   · download       → 把某个模型从 assets 落到私有目录（等价于「安装」）
+ *   · download       → 下载某个模型并校验（等价于「安装」）
  *   · remove         → 删掉私有目录里的副本
  *   · verify         → 用 sha256 校验落盘的那份
  *   · analyzeBeats   → beat_this 出节拍网格
@@ -122,8 +121,8 @@ class FoliaAutomixModelsPlugin : Plugin() {
                     "dir",
                     AutomixModels.fileFor(context, AutomixModels.BEAT_THIS).parentFile?.absolutePath,
                 )
-                // 内置：这个构建永远不需要联网取权重，前端据此不显示任何「下载失败」入口。
-                result.put("bundled", true)
+                // 权重不随包内置，首次用到时联网下载；前端据此显示「下载」而不是「准备」。
+                result.put("bundled", false)
                 call.resolve(result)
             } catch (error: Exception) {
                 call.reject("读取模型状态失败: ${error.message}", error)
@@ -153,7 +152,7 @@ class FoliaAutomixModelsPlugin : Plugin() {
                         event.put("status", "downloading")
                         event.put("received", received)
                         event.put("total", total)
-                        event.put("host", "bundled")
+                        event.put("host", "mirror")
                         notifyListeners("modelProgress", event)
                     }
                 }

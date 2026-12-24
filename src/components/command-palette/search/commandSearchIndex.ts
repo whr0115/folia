@@ -1,11 +1,8 @@
 import { PINYIN_BY_PHRASE } from 'virtual:folia-command-pinyin';
-import en from '../../../i18n/locales/en';
 import zhCN from '../../../i18n/locales/zh-CN';
 import zhTW from 'virtual:folia-locale-zh-TW';
-import ind from '../../../i18n/locales/in';
-import vi from '../../../i18n/locales/vi';
 import type { CommandPaletteCommand } from '../types';
-import { normalizeSearchText, splitWords } from './normalize';
+import { normalizeSearchText } from './normalize';
 
 // src/components/command-palette/search/commandSearchIndex.ts
 // 把命令注册表编译成检索用的索引：每条命令一份预规范化的触发词、拼音首字母和语料。
@@ -21,17 +18,11 @@ import { normalizeSearchText, splitWords } from './normalize';
 type LocaleCommandText = Record<string, { title?: string; description?: string }>;
 
 const LOCALE_COMMAND_TEXT: Record<string, LocaleCommandText> = {
-    en: ((en as any).commandPalette?.commands ?? {}) as LocaleCommandText,
     'zh-CN': ((zhCN as any).commandPalette?.commands ?? {}) as LocaleCommandText,
     'zh-TW': ((zhTW as any).commandPalette?.commands ?? {}) as LocaleCommandText,
-    in: ((ind as any).commandPalette?.commands ?? {}) as LocaleCommandText,
-    vi: ((vi as any).commandPalette?.commands ?? {}) as LocaleCommandText,
 };
 
 const CJK = /[一-鿿㐀-䶿]/;
-
-/** 触发词最短要求：英文标题里的单字/双字词（of、to、a）当触发词只会制造噪声。 */
-const MIN_TITLE_WORD_LENGTH = 3;
 
 export type CommandSearchEntry = {
     command: CommandPaletteCommand;
@@ -115,25 +106,11 @@ const buildEntry = (command: CommandPaletteCommand, locale: string): CommandSear
         pushPinyin(triggers, initials, keyword);
     });
 
-    const englishText = localeText('en', command.id);
-    const activeText = locale === 'en' ? undefined : localeText(locale, command.id);
+    // lite-extreme：英文语言包已移除，不再有恒定入索引的英文标题（英文同义词仍可搜）。
     const chineseText = localeText('zh-CN', command.id);
+    const activeText = locale === 'zh-CN' ? undefined : localeText(locale, command.id);
 
-    // 2. 英文标题恒定入索引：删掉手写英文别名后，中文界面下仍要能用英文搜到。
-    if (englishText?.title) {
-        pushUnique(triggers, englishText.title);
-        splitWords(normalizeSearchText(englishText.title))
-            .map(word => word.replace(/[^a-z0-9+.-]/g, ''))
-            .filter(word => word.length >= MIN_TITLE_WORD_LENGTH)
-            .forEach(word => titleWords.add(word));
-        haystackParts.push(englishText.title);
-        fuzzyParts.push(englishText.title);
-    }
-    if (englishText?.description) {
-        haystackParts.push(englishText.description);
-    }
-
-    // 3. 当前语言的文案。
+    // 2. 当前语言的文案。
     if (activeText?.title) {
         pushUnique(triggers, activeText.title);
         haystackParts.push(activeText.title);
@@ -173,7 +150,6 @@ const buildEntry = (command: CommandPaletteCommand, locale: string): CommandSear
      * 退一步才用人写的英文同义词，且**按作者写下的顺序**取——不是按长度。再退一步才是 id。
      * 生成的拼音永远不会进这个字段：这里根本不看 triggerList。
      */
-    const englishTitleTerm = normalizeSearchText(englishText?.title ?? '');
     const authoredAsciiKeyword = command.keywords
         .map(keyword => normalizeSearchText(keyword))
         .find(keyword => keyword && /^[a-z0-9][a-z0-9 .+-]*$/.test(keyword));
@@ -185,7 +161,7 @@ const buildEntry = (command: CommandPaletteCommand, locale: string): CommandSear
         initials: [...initials].sort(byLength),
         haystack: normalizeSearchText(haystackParts.join(' | ')),
         fuzzyTargets,
-        primaryTerm: englishTitleTerm || authoredAsciiKeyword || command.id,
+        primaryTerm: authoredAsciiKeyword || command.id,
     };
 };
 
@@ -255,7 +231,7 @@ const indexCache = new WeakMap<CommandPaletteCommand[], Map<string, CommandSearc
 
 export const getCommandSearchIndex = (
     commands: CommandPaletteCommand[],
-    locale = 'en',
+    locale = 'zh-CN',
 ): CommandSearchIndex => {
     let byLocale = indexCache.get(commands);
     if (!byLocale) {
@@ -277,7 +253,7 @@ export const getCommandSearchIndex = (
 export const findCommandsByTrigger = (
     commands: CommandPaletteCommand[],
     term: string,
-    locale = 'en',
+    locale = 'zh-CN',
 ): CommandPaletteCommand[] => (
     getCommandSearchIndex(commands, locale).triggerIndex.get(normalizeSearchText(term)) ?? []
 );
@@ -286,5 +262,5 @@ export const findCommandsByTrigger = (
 export const getCommandPrimaryTerm = (
     commands: CommandPaletteCommand[],
     command: CommandPaletteCommand,
-    locale = 'en',
+    locale = 'zh-CN',
 ): string => getCommandSearchIndex(commands, locale).byId.get(command.id)?.primaryTerm ?? command.id;

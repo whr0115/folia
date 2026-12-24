@@ -39,15 +39,10 @@ const GeneralPage: React.FC = () => {
     const ponder = usePonderStore(useShallow(selectPonderSettingsSnapshot));
 
     const resolvedLanguage = i18n.resolvedLanguage;
+    // lite-extreme：语言包只剩 zh-CN / zh-TW。
     const resolvedLanguageLabel = resolvedLanguage === 'zh-TW'
         ? t('options.appLanguageZhTW')
-        : resolvedLanguage?.startsWith('zh')
-            ? t('options.appLanguageZhCN')
-            : resolvedLanguage === 'in' || resolvedLanguage?.startsWith('id')
-                ? t('options.appLanguageInID')
-                : resolvedLanguage === 'vi'
-                    ? t('options.appLanguageViVN')
-                    : t('options.appLanguageEnUS');
+        : t('options.appLanguageZhCN');
 
     const isInternalBuild = electronSettings.UPDATE_CHANNEL === 'internal';
     const autoUpdateSupported = Boolean(updateStatus?.autoUpdateSupported);
