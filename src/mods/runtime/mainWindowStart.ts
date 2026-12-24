@@ -1,7 +1,6 @@
 import { isModsBridgeAvailable, reportModsStartAlive, reportModsStartSettled } from '../ipc';
 import { initFoliumClients, onFoliumClientStarted } from './clientLoader';
 import { installFoliumCommandPaletteSync } from '../folium/registries/commandPaletteSync';
-import { installFoliumFaultNotice } from './faultNotice';
 import { installFoliumHostEvents } from './hostEvents';
 import { installFoliumHostAccount } from './hostAccount';
 import { installFoliumHostOmni } from './omni/hostOmni';
@@ -67,7 +66,6 @@ export const startFoliumForMainWindow = async ({ firstScreenWaitMs }: FoliumMain
     // Folium 1.8 `folium.visualizer`: likewise before any client starts.
     installFoliumHostVisualizer();
     // Before the clients start: a mod that fails while starting is announced too.
-    installFoliumFaultNotice();
     // On time or late: a saved selection comes back when the mod that provides it is up.
     onFoliumClientStarted(restoreSavedFoliumSelections);
     // Said before the first client starts, then every second until the start has ended.

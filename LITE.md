@@ -62,6 +62,18 @@
 - 刻意保留：`public/jizura/`（跃动 kinetic 模式的渲染页与编辑器，属于功能本体）；
   `onnxruntime-android` 推理引擎、`public/glass-presets` 等界面资源。
 
+## 阶段四：删除模组页面与模组管理（0.7.29.17）
+
+Node 运行时移除后模组在安卓端已不能加载，用户可见的模组入口一并删除：
+
+- 设置里的模组分类（`ModsPage.tsx`、`pages/mods/` 的市场面板与已安装面板）、导航与
+  `settings-mods` 命令、设置子视图 `'mods'` 均移除；
+- 命令面板的「Mods (Experimental)」命令与 `modsSurface`（打开模组管理整页）移除；
+- 删除 `src/mods/manager/`、`src/mods/export/`（透明歌词视频导出页）、`src/mods/useModsStore.ts`、
+  模组的启动失败提示 `faultNotice.ts`（会跳转模组列表）、安卓模组 shim `android/androidModsBridge.ts`；
+- 删除模组市场数据：`src/data/communityMods.ts`、`foliumCatalog.ts`、`officialDownloads.ts`。
+- 保留 Folium 注册表等内部基础设施（歌词样式调参、场景设置、播放面板等核心界面仍引用它）。
+
 ## 出包
 
 拉本分支，`npm run cap:sync:android`（等价于 `build:capacitor` + `cap sync android`），再用 Gradle 出包；

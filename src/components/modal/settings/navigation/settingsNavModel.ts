@@ -18,7 +18,6 @@ export type SettingsSectionId =
     | 'storage'
     | 'desktop'
     | 'remote'
-    | 'mods'
     | 'developer';
 
 export interface SettingsNavItem {

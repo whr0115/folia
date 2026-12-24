@@ -19,7 +19,6 @@ import { installRenderPixelRatioLimit } from '../utils/renderPixelRatio';
 import { syncLyricFlatAttribute, useLyricFlatSettingsStore } from '../stores/useLyricFlatSettingsStore';
 import { builtinModRuntimeInfos } from '../mods/builtin/builtinMods';
 import { reconcileFoliumClients } from '../mods/runtime/clientLoader';
-import { installFoliumFaultNotice } from '../mods/runtime/faultNotice';
 
 /*
  * 把整页底色压回透明。
@@ -86,7 +85,6 @@ useLyricFlatSettingsStore.subscribe(state => syncLyricFlatAttribute(state.flatLy
  * 这里只起内置模组：叠层没有主进程通道（folia-mod:// 是 Electron 那边的），
  * 用户自己装的模组在这层无从读取。失败不阻塞渲染 —— 画不出模组样式也比整个叠层白屏好。
  */
-installFoliumFaultNotice();
 void reconcileFoliumClients(builtinModRuntimeInfos(), 'main').catch((error: unknown) => {
     console.warn('[Wallpaper] 内置模组启动失败', error);
 });
