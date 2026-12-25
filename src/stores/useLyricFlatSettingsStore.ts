@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { getStoredBoolean, setStoredBoolean } from './storagePrimitives';
 
 // src/stores/useLyricFlatSettingsStore.ts
 // 播放页歌词的「扁平化」：去掉发光，渐变染色的字改成纯色。
@@ -15,12 +14,15 @@ export type LyricFlatSettingsState = {
     setFlatLyrics: (enabled: boolean) => void;
 };
 
-export const useLyricFlatSettingsStore = create<LyricFlatSettingsState>((set) => ({
-    // 默认关：发光和渐变是 Folia 歌词的本来样子。
-    flatLyrics: getStoredBoolean(LYRICS_FLAT_KEY, false),
-    setFlatLyrics: (enabled) => {
-        setStoredBoolean(LYRICS_FLAT_KEY, enabled);
-        set({ flatLyrics: enabled });
+// lite-extreme：歌词扁平化写死开启，忽略 localStorage 旧值。
+// 逐帧变化的 text-shadow / drop-shadow 半径会让 Chromium 为每个字不断新建 glyph strike，
+// 在 WebView 上这是播放页最主要的卡顿与掉帧来源；扁平化一次关掉 DOM 与 canvas 两条发光路径
+// （见 index.css 的 [data-lyric-flat] 段与 utils/glowBlurQuantize.ts），字只需栅格一次。
+// 精简分支没有提供这个开关的 UI，所以像云服务地址一样固定下来，不再允许用户关掉。
+export const useLyricFlatSettingsStore = create<LyricFlatSettingsState>(() => ({
+    flatLyrics: true,
+    setFlatLyrics: () => {
+        // 写死开启：忽略任何写入，保持扁平化。
     },
 }));
 

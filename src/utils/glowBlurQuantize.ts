@@ -20,25 +20,8 @@ import { isLyricFlat } from './lyricFlat';
 
 export const GLOW_BLUR_QUANTIZE_STORAGE_KEY = 'visualizer_glow_blur_quantize';
 
-/** Linux, desktop or browser - the one platform where the leak ends in a frozen compositor. */
-const isLinuxRuntime = () => {
-    if (typeof window === 'undefined') return false;
-    const electronPlatform = (window as Window & { electron?: { platform?: string } }).electron?.platform;
-    if (electronPlatform) return electronPlatform === 'linux';
-    const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-    return /Linux/.test(userAgent) && !/Android/.test(userAgent);
-};
-
-/** The stored choice, or the platform default when the user never touched the switch. */
-export const readStoredGlowBlurQuantize = (): boolean => {
-    try {
-        const stored = localStorage.getItem(GLOW_BLUR_QUANTIZE_STORAGE_KEY);
-        if (stored === 'true' || stored === 'false') return stored === 'true';
-    } catch {
-        // Storage blocked: fall through to the default.
-    }
-    return isLinuxRuntime();
-};
+/** lite-extreme：全平台写死开启发光量化（忽略旧存储值），与歌词扁平化一起兜住逐帧重栅格。 */
+export const readStoredGlowBlurQuantize = (): boolean => true;
 
 // Module-level on purpose, like the frame-rate limiter: the canvas renderers read it every frame and
 // have no business subscribing to a store for it.
@@ -46,8 +29,9 @@ let glowBlurQuantized = readStoredGlowBlurQuantize();
 
 export const isGlowBlurQuantized = () => glowBlurQuantized;
 
-export const setGlowBlurQuantized = (enabled: boolean) => {
-    glowBlurQuantized = enabled;
+export const setGlowBlurQuantized = (_enabled: boolean) => {
+    // lite-extreme：写死开启，忽略任何路径（省电模式恢复、命令面板）的关闭请求。
+    glowBlurQuantized = true;
 };
 
 /**

@@ -74,6 +74,20 @@ Node 运行时移除后模组在安卓端已不能加载，用户可见的模组
 - 删除模组市场数据：`src/data/communityMods.ts`、`foliumCatalog.ts`、`officialDownloads.ts`。
 - 保留 Folium 注册表等内部基础设施（歌词样式调参、场景设置、播放面板等核心界面仍引用它）。
 
+## 阶段五：歌词渲染流畅化，保留登录界面（0.7.29.20）
+
+参照 KaMusic 原生 OpenGL 栈「字形只栅格一次、不逐帧重栅格」的思路，把 Web 端最重的逐帧发光
+开销固化关掉，不动登录与各站点账户体系：
+
+- `src/stores/useLyricFlatSettingsStore.ts`：歌词扁平化写死开启，忽略 localStorage 旧值与任何写入。
+  一次性关掉 DOM（text-shadow / drop-shadow / background-clip 渐变）与 canvas（shadowBlur）两条
+  逐帧发光路径，字只需栅格一次，不再每帧新建 glyph strike。
+- `src/utils/glowBlurQuantize.ts`：发光量化全平台写死开启，`setGlowBlurQuantized` 忽略省电模式恢复、
+  命令面板等路径的关闭请求，作为扁平化的双保险。
+- 保留既有的手机默认 30fps（掉帧降 24、滞回不回弹 60）与 Android 默认 1× 渲染像素比。
+- 登录界面完整保留：`src/components/login/` 26 文件、`LoginHost` 挂在 AppSurface 最外层，
+  酷狗/网易云/QQ/B站等各站点扫码登录与 `api.folia-ce.cn` 云服务地址均不动。
+
 ## 出包
 
 拉本分支，`npm run cap:sync:android`（等价于 `build:capacitor` + `cap sync android`），再用 Gradle 出包；
