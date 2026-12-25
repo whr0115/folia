@@ -1,0 +1,139 @@
+name: macOS Release
+
+# macOS 出包：Web 产物 → electron-builder → 未签名 dmg / zip（Intel + Apple Silicon）。
+#
+# 触发方式两种：
+#   1. 推 mac-v* 标签：出包并附加到同名 Release
+#   2. 手动 workflow_dispatch：默认只出 workflow artifact；勾上 publish 再附加到
+#      mac-v<package.json 的 version> 这个 Release
+#
+# 为什么用 mac-v* 而不是 v*：v* 与 release/** 属于 android-release.yml 的触发范围，
+# 两个工作流不能抢同一批标签。
+#
+# 签名：本工作流不接 Developer ID，产物是未签名包（与 docs/desktop/macos-app-damaged.md 一致）。
+# 首次打开需要执行 xattr -dr com.apple.quarantine /Applications/Folia.app。
+# 要改成签名发布时，去掉 CSC_IDENTITY_AUTO_DISCOVERY，并补上证书与公证凭据。
+
+on:
+  push:
+    tags:
+      - 'mac-v*'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: '把 dmg/zip 附加到 GitHub Release（未签名）'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macos-release-${{ github.ref }}
+  # 出包要跑几十分钟，后一次触发不掐正在跑的那一次。
+  cancel-in-progress: false
+
+jobs:
+  build-macos:
+    name: Build macOS packages
+    runs-on: macos-latest
+    timeout-minutes: 120
+
+    env:
+      # vite 构建这棵树在默认堆上限下偶发 OOM。
+      NODE_OPTIONS: --max-old-space-size=6144
+      ELECTRON_DEV: 'false'
+      ELECTRON: 'true'
+      # 不签名：没有 Developer ID 时也不去钥匙串里找证书。
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v6
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      # 与 ci.yml 同一把 key 的思路：这棵树 1.4GB，npm ci 的解包落盘比下载更慢。
+      - name: Restore node_modules
+        id: node-modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: node-modules-macos-latest-node24-${{ hashFiles('package-lock.json') }}
+
+      - name: Install dependencies
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
+
+      # Electron 43 的两个架构都要下（约 300MB×2），MNN 从固定 commit 的源码编译，
+      # 一次任务里要跑两遍，所以缓存源码、构建目录和产物。
+      - name: Cache MNN runtime build
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/.mnn-src
+            build/mnn
+          key: mnn-darwin-${{ hashFiles('build/buildMnnRuntime.mjs', 'native/folia-mnn/**') }}
+
+      # package.json 的 build.mac.target 已经列了 x64 + arm64；macOS 上允许交叉编译
+      # （build/buildMnnRuntime.mjs 用 CMAKE_OSX_ARCHITECTURES，Koffi、Apple Music
+      # companion 和点击守卫都按目标架构单独编译），所以一个 job 同时出两个架构。
+      - name: Package macOS app
+        run: npx electron-builder --mac --publish never
+
+      - name: Verify artifacts
+        run: ls -lh release
+
+      - name: Upload packaged artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: folia-macos-${{ github.run_number }}
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.blockmap
+            release/latest-mac.yml
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Resolve release tag
+        id: release
+        if: startsWith(github.ref, 'refs/tags/mac-v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="mac-v$(node -p "require('./package.json').version")"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Attach artifacts to release
+        if: steps.release.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 不用 mapfile：macOS 自带的是 bash 3.2，没有这个内建命令。
+          STAGE="$(mktemp -d)"
+          trap 'rm -rf "${STAGE}"' EXIT
+          find release -maxdepth 1 -type f \( -name '*.dmg' -o -name '*.zip' -o -name '*.blockmap' -o -name 'latest-mac.yml' \) -exec cp {} "${STAGE}/" \;
+          if [[ -z "$(ls -A "${STAGE}")" ]]; then
+            echo 'no macOS artifacts to publish' >&2
+            exit 1
+          fi
+          if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${RELEASE_TAG}" "${STAGE}"/* --repo "${GITHUB_REPOSITORY}" --clobber
+          else
+            gh release create "${RELEASE_TAG}" "${STAGE}"/* \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "Folia macOS ${RELEASE_TAG#mac-v}" \
+              --notes "未签名 macOS 安装包（Intel 与 Apple Silicon）。首次打开前执行：xattr -dr com.apple.quarantine /Applications/Folia.app"
+          fi
