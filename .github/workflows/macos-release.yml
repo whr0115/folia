@@ -37,7 +37,10 @@ concurrency:
 jobs:
   build-macos:
     name: Build macOS packages
-    runs-on: macos-latest
+    # macos-latest 是 arm64，容量紧张时排队十几分钟也拿不到机器；Intel 镜像更稳，
+    # 而两个架构本来就靠 CMAKE_OSX_ARCHITECTURES / swiftc -target / 锁文件里各架构的
+    # 原生包交叉编译，在 Intel 上照样能出 x64 + arm64 两份。
+    runs-on: macos-15-intel
     timeout-minutes: 120
 
     env:
