@@ -1,13 +1,13 @@
 (function () {
   'use strict';
 
-  var REPO_API = 'https://api.github.com/repos/whr0115/folia/releases?per_page=10';
+  var REPO_API = 'https://api.github.com/repos/whr0115/folia-kamusic/releases?per_page=10';
   var FALLBACK = {
-    tag: 'v0.7.29.20-lite-extreme-40825bd',
-    version: '0.7.29.20-lite-extreme-40825bd',
-    note: "## Folia Android 0.7.29.20 · lite-extreme 极限精简版 - 分支：`lite-extreme` - 构建 commit：`40825bd`（完整 `40825bd0bf82fe86086e30d11cc776caa445d595`，本 Release 的 tag 直接指向此 commit） - 版本：`0.7.29.20`，versionCode `7290020` - 体积：29.1 MB（30,471,891 字节） - SHA-256：`fb676e2c45d1c14f",
-    url: 'https://github.com/whr0115/folia/releases/download/v0.7.29.20-lite-extreme-40825bd/folia-0.7.29.20-lite-extreme-release.apk',
-    size: 30471891
+    tag: 'v0.7.29.23-kamusic',
+    version: '0.7.29.23-kamusic',
+    note: "## Folia 0.7.29.23 - 修复歌词卡顿：AI 导演不再默认自动把 Standard 切换为 Koma / Tempera / Lumiere / Sonnet 重型 OpenGL 舞台（这些舞台在手机上会额外跑 120fps 着色器与 backdrop pass，导致逐字歌词掉帧） - 升级时一次性把曾被 AI 导演改写的播放主题恢复为 Standard，并关闭自动导演；用户可在设置中手动重新开启 - 更新弹窗改为与 KaMusic 原版一致的视图层级，不额外包裹主界面 - 保留 0.7.29.22",
+    url: 'https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.23-kamusic/folia-0.7.29.23-kamusic-arm64-release.apk',
+    size: 43953635
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }

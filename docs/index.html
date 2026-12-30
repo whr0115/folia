@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="Folia 安卓音乐播放器下载中心：逐字同步歌词、动态歌词壁纸与状态栏歌词，扫码登录直连音乐平台官方接口。" />
+<meta name="description" content="Folia KaMusic 原生版下载中心：.NET 10 + Avalonia 12 Full AOT、OpenGL 歌词舞台、酷狗音源与 C# AI 导演。" />
 <meta name="theme-color" content="#f4f4f1" />
 <meta property="og:title" content="Folia · Android 下载中心" />
-<meta property="og:description" content="逐字跟唱歌词、会动的歌词壁纸、状态栏歌词；网易云 / QQ 音乐 / 酷狗扫码登录直连官方接口。" />
+<meta property="og:description" content="KaMusic OpenGL 歌词栈 + 酷狗音源 + C# AI 导演/助手与云服务后端，MIT 开源。" />
 <meta property="og:type" content="website" />
 <title>Folia · Android 下载中心</title>
 <link rel="icon" type="image/png" href="assets/icon.png" />
@@ -42,7 +42,7 @@
     <a class="brand" href="#top" aria-label="Folia下载中心">
       <img class="brand-mark" src="assets/icon.webp" alt="" width="26" height="26" />
       <span class="brand-name">Folia</span>
-      <span class="brand-tag">Music Player</span>
+      <span class="brand-tag">KaMusic 原生版</span>
     </a>
     <nav class="nav-links" aria-label="主导航">
       <a href="#download">下载</a>
@@ -50,11 +50,11 @@
       <a href="#features">能力</a>
       <a href="#signature">签名</a>
       <a href="#versions">版本</a>
-      <a href="https://github.com/whr0115/folia/blob/main/README.md" target="_blank" rel="noreferrer">说明文档 <i>↗</i></a>
+      <a href="https://github.com/whr0115/folia-kamusic/blob/main/README.md" target="_blank" rel="noreferrer">说明文档 <i>↗</i></a>
     </nav>
     <div class="nav-right">
-      <span class="nav-build"><i></i><b data-live-version>v0.7.29.20-lite-extreme-40825bd</b><small>stable</small></span>
-      <a class="nav-icon" href="https://github.com/whr0115/folia" target="_blank" rel="noreferrer" aria-label="GitHub 仓库">
+      <span class="nav-build"><i></i><b data-live-version>v0.7.29.23-kamusic</b><small>stable</small></span>
+      <a class="nav-icon" href="https://github.com/whr0115/folia-kamusic" target="_blank" rel="noreferrer" aria-label="GitHub 仓库">
         <svg><use href="#i-github"/></svg>
       </a>
       <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="mobileNav" aria-label="打开菜单">
@@ -71,11 +71,11 @@
     <a href="#features"><span>03</span>能力</a>
     <a href="#signature"><span>04</span>签名</a>
     <a href="#versions"><span>05</span>版本</a>
-    <a href="https://github.com/whr0115/folia/blob/main/README.md" target="_blank" rel="noreferrer"><span>06</span>说明文档 ↗</a>
+    <a href="https://github.com/whr0115/folia-kamusic/blob/main/README.md" target="_blank" rel="noreferrer"><span>06</span>说明文档 ↗</a>
   </nav>
   <div class="mobile-nav-foot">
     <span>Folia Android</span>
-    <span>AGPL-3.0</span>
+    <span>MIT</span>
     <a href="#download">下载 ↓</a>
   </div>
 </div>
@@ -89,7 +89,7 @@
       <div class="hero-ghost"><img src="assets/bg.webp" alt="" /></div>
       <div class="ghost-line ghost-jp">Folia</div>
       <div class="ghost-line ghost-en">Folia</div>
-      <div class="ghost-line ghost-cn">Music Player</div>
+      <div class="ghost-line ghost-cn">KaMusic 原生版</div>
       <span class="geo triangle" style="left:8%;top:20%;--s:54px;--r:12deg;--dx:18px;--dy:-22px;--dur:16s;--delay:-3s"></span>
       <span class="geo square" style="left:19%;top:12%;--s:48px;--r:-8deg;--dx:-14px;--dy:16px;--dur:13s;--delay:-6s"></span>
       <span class="geo dots" style="left:31%;top:8%;--s:74px;--o:.5;--dx:12px;--dy:10px;--dur:18s;--delay:-2s"></span>
@@ -100,24 +100,24 @@
     </div>
 
     <div class="hero-inner">
-      <div class="hero-kicker"><span></span>FOLIA · ANDROID · MUSIC</div>
+      <div class="hero-kicker"><span></span>FOLIA · KAMUSIC · NATIVE ANDROID</div>
       <h1>Folia</h1>
-      <p class="hero-sub">Lyrics-first Music Player for Android.</p>
-      <p class="hero-cn">把歌词做好看的安卓音乐播放器。</p>
+      <p class="hero-sub">KaMusic Native Stack for Android.</p>
+      <p class="hero-cn">.NET 10 + Avalonia 12 原生编译的酷狗音乐播放器。</p>
 
       <div class="hero-dl">
         <div class="hero-detect"><i></i><span data-os-matched>已识别 Android 设备</span></div>
         <div class="hero-actions">
-          <a class="btn btn-primary dl" data-download data-route='{&quot;name&quot;: &quot;folia-0.7.29.20-lite-extreme-release.apk&quot;, &quot;size&quot;: 30471891, &quot;url&quot;: &quot;https://github.com/whr0115/folia/releases/download/v0.7.29.20-lite-extreme-40825bd/folia-0.7.29.20-lite-extreme-release.apk&quot;}' href="https://github.com/whr0115/folia/releases/download/v0.7.29.20-lite-extreme-40825bd/folia-0.7.29.20-lite-extreme-release.apk">
-            <span data-dl-label>下载 v0.7.29.20-lite-extreme-40825bd</span>
+          <a class="btn btn-primary dl" data-download data-route='{&quot;name&quot;: &quot;folia-0.7.29.23-kamusic-arm64-release.apk&quot;, &quot;size&quot;: 43953635, &quot;url&quot;: &quot;https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.23-kamusic/folia-0.7.29.23-kamusic-arm64-release.apk&quot;}' href="https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.23-kamusic/folia-0.7.29.23-kamusic-arm64-release.apk">
+            <span data-dl-label>下载 v0.7.29.23-kamusic</span>
             <i><svg><use href="#i-download"/></svg></i>
           </a>
           <a class="btn btn-ghost" href="#download">所有版本 <span>↓</span></a>
         </div>
         <div class="hero-meta">
           <span data-dl-file>安装包 .apk</span><i></i>
-          <span data-dl-size>29.1 MB</span><i></i>
-          <span data-dl-platform>Android aarch64 · 无需服务端</span>
+          <span data-dl-size>41.9 MB</span><i></i>
+          <span data-dl-platform>Android arm64-v8a · API 24+</span>
         </div>
       </div>
 
@@ -125,8 +125,8 @@
         <a href="#download">下载与历史版本</a><span>/</span>
         <a href="#features">功能一览</a><span>/</span>
         <a href="#signature">签名校验</a><span>/</span>
-        <a href="https://github.com/whr0115/folia" target="_blank" rel="noreferrer">GitHub <i>↗</i></a><span>/</span>
-        <a href="https://github.com/whr0115/folia/releases" target="_blank" rel="noreferrer">更新日志 <i>↗</i></a>
+        <a href="https://github.com/whr0115/folia-kamusic" target="_blank" rel="noreferrer">GitHub <i>↗</i></a><span>/</span>
+        <a href="https://github.com/Linsxyx/KugouMusic.NET" target="_blank" rel="noreferrer">上游 KaMusic <i>↗</i></a>
       </div>
     </div>
 
@@ -135,9 +135,9 @@
       <span>向下滑动探索</span>
     </a>
     <div class="hero-foot">
-      <span>LATEST <b data-hero-version>v0.7.29.20-lite-extreme-40825bd</b></span>
-      <span>ANDROID AARCH64 · 无需服务端</span>
-      <span>AGPL-3.0</span>
+      <span>LATEST <b data-hero-version>v0.7.29.23-kamusic</b></span>
+      <span>ANDROID ARM64-V8A · API 24+</span>
+      <span>MIT</span>
     </div>
   </section>
 
@@ -148,7 +148,7 @@
         <div class="head-grid">
           选择<br /><em>安装包</em>。
           <div class="head-copy">
-            <p>全部发行版由 GitHub Releases 提供，lite-extreme 精简版与 main 完整签名版共用同一把签名，可直接覆盖升级。</p>
+            <p>全部发行版来自 whr0115/folia-kamusic，.NET 10 + Avalonia 12 Full AOT 原生构建，仅 arm64-v8a；升级前请留意包名已变更。</p>
             <span>本站不托管 APK 文件，自动测速选择最快 GitHub 加速线路，也可官方直连。</span>
           </div>
         </div>
@@ -169,15 +169,15 @@
 
           <div class="console-body">
             <div class="console-main">
-              <span class="field-label">当前选择 <b data-latest-note>最新 v0.7.29.20-lite-extreme-40825bd</b></span>
-              <a class="download-big dl" data-download data-route='{&quot;name&quot;: &quot;folia-0.7.29.20-lite-extreme-release.apk&quot;, &quot;size&quot;: 30471891, &quot;url&quot;: &quot;https://github.com/whr0115/folia/releases/download/v0.7.29.20-lite-extreme-40825bd/folia-0.7.29.20-lite-extreme-release.apk&quot;}' href="https://github.com/whr0115/folia/releases/download/v0.7.29.20-lite-extreme-40825bd/folia-0.7.29.20-lite-extreme-release.apk">
+              <span class="field-label">当前选择 <b data-latest-note>最新 v0.7.29.23-kamusic</b></span>
+              <a class="download-big dl" data-download data-route='{&quot;name&quot;: &quot;folia-0.7.29.23-kamusic-arm64-release.apk&quot;, &quot;size&quot;: 43953635, &quot;url&quot;: &quot;https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.23-kamusic/folia-0.7.29.23-kamusic-arm64-release.apk&quot;}' href="https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.23-kamusic/folia-0.7.29.23-kamusic-arm64-release.apk">
                 <div>
-                  <b data-dl-title>Folia v0.7.29.20-lite-extreme-40825bd</b>
-                  <small><span data-dl-file>安装包 .apk</span><span>·</span><span data-dl-size>29.1 MB</span></small>
+                  <b data-dl-title>Folia v0.7.29.23-kamusic</b>
+                  <small><span data-dl-file>安装包 .apk</span><span>·</span><span data-dl-size>41.9 MB</span></small>
                 </div>
                 <i><svg><use href="#i-download"/></svg></i>
               </a>
-              <div class="console-note"><span>Android aarch64 · 无需服务端</span><span>AGPL-3.0</span></div>
+              <div class="console-note"><span>Android arm64-v8a · API 24+</span><span>MIT</span></div>
             </div>
 
             <div class="console-options">
@@ -185,129 +185,54 @@
                 <span class="option-label">版本</span>
                 <div class="ver-wrap">
                   <button type="button" class="ver-btn" data-version-toggle aria-expanded="false">
-                    <b data-version-btn>v0.7.29.20-lite-extreme-40825bd</b><svg><use href="#i-chevron"/></svg>
+                    <b data-version-btn>v0.7.29.23-kamusic</b><svg><use href="#i-chevron"/></svg>
                   </button>
                   <div class="ver-menu" data-version-menu>
                     <div class="ver-head">正式发行版</div>
                     <div data-version-list>
-                      <button type="button" class="ver-item is-active" data-version="v0.7.29.20-lite-extreme-40825bd" data-url="https://github.com/whr0115/folia/releases/download/v0.7.29.20-lite-extreme-40825bd/folia-0.7.29.20-lite-extreme-release.apk" data-size="30471891" data-note="## Folia Android 0.7.29.20 · lite-extreme 极限精简版
+                      <button type="button" class="ver-item is-active" data-version="v0.7.29.23-kamusic" data-url="https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.23-kamusic/folia-0.7.29.23-kamusic-arm64-release.apk" data-size="43953635" data-note="## Folia 0.7.29.23
 
-- 分支：`lite-extreme`
-- 构建 commit：`40825bd`（完整 `40825bd0bf82fe86086e30d11cc776caa445d595`，本 Release 的 tag 直接指向此 commit）
-- 版本：`0.7.29.20`，versionCode `7290020`
-- 体积：29.1 MB（30,471,891 字节）
-- SHA-256：`fb676e2c45d1c14fd84b7d97b4333c7b7608ec46a07cc6cf0c6cf97c2fb2fd23`
-- 签名：私有签名仓库 `whr0115/signature-key` 的 `folia.jks`（`CN=Folia`），v2 scheme，已通过 apksigner 验证
+- 修复歌词卡顿：AI 导演不再默认自动把 Standard 切换为 Koma / Tempera / Lumiere / Sonnet 重型 OpenGL 舞台（这些舞台在手机上会额外跑 120fps 着色器与 backdrop pass，导致逐字歌词掉帧）
+- 升级时一次性把曾被 AI 导演改写的播放主题恢复为 Standard，并关闭自动导演；用户可在设置中手动重新开启
+- 更新弹窗改为与 KaMusic 原版一致的视图层级，不额外包裹主界面
+- 保留 0.7.29.22 的仿图更新弹窗与下载页跳转（HTTPS 失败回退 HTTP）
 
-### 本次改动：歌词渲染流畅化（保留登录界面）
+构建 commit: `bb2f10f7f020d8346fda68448695365c9748fc61`" data-file="folia-0.7.29.23-kamusic-arm64-release.apk"><b>v0.7.29.23-kamusic</b><span>最新 · Folia 0.7.29.23</span></button>
+                      <button type="button" class="ver-item" data-version="v0.7.29.22-kamusic" data-url="https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.22-kamusic/folia-0.7.29.22-kamusic-arm64-release.apk" data-size="44282163" data-note="## Folia 0.7.29.22
 
-参照 KaMusic 原生 OpenGL 栈「字形只栅格一次、不逐帧重栅格」的思路，把 Web 端最重的逐帧发光开销固化关掉：
+- 检测到新版本弹出更新提示，样式仿照 Folia-Lite：深色圆角卡片、星形图标、白色「下载更新」按钮，支持「稍后」与「此版本不再提示」
+- 点击「下载更新」直接跳转 Folia 下载页 https://folia.111240.xyz/ ；HTTPS 不可达时自动回退 http://folia.111240.xyz/
+- 签名与旧版一致，覆盖安装保留播放与设置
 
-- 歌词扁平化写死开启，忽略 localStorage 旧值与任何写入：一次性关掉 DOM（text-shadow / drop-shadow / background-clip 渐变）与 canvas（shadowBlur）两条逐帧发光路径，字只需栅格一次，不再每帧新建 glyph strike；
-- 发光量化全平台写死开启，`setGlowBlurQuantized` 忽略省电模式恢复、命令面板等路径的关闭请求，作双保险；
-- 保留既有手机默认 30fps（掉帧降 24、滞回不回弹 60）与 Android 默认 1× 渲染像素比；
-- **登录界面完整保留**：酷狗/网易云/QQ/B站等各站点扫码登录、`src/components/login/` 与 `api.folia-ce.cn` 云服务地址均未改动。
-
-### 验证
-
-`npm run cap:sync:android`、`gradlew clean assembleRelease` 通过；APK `versionName=0.7.29.20`、`versionCode=7290020`，v2 签名 `CN=Folia`；包内核对登录文案与 `data-lyric-flat` 均存在，无 `.onnx` / `libnode` / `ffmpeg`。
-
-&gt; 这是 `lite-extreme` 分支的精简构建，仅面向安卓端，标记为预发布，不影响 `main` 的正式版 latest。" data-file="folia-0.7.29.20-lite-extreme-release.apk"><b>v0.7.29.20-lite-extreme-40825bd</b><span>最新 · Folia Android 0.7.29.2</span></button>
-                      <button type="button" class="ver-item" data-version="v0.7.29.19-lite-extreme-9a091a8" data-url="https://github.com/whr0115/folia/releases/download/v0.7.29.19-lite-extreme-9a091a8/folia-0.7.29.19-lite-extreme-release.apk" data-size="30472091" data-note="## Folia Android 0.7.29.19 · lite-extreme 极限精简版
-
-- 分支：`lite-extreme`
-- 构建 commit：`9a091a8`（完整 `9a091a820e0e866d4a4117371ec619cebcc6210e`，本 Release 的 tag 指向此 commit）
-- 修复 commit：`5c5d1f0`（完整 `5c5d1f0b4d20062ab4051be06fe0c55bc1435198`，另一个 AI 修复网页端 bug）
-- 版本：`0.7.29.19`，versionCode `7290019`
-- 体积：29.1 MB（30,472,091 字节）
-- SHA-256：`65140a5cb9b1f0c39bfe39961dd1a77f901264a4774e672df01c5be064993aa3`
-- 签名：私有签名仓库 `whr0115/signature-key` 的 `folia.jks`（`CN=Folia`），v2 scheme，已通过 apksigner 验证
-
-### 本次更新
-
-- 同步另一个 AI 的网页端修复：局域网根地址 302 到 `/folia/`，放行网页入口不再吃 403（`LocalAudioServer.kt` + `public/folia-remote.html`）；
-- 版本号由 `0.7.29.17` 升至 `0.7.29.19`（接续历史最高版本，不回退）。
-
-### 验证
-
-`npm run cap:sync:android`、`gradlew clean assembleRelease` 通过；
-APK `versionName=0.7.29.19`、`versionCode=7290019`，v2 签名 `CN=Folia`，包内无 `.onnx` / `libnode` / `ffmpeg`。
-
-&gt; 这是 `lite-extreme` 分支的精简构建，仅面向安卓端，标记为预发布，不影响 `main` 的正式版 latest。" data-file="folia-0.7.29.19-lite-extreme-release.apk"><b>v0.7.29.19-lite-extreme-9a091a8</b><span>Folia Android 0.7.29.1</span></button>
-                      <button type="button" class="ver-item" data-version="v0.7.29.18" data-url="https://github.com/whr0115/folia/releases/download/v0.7.29.18/folia-0.7.29.18-a77b912-release-signed.apk" data-size="168974064" data-note="## Folia Android 0.7.29.18
+构建 commit: `f110833a7ace5fad08930d2795748dc41858e100`" data-file="folia-0.7.29.22-kamusic-arm64-release.apk"><b>v0.7.29.22-kamusic</b><span>Folia 0.7.29.22</span></button>
+                      <button type="button" class="ver-item" data-version="v0.7.29.21-kamusic" data-url="https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.21-kamusic/folia-0.7.29.21-kamusic-arm64-release.apk" data-size="43937251" data-note="## Folia Android 0.7.29.21 · KaMusic 原生栈
 
 - 分支：`main`
-- 版本：`0.7.29.18`，versionCode `7290018`
-- 构建 commit：`a77b912`（完整 `a77b9129e4dbbb93bb757c6b3916178db9a6af23`，本次 main 分支 HEAD）
-- 修复 commit：`dc6a65a`（完整 `dc6a65a3ad780483d9fae96f2e8354c90e40211d`，另一个 AI 修复网页端 bug）
-- 体积：161.1 MB（168,974,064 字节）
-- SHA-256：`afd99b96dee41c7126df27f3079758c30d72372228d442bc864004e2f2077251`
-- 签名：私有签名仓库 `whr0115/signature-key` 的 `folia.jks`（`CN=Folia`），v2 scheme，已通过 apksigner 验证
+- 源码 commit：`ae2135c`（完整 `ae2135c020577800c97efd45807603a2d8bffba4`，本 Release 的 tag 直接指向此 commit）
+- 版本：`0.7.29.21`，versionCode `7290021`
+- 平台：Android `arm64-v8a`，API 24+，.NET 10 + Avalonia 12 + Full AOT
+- 体积：41.9 MiB（43,937,251 字节）
+- SHA-256：`d82f2afe51b15c73f0d49dd2bd883746672edf13d35120f1d8bfe3e03d8eccf6`
+- 签名：`whr0115/signature-key` 的 `folia.jks`（`CN=Folia`），v1/v2/v3，apksigner 验证通过
 
-### 本次更新
+### 功能构成
 
-- 网页版 Folia：局域网根地址 `/` 302 跳到 `/folia/`，网页入口（`/`、`/index.html` 与 `/folia/*`）不再吃 403（`LocalAudioServer.kt`）；
-- 版本号由 `0.7.29.13` 升至 `0.7.29.18`（接续历史最高版本，不回退）。
-
-### 验证
-
-`npm run cap:sync:android`（含模型拉取与校验）、`gradlew clean assembleRelease` 通过；
-APK `versionName=0.7.29.18`、`versionCode=7290018`，v2 签名 `CN=Folia`。" data-file="folia-0.7.29.18-a77b912-release-signed.apk"><b>v0.7.29.18</b><span>Folia Android 0.7.29.1</span></button>
-                      <button type="button" class="ver-item" data-version="v0.7.29.17-lite-extreme-204d3d9" data-url="https://github.com/whr0115/folia/releases/download/v0.7.29.17-lite-extreme-204d3d9/folia-0.7.29.17-lite-extreme-release.apk" data-size="30467266" data-note="## Folia Android 0.7.29.17 · lite-extreme 极限精简版
-
-- 分支：`lite-extreme`
-- 源码 commit：`204d3d9`（完整 `204d3d9b063de60170c4583491d807e09840f49c`，本 Release 的 tag 直接指向此 commit）
-- 版本：`0.7.29.17`，versionCode `7290017`
-- 体积：29.1 MB（30,467,266 字节）
-- SHA-256：`41c7f110f103841327d75e5323eb9a75377691ed7cead007e4559f067bb6ca5d`
-- 签名：私有签名仓库的 `folia.jks`（`CN=Folia`），v2 scheme，已通过 apksigner 验证
-
-### 本次改动：删除模组页面与模组管理
-
-- 删除设置里的「模组」分类页、模组市场面板与已安装模组面板，导航/设置子视图同步移除；
-- 删除命令面板的「Mods (Experimental)」整页入口和「模组设置」快捷命令；
-- 删除 `src/mods/manager/`、`src/mods/export/`（透明歌词视频导出页）、`useModsStore.ts`、
-  启动故障提示 `faultNotice.ts`、安卓模组 shim `androidModsBridge.ts`；
-- 删除模组市场数据 `communityMods.ts` / `foliumCatalog.ts` / `officialDownloads.ts`；
-- 保留 Folium 内部注册表（歌词样式调参、场景设置、播放面板等核心界面仍依赖它）。
+- **歌词渲染 / GPU 特效 / 声卡音频**：KaMusic `AvaloniaLyrics` + `AvaloniaSilkEffects`（OpenGL 单一上下文、字形图集、Koma/Tempera/Lumiere/Sonnet 四套舞台）+ `SimpleAudio`（BASS 原生库，含输出设备选择）；
+- **酷狗业务**：`KuGou.Net` 全绑酷狗（登录含扫码 QR + 手机号、播放、搜索、歌单、歌词）；网易云/QQ 等音源暂未接入，已留出扩展位；
+- **网页端**：已去掉；
+- **AI 助手 / AI 导演（C# 新写 `src/Libraries/FoliaAi`）**：支持 OpenAI 兼容 / Anthropic / Gemini 三种协议，可按歌词自动选 GPU 歌词舞台，设置页提供密钥、接口地址、模型配置与「立即生成舞台」按钮；
+- **云服务客户端**：地址 ① 写死 `https://api.folia-ce.cn`（只读立即生效），地址 ② 用户可填可空；拉取按顺序、推送双写；协议对齐 `/api/ai-cache/*`；
+- **云服务后端（C# 新写 `src/FoliaCloudServer`）**：ASP.NET Core 10 + `Microsoft.Data.Sqlite`，协议与 SQLite 表结构完全兼容现有 Hono `sync-server`，容器化部署见 `src/FoliaCloudServer/Dockerfile`。**后端代码已就绪，尚未部署替换 `api.folia-ce.cn` 上现有服务**；当前客户端与该域名现有服务协议兼容，可直接联调。
 
 ### 验证
 
-`npm run cap:sync:android`、`gradlew clean assembleRelease`、`tsc --noEmit` 均通过；
-APK `versionName=0.7.29.17`、`versionCode=7290017`，v2 签名 `CN=Folia`。
+- `dotnet publish -c Release -r android-arm64` Full AOT 编译通过；
+- APK 内已确认 `libaot-FoliaAi.dll.so`、`libaot-AvaloniaSilkEffects.dll.so`、`libaot-AvaloniaLyrics.dll.so`、`libaot-KuGou.Net.dll.so` 与 `libbass*.so`；
+- 云服务后端本地联调 `/health`、`PUT/GET /api/ai-cache/:kind/:key`、`/songs`、`/resolve`、`SYNC_TOKEN` 鉴权全部通过。
 
-&gt; 这是 `lite-extreme` 分支的精简构建，仅面向安卓端，标记为预发布，不影响 `main` 的正式版 latest。" data-file="folia-0.7.29.17-lite-extreme-release.apk"><b>v0.7.29.17-lite-extreme-204d3d9</b><span>Folia Android 0.7.29.1</span></button>
-                      <button type="button" class="ver-item" data-version="v0.7.29.16-lite-extreme-eade04f" data-url="https://github.com/whr0115/folia/releases/download/v0.7.29.16-lite-extreme-eade04f/folia-0.7.29.16-eade04f-lite-extreme-release-signed.apk" data-size="30552746" data-note="## Folia Android 0.7.29.16 · lite-extreme 极限精简版
+### 上游署名
 
-- 分支：`lite-extreme`
-- 源码 commit：`eade04f`（完整 `eade04f3403f0747bdfcd08fc963c5c07decc0ed`，本 Release 的 tag 直接指向此 commit）
-- 版本：`0.7.29.16`，versionCode `7290016`
-- 体积：29.1 MB（上一版 153.8 MB，缩减约 81%）
-- SHA-256：`2a032967a53753ca515991063ba7da725a5a692f8f9b399f62d85d2d9042d2f9`
-- 签名：私有签名仓库的 `folia.jks`（`CN=Folia`），v2 scheme，已通过 apksigner 验证
-- 内含：`libonnxruntime.so`（推理引擎），无 `libnode.so` / FFmpeg 原生库 / `.onnx` 权重
-
-### 本次改动（主要内容不变，只砍体积）
-
-- **模型改按需下载**：`assets/models/*.onnx` 不再随包（省约 92MB）。首次用到节拍/分轨时由
-  `AutomixModels.ensureLocal` 从镜像下载到私有目录，按字节数 + sha256 校验后原子落盘
-  （beat_this 走 hf-mirror / huggingface，scnet 走 `yue784/folia-models`）；未下载前智能动感/分轨入口照常显示。
-- **移除模组 Node 运行时**：删掉 `android/app/src/main/cpp/`（`libnode.so`、JNI 源码与头文件）、
-  `assets/folia-node/`、Kotlin/Java `mods/` 包、`FoliaModsPlugin`/`ModRouteProcessor` 注册、
-  `installAndroidModsBridge()` 调用、CMake `externalNativeBuild`。
-- **移除 FFmpeg 与冗余资源**：去掉 `ffmpeg-kit-full`（5 个 `.so`）；移除 `en/in/vi` 三套语言包
-  （界面语言只保留 zh-CN / zh-TW，非中文系统语言落到简体中文）；移除 icu-folia 的 jieba 词典/HMM
-  虚拟模块（中文分词退回 ICU 自带词典，日文仍用 BudouX）；移除 `nebbia-strokes.json`
-  （雾笺笔顺数据，缺失时按设计退回字体骨架追踪）。
-- 保留：跃动 kinetic 的 `public/jizura/`、界面资源 `glass-presets`、启动日志屏。
-
-### 验证
-
-`npm run build:capacitor`（6.2s）、`cap sync android`、`gradlew clean assembleRelease` 均通过；
-类型检查仅剩既有错误（未新增，改动文件 0 错误）；APK 内确认无 `libnode` / `ffmpeg` / `.onnx` /
-`nebbia-strokes` / `icu-folia` / `en|in|vi` 语言包。
-
-&gt; 这是 `lite-extreme` 分支的精简构建，标记为预发布，不影响 `main` 的正式版 latest。" data-file="folia-0.7.29.16-eade04f-lite-extreme-release-signed.apk"><b>v0.7.29.16-lite-extreme-eade04f</b><span>Folia Android 0.7.29.1</span></button>
+基于 [Linsxyx/KugouMusic.NET](https://github.com/Linsxyx/KugouMusic.NET)（MIT），保留原 LICENSE 与版权声明。" data-file="folia-0.7.29.21-kamusic-arm64-release.apk"><b>v0.7.29.21-kamusic</b><span>Folia Android 0.7.29.2</span></button>
                     </div>
                   </div>
                 </div>
@@ -328,9 +253,9 @@ APK `versionName=0.7.29.17`、`versionCode=7290017`，v2 签名 `CN=Folia`。
           </div>
 
           <div class="console-release" data-release>
-            <b data-release-version>v0.7.29.20-lite-extreme-40825bd</b>
-            <p data-release-note>## Folia Android 0.7.29.20 · lite-extreme 极限精简版 - 分支：`lite-extreme` - 构建 commit：`40825bd`（完整 `40825bd0bf82fe86086e30d11cc776caa445d595`，本 Release 的 tag 直接指向此 commit） - 版本：`0.7.29.20`，versionCode `7290020` - 体积：29.1 MB（30,471,891 字节） - SHA-256：`fb676e2c45d1c14f</p>
-            <a data-changelog-link href="https://github.com/whr0115/folia/releases" target="_blank" rel="noreferrer">更新日志 <svg><use href="#i-arrow"/></svg></a>
+            <b data-release-version>v0.7.29.23-kamusic</b>
+            <p data-release-note>## Folia 0.7.29.23 - 修复歌词卡顿：AI 导演不再默认自动把 Standard 切换为 Koma / Tempera / Lumiere / Sonnet 重型 OpenGL 舞台（这些舞台在手机上会额外跑 120fps 着色器与 backdrop pass，导致逐字歌词掉帧） - 升级时一次性把曾被 AI 导演改写的播放主题恢复为 Standard，并关闭自动导演；用户可在设置中手动重新开启 - 更新弹窗改为与 KaMusic 原版一致的视图层级，不额外包裹主界面 - 保留 0.7.29.22</p>
+            <a data-changelog-link href="https://github.com/whr0115/folia-kamusic/releases" target="_blank" rel="noreferrer">更新日志 <svg><use href="#i-arrow"/></svg></a>
           </div>
           <div class="console-foot">
             <span><i></i>免费 · 开源 · 无广告</span>
@@ -342,27 +267,27 @@ APK `versionName=0.7.29.17`、`versionCode=7290017`，v2 签名 `CN=Folia`。
           <div class="aside-card aside-system">
             <span class="aside-label">系统要求</span>
             <ul>
-              <li><b>系统</b><span>Android aarch64（arm64-v8a）</span></li>
-              <li><b>音频</b><span>网易云 / QQ 音乐 / 酷狗 / Navidrome / 本地文件</span></li>
-              <li><b>登录</b><span>扫码登录直连官方接口</span></li>
-              <li><b>服务端</b><span>不需要自建服务端或第三方中转</span></li>
-              <li><b>架构</b><span>aarch64 · 旧机型已放宽版本校验</span></li>
+              <li><b>系统</b><span>Android arm64-v8a · API 24+（Android 7.0+）</span></li>
+              <li><b>音源</b><span>酷狗（扫码 / 手机号登录，网易云/QQ 预留扩展）</span></li>
+              <li><b>渲染</b><span>KaMusic OpenGL 歌词舞台 + BASS 原生音频</span></li>
+              <li><b>AI</b><span>C# AI 导演 / 助手（OpenAI / Anthropic / Gemini）</span></li>
+              <li><b>架构</b><span>.NET 10 + Avalonia 12 + Full AOT · 无网页端</span></li>
             </ul>
             <p class="aside-alt">相关链接：
-              <a href="https://github.com/whr0115/folia" target="_blank" rel="noreferrer">本仓库</a>
-              <a href="https://github.com/whr0115/folia/releases" target="_blank" rel="noreferrer">更新日志</a>
+              <a href="https://github.com/whr0115/folia-kamusic" target="_blank" rel="noreferrer">本仓库</a>
+              <a href="https://github.com/Linsxyx/KugouMusic.NET" target="_blank" rel="noreferrer">上游 KaMusic</a>
             </p>
           </div>
-          <a class="aside-card aside-lite" href="https://github.com/whr0115/folia/blob/main/README.md" target="_blank" rel="noreferrer">
-            <span class="aside-label">想了解极限精简版与完整版的区别？</span>
-            <b>lite-extreme 与 main 分支</b>
-            <p>两个分支共用同一把签名，设置里的开关即可切换播放核心与省电档，不用单独装包。</p>
-            <span class="aside-link">查看 README <svg><use href="#i-arrow"/></svg></span>
+          <a class="aside-card aside-lite" href="https://github.com/whr0115/folia-kamusic/releases/tag/v0.7.29.21-kamusic" target="_blank" rel="noreferrer">
+            <span class="aside-label">从旧版升级请注意</span>
+            <b>包名已改为 com.folia.music</b>
+            <p>新原生版与旧 React/Capacitor 版签名相同但包名不同，会并排安装；旧版数据不会自动迁移。</p>
+            <span class="aside-link">查看 0.7.29.21 说明 <svg><use href="#i-arrow"/></svg></span>
           </a>
           <a class="aside-card aside-lite" href="#signature">
             <span class="aside-label">升级前可核对</span>
             <b>证书 <em>SHA-256</em></b>
-            <p>包名 top.izuna.foliamajor 与签名保持一致，同证书可直接覆盖安装，不会丢账号与设置；请不要混装其它来源的同名包。</p>
+            <p>证书仍为 folia.jks（CN=Folia），但包名从 top.izuna.foliamajor 改为 com.folia.music，属不同应用，无法直接覆盖安装；旧版账号与设置不会自动迁移，请按需保留旧版或先备份。</p>
             <span class="aside-link">查看校验信息 <svg><use href="#i-arrow"/></svg></span>
           </a>
         </aside>
@@ -375,27 +300,27 @@ APK `versionName=0.7.29.17`、`versionCode=7290017`，v2 签名 `CN=Folia`。
       <div class="section-head" data-fly="up">
         <div class="eyebrow"><span>02</span>INTERFACE / 界面</div>
         <div class="head-grid">
-          <h2>把歌词，<br /><em>做成主角</em>。</h2>
+          <h2>歌词舞台，<br /><em>原生渲染</em>。</h2>
           <div class="head-copy">
-            <p>逐字跟唱、动态歌词壁纸与状态栏歌词，配合自定义字体市场与主题配色，让听歌时的每一屏都围绕歌词展开。</p>
-            <span>FOLIA ANDROID · 歌词视觉</span>
+            <p>KaMusic AvaloniaLyrics + SilkEffects 在 OpenGL 单一上下文里跑字形图集与四套舞台，逐字歌词与特效由原生线程驱动。</p>
+            <span>FOLIA · KAMUSIC NATIVE · 视觉</span>
           </div>
         </div>
       </div>
 
       <figure class="stage" data-fly="scale">
         <div class="stage-frame">
-          <div class="stage-bar"><span>FOLIA://LYRICS</span><span>歌词主界面</span><span>AARCH64</span></div>
+          <div class="stage-bar"><span>FOLIA://KAMUSIC</span><span>OpenGL 歌词舞台</span><span>ARM64-V8A</span></div>
           <div class="stage-img"><img src="assets/bg.webp" alt="Folia界面展示" decoding="async" /></div>
         </div>
-        <figcaption><span>01</span> 01 逐字歌词 / 动态壁纸 / 状态栏歌词。<i>V0.7.29.20-LITE-EXTREME-40825BD</i></figcaption>
+        <figcaption><span>01</span> 01 逐字歌词 / OpenGL 舞台 / BASS 音频。<i>V0.7.29.23-KAMUSIC</i></figcaption>
       </figure>
 
       <div class="stage-meta" data-fly="up" style="--fly-delay:.1s">
-        <div><b>01</b><span>逐字跟唱</span><small>按句与按字同步滚动</small></div><div><b>02</b><span>动态歌词壁纸</span><small>桌面歌词与透明主题</small></div><div><b>03</b><span>开源字体市场</span><small>无需授权，下载不卡住</small></div>
+        <div><b>01</b><span>逐字歌词</span><small>字形图集 + OpenGL 单一上下文</small></div><div><b>02</b><span>四套舞台</span><small>Koma / Tempera / Lumiere / Sonnet</small></div><div><b>03</b><span>AI 导演</span><small>按歌词自动选舞台，可手动关闭</small></div>
       </div>
     </div>
-    <div class="ghost-section ghost-stage" aria-hidden="true" data-parallax="0.55">FOLIA</div>
+    <div class="ghost-section ghost-stage" aria-hidden="true" data-parallax="0.55">KAMUSIC</div>
   </section>
 
   <section class="section features" id="features">
@@ -403,10 +328,10 @@ APK `versionName=0.7.29.17`、`versionCode=7290017`，v2 签名 `CN=Folia`。
       <div class="section-head" data-fly="up">
         <div class="eyebrow"><span>03</span>CAPABILITIES / 能力</div>
         <div class="head-grid">
-          <h2>听歌、跟唱、壁纸，<br /><em>全都直连</em>。</h2>
+          <h2>原生栈、酷狗、AI 导演，<br /><em>一次装齐</em>。</h2>
           <div class="head-copy">
-            <p>界面用 React + Capacitor 编写，播放、登录、壁纸与悬浮歌词由 Kotlin 原生层对接系统；不经过第三方中转。</p>
-            <span>4 个核心模块 · 无需自建服务端</span>
+            <p>基于 .NET 10 + Avalonia 12 Full AOT 原生编译，不再是 WebView 套壳；酷狗业务全绑 KuGou.Net，已去掉网页端。</p>
+            <span>4 个核心模块 · 全 AOT 原生</span>
           </div>
         </div>
       </div>
@@ -415,39 +340,39 @@ APK `versionName=0.7.29.17`、`versionCode=7290017`，v2 签名 `CN=Folia`。
         <article class="feature-card" data-fly="left">
           <span class="feature-symbol">✦</span>
           <span class="feature-index">01 / LYRICS</span>
-          <h3>逐字同步歌词</h3>
-          <p>支持逐字跟唱与逐句滚动，收起、放大与偏移都能按习惯调，歌词数据源直接取自平台官方接口。</p>
-          <div class="feature-tags"><span>逐字</span><span>跟唱</span><span>同步</span></div>
-          <div class="feature-visual lyric-visual" aria-hidden="true"><span class="lv-line dim">版本活动 · 官方公告</span><span class="lv-line on">当前曲目歌词已同步</span><span class="lv-line dim">已连接官方接口</span></div>
+          <h3>OpenGL 歌词舞台</h3>
+          <p>AvaloniaLyrics + AvaloniaSilkEffects 提供 Koma / Tempera / Lumiere / Sonnet 四套舞台与字形图集，0.7.29.23 修复了 AI 导演自动切重型舞台导致的逐字卡顿。</p>
+          <div class="feature-tags"><span>OpenGL</span><span>逐字歌词</span><span>四套舞台</span></div>
+          <div class="feature-visual focus-visual" aria-hidden="true"><span></span><span></span><span></span><i>READY</i></div>
         </article>
         <article class="feature-card" data-fly="right" style="--fly-delay:0.06s">
           <span class="feature-symbol">●</span>
-          <span class="feature-index">02 / WALLPAPER</span>
-          <h3>动态歌词壁纸</h3>
-          <p>把正在播放的歌词铺到桌面，支持透明主题、动态背景与状态栏单行歌词，锁屏与桌面都能看。</p>
-          <div class="feature-tags"><span>桌面歌词</span><span>状态栏</span><span>透明主题</span></div>
+          <span class="feature-index">02 / AUDIO</span>
+          <h3>BASS 原生音频</h3>
+          <p>SimpleAudio 接入 BASS 原生库，支持输出设备选择与高规格音频解码；播放、登录、搜索与歌单均在原生层完成。</p>
+          <div class="feature-tags"><span>BASS</span><span>输出设备</span><span>原生解码</span></div>
           <div class="feature-visual focus-visual" aria-hidden="true"><span></span><span></span><span></span><i>READY</i></div>
         </article>
         <article class="feature-card" data-fly="left" style="--fly-delay:0.12s">
           <span class="feature-symbol">◆</span>
           <span class="feature-index">03 / SOURCE</span>
-          <h3>多平台直连</h3>
-          <p>网易云、QQ 音乐、酷狗扫码登录后，搜歌、歌单、歌词与封面均由 App 向官方接口请求；也支持 Navidrome 与本地文件。</p>
-          <div class="feature-tags"><span>扫码登录</span><span>歌单</span><span>本地文件</span></div>
-          <div class="feature-visual source-visual" aria-hidden="true"><span>网易云</span><span>QQ 音乐</span><span>酷狗</span><span>Navidrome</span></div>
+          <h3>酷狗音源直连</h3>
+          <p>KuGou.Net 全绑酷狗：扫码 / 手机号登录、播放、搜索、歌单、歌词；网易云 / QQ 等音源暂未接入，已留出扩展位。</p>
+          <div class="feature-tags"><span>酷狗</span><span>扫码登录</span><span>歌单</span></div>
+          <div class="feature-visual source-visual" aria-hidden="true"><span>酷狗</span><span>扫码 / 手机号</span><span>歌单</span><span>扩展位</span></div>
         </article>
         <article class="feature-card" data-fly="right" style="--fly-delay:0.18s">
           <span class="feature-symbol">▲</span>
-          <span class="feature-index">04 / FONTS</span>
-          <h3>主题与字体市场</h3>
-          <p>内置一批开源字体与配色主题，不用授权、不会下到一半卡住；老机型也放宽了版本过低提示。</p>
-          <div class="feature-tags"><span>开源字体</span><span>主题</span><span>老机适配</span></div>
+          <span class="feature-index">04 / AI</span>
+          <h3>C# AI 导演与云服务</h3>
+          <p>FoliaAi 支持 OpenAI / Anthropic / Gemini 三种协议，可按歌词选舞台；配套 FoliaCloudServer（ASP.NET Core 10 + SQLite）协议兼容现有云服务。</p>
+          <div class="feature-tags"><span>AI 导演</span><span>AI 助手</span><span>云服务</span></div>
           <div class="feature-visual focus-visual" aria-hidden="true"><span></span><span></span><span></span><i>READY</i></div>
         </article>
       </div>
 
       <div class="feature-wide" data-fly="up">
-        <div><span>12</span><p>个 APK 发行版 · 包名与签名保持一致。<br />应用内「设置 → 帮助 → 版本更新」同样指向本仓库。</p></div>
+        <div><span>3</span><p>个 KaMusic 原生版发行版 · 包名 com.folia.music。<br />应用内「下载更新」直接跳转本下载页。</p></div>
         <a href="#versions">查看历史版本 <svg><use href="#i-arrow"/></svg></a>
       </div>
     </div>
@@ -460,7 +385,7 @@ APK `versionName=0.7.29.17`、`versionCode=7290017`，v2 签名 `CN=Folia`。
         <div class="head-grid">
           <h2>一份签名，<br /><em>可放心覆盖</em>。</h2>
           <div class="head-copy">
-            <p>包名 top.izuna.foliamajor 与签名保持一致，同证书可直接覆盖安装，不会丢账号与设置；请不要混装其它来源的同名包。</p>
+            <p>证书仍为 folia.jks（CN=Folia），但包名从 top.izuna.foliamajor 改为 com.folia.music，属不同应用，无法直接覆盖安装；旧版账号与设置不会自动迁移，请按需保留旧版或先备份。</p>
             <span>升级前可核对证书指纹，避免装到不同签名的同名包。</span>
           </div>
         </div>
@@ -470,8 +395,8 @@ APK `versionName=0.7.29.17`、`versionCode=7290017`，v2 签名 `CN=Folia`。
         <div class="sig-card">
           <span class="aside-label">证书指纹</span>
           <dl>
-            <div><dt>包名</dt><dd class="mono">top.izuna.foliamajor</dd></div>
-            <div><dt>签名方案</dt><dd>V1 + V2 + V3 · CN=Folia</dd></div>
+            <div><dt>包名</dt><dd class="mono">com.folia.music</dd></div>
+            <div><dt>签名方案</dt><dd>V1 + V2 + V3 · CN=Folia（folia.jks）</dd></div>
             <div><dt>证书 SHA-256</dt><dd class="mono">5E:A6:F7:8D:51:90:6B:7F:1C:6C:DE:7D:3E:71:03:76:F2:5B:8F:8B:56:BB:1C:44:37:EF:E8:58:25:C7:D4:49</dd></div>
             <div><dt>证书 SHA-1</dt><dd class="mono">C0:A4:AB:59:BA:53:13:75:BC:6E:03:3B:4D:0F:DF:37:91:30:2D:7A</dd></div>
           </dl>
@@ -480,9 +405,9 @@ APK `versionName=0.7.29.17`、`versionCode=7290017`，v2 签名 `CN=Folia`。
           <span class="aside-label">本地校验</span>
           <pre><code>apksigner verify --verbose \
   --min-sdk-version 24 \
-  folia-0.7.29.20-lite-extreme-release.apk</code></pre>
+  folia-0.7.29.23-kamusic-arm64-release.apk</code></pre>
           <p>v1 / v2 / v3 校验状态与证书 SHA-256 应与上表一致；完整校验说明见仓库 README。</p>
-          <a class="inline-link" href="https://github.com/whr0115/folia/blob/main/README.md" target="_blank" rel="noreferrer">README 说明 <svg><use href="#i-arrow"/></svg></a>
+          <a class="inline-link" href="https://github.com/whr0115/folia-kamusic/blob/main/README.md" target="_blank" rel="noreferrer">README 说明 <svg><use href="#i-arrow"/></svg></a>
         </div>
       </div>
     </div>
@@ -502,33 +427,23 @@ APK `versionName=0.7.29.17`、`versionCode=7290017`，v2 签名 `CN=Folia`。
       </div>
       <div class="ver-list" data-fly="up" data-release-list>
         <div class="ver-row is-latest">
-          <div><b>v0.7.29.20-lite-extreme-40825bd</b><span>最新</span><small>2026-12-25 19:13 · 29.1 MB</small></div>
-          <p>## Folia Android 0.7.29.20 · lite-extreme 极限精简版 - 分支：`lite-extreme` - 构建 commit：`40825bd`（完整 `40825bd0bf82fe86086e30d11cc776caa445d595`，本 Release 的 tag 直接指向此 commit） - 版本：`0.7.29.20`，versionCode `7290020` - 体积：29.1 MB（30,471,891 字节） - SHA-256：`fb676e2c45d1c14f</p>
-          <a class="dl" data-route='{&quot;name&quot;: &quot;folia-0.7.29.20-lite-extreme-release.apk&quot;, &quot;size&quot;: 30471891, &quot;url&quot;: &quot;https://github.com/whr0115/folia/releases/download/v0.7.29.20-lite-extreme-40825bd/folia-0.7.29.20-lite-extreme-release.apk&quot;}' href="https://github.com/whr0115/folia/releases/download/v0.7.29.20-lite-extreme-40825bd/folia-0.7.29.20-lite-extreme-release.apk" target="_blank" rel="noreferrer">下载 APK</a>
+          <div><b>v0.7.29.23-kamusic</b><span>最新</span><small>2026-12-30 01:00 · 41.9 MB</small></div>
+          <p>## Folia 0.7.29.23 - 修复歌词卡顿：AI 导演不再默认自动把 Standard 切换为 Koma / Tempera / Lumiere / Sonnet 重型 OpenGL 舞台（这些舞台在手机上会额外跑 120fps 着色器与 backdrop pass，导致逐字歌词掉帧） - 升级时一次性把曾被 AI 导演改写的播放主题恢复为 Standard，并关闭自动导演；用户可在设置中手动重新开启 - 更新弹窗改为与 KaMusic 原版一致的视图层级，不额外包裹主界面 - 保留 0.7.29.22</p>
+          <a class="dl" data-route='{&quot;name&quot;: &quot;folia-0.7.29.23-kamusic-arm64-release.apk&quot;, &quot;size&quot;: 43953635, &quot;url&quot;: &quot;https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.23-kamusic/folia-0.7.29.23-kamusic-arm64-release.apk&quot;}' href="https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.23-kamusic/folia-0.7.29.23-kamusic-arm64-release.apk" target="_blank" rel="noreferrer">下载 APK</a>
         </div>
         <div class="ver-row">
-          <div><b>v0.7.29.19-lite-extreme-9a091a8</b><small>2026-12-25 00:15 · 29.1 MB</small></div>
-          <p>## Folia Android 0.7.29.19 · lite-extreme 极限精简版 - 分支：`lite-extreme` - 构建 commit：`9a091a8`（完整 `9a091a820e0e866d4a4117371ec619cebcc6210e`，本 Release 的 tag 指向此 commit） - 修复 commit：`5c5d1f0`（完整 `5c5d1f0b4d20062ab4051be06fe0c55bc1435198`，另一个 AI 修复网页端 bug） - 版本：`0.7.</p>
-          <a class="dl" data-route='{&quot;name&quot;: &quot;folia-0.7.29.19-lite-extreme-release.apk&quot;, &quot;size&quot;: 30472091, &quot;url&quot;: &quot;https://github.com/whr0115/folia/releases/download/v0.7.29.19-lite-extreme-9a091a8/folia-0.7.29.19-lite-extreme-release.apk&quot;}' href="https://github.com/whr0115/folia/releases/download/v0.7.29.19-lite-extreme-9a091a8/folia-0.7.29.19-lite-extreme-release.apk" target="_blank" rel="noreferrer">下载 APK</a>
+          <div><b>v0.7.29.22-kamusic</b><small>2026-12-30 00:51 · 42.2 MB</small></div>
+          <p>## Folia 0.7.29.22 - 检测到新版本弹出更新提示，样式仿照 Folia-Lite：深色圆角卡片、星形图标、白色「下载更新」按钮，支持「稍后」与「此版本不再提示」 - 点击「下载更新」直接跳转 Folia 下载页 https://folia.111240.xyz/ ；HTTPS 不可达时自动回退 http://folia.111240.xyz/ - 签名与旧版一致，覆盖安装保留播放与设置 构建 commit: `f110833a7ace5fad08930d2795748dc41858e100`</p>
+          <a class="dl" data-route='{&quot;name&quot;: &quot;folia-0.7.29.22-kamusic-arm64-release.apk&quot;, &quot;size&quot;: 44282163, &quot;url&quot;: &quot;https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.22-kamusic/folia-0.7.29.22-kamusic-arm64-release.apk&quot;}' href="https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.22-kamusic/folia-0.7.29.22-kamusic-arm64-release.apk" target="_blank" rel="noreferrer">下载 APK</a>
         </div>
         <div class="ver-row">
-          <div><b>v0.7.29.18</b><small>2026-12-25 00:15 · 161.1 MB</small></div>
-          <p>## Folia Android 0.7.29.18 - 分支：`main` - 版本：`0.7.29.18`，versionCode `7290018` - 构建 commit：`a77b912`（完整 `a77b9129e4dbbb93bb757c6b3916178db9a6af23`，本次 main 分支 HEAD） - 修复 commit：`dc6a65a`（完整 `dc6a65a3ad780483d9fae96f2e8354c90e40211d`，另一个 AI 修复网页端 bug） - 体积：161.1 </p>
-          <a class="dl" data-route='{&quot;name&quot;: &quot;folia-0.7.29.18-a77b912-release-signed.apk&quot;, &quot;size&quot;: 168974064, &quot;url&quot;: &quot;https://github.com/whr0115/folia/releases/download/v0.7.29.18/folia-0.7.29.18-a77b912-release-signed.apk&quot;}' href="https://github.com/whr0115/folia/releases/download/v0.7.29.18/folia-0.7.29.18-a77b912-release-signed.apk" target="_blank" rel="noreferrer">下载 APK</a>
-        </div>
-        <div class="ver-row">
-          <div><b>v0.7.29.17-lite-extreme-204d3d9</b><small>2026-12-24 21:57 · 29.1 MB</small></div>
-          <p>## Folia Android 0.7.29.17 · lite-extreme 极限精简版 - 分支：`lite-extreme` - 源码 commit：`204d3d9`（完整 `204d3d9b063de60170c4583491d807e09840f49c`，本 Release 的 tag 直接指向此 commit） - 版本：`0.7.29.17`，versionCode `7290017` - 体积：29.1 MB（30,467,266 字节） - SHA-256：`41c7f110f1038413</p>
-          <a class="dl" data-route='{&quot;name&quot;: &quot;folia-0.7.29.17-lite-extreme-release.apk&quot;, &quot;size&quot;: 30467266, &quot;url&quot;: &quot;https://github.com/whr0115/folia/releases/download/v0.7.29.17-lite-extreme-204d3d9/folia-0.7.29.17-lite-extreme-release.apk&quot;}' href="https://github.com/whr0115/folia/releases/download/v0.7.29.17-lite-extreme-204d3d9/folia-0.7.29.17-lite-extreme-release.apk" target="_blank" rel="noreferrer">下载 APK</a>
-        </div>
-        <div class="ver-row">
-          <div><b>v0.7.29.16-lite-extreme-eade04f</b><small>2026-12-24 20:56 · 29.1 MB</small></div>
-          <p>## Folia Android 0.7.29.16 · lite-extreme 极限精简版 - 分支：`lite-extreme` - 源码 commit：`eade04f`（完整 `eade04f3403f0747bdfcd08fc963c5c07decc0ed`，本 Release 的 tag 直接指向此 commit） - 版本：`0.7.29.16`，versionCode `7290016` - 体积：29.1 MB（上一版 153.8 MB，缩减约 81%） - SHA-256：`2a032967a</p>
-          <a class="dl" data-route='{&quot;name&quot;: &quot;folia-0.7.29.16-eade04f-lite-extreme-release-signed.apk&quot;, &quot;size&quot;: 30552746, &quot;url&quot;: &quot;https://github.com/whr0115/folia/releases/download/v0.7.29.16-lite-extreme-eade04f/folia-0.7.29.16-eade04f-lite-extreme-release-signed.apk&quot;}' href="https://github.com/whr0115/folia/releases/download/v0.7.29.16-lite-extreme-eade04f/folia-0.7.29.16-eade04f-lite-extreme-release-signed.apk" target="_blank" rel="noreferrer">下载 APK</a>
+          <div><b>v0.7.29.21-kamusic</b><small>2026-12-30 00:32 · 41.9 MB</small></div>
+          <p>## Folia Android 0.7.29.21 · KaMusic 原生栈 - 分支：`main` - 源码 commit：`ae2135c`（完整 `ae2135c020577800c97efd45807603a2d8bffba4`，本 Release 的 tag 直接指向此 commit） - 版本：`0.7.29.21`，versionCode `7290021` - 平台：Android `arm64-v8a`，API 24+，.NET 10 + Avalonia 12 + Full AOT - 体积</p>
+          <a class="dl" data-route='{&quot;name&quot;: &quot;folia-0.7.29.21-kamusic-arm64-release.apk&quot;, &quot;size&quot;: 43937251, &quot;url&quot;: &quot;https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.21-kamusic/folia-0.7.29.21-kamusic-arm64-release.apk&quot;}' href="https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.21-kamusic/folia-0.7.29.21-kamusic-arm64-release.apk" target="_blank" rel="noreferrer">下载 APK</a>
         </div>
       </div>
       <div class="versions-foot">
-        <a href="https://github.com/whr0115/folia/releases" target="_blank" rel="noreferrer">全部 Releases <svg><use href="#i-arrow"/></svg></a>
+        <a href="https://github.com/whr0115/folia-kamusic/releases" target="_blank" rel="noreferrer">全部 Releases <svg><use href="#i-arrow"/></svg></a>
       </div>
     </div>
     <div class="ghost-section ghost-styles" aria-hidden="true">RELEASES</div>
@@ -541,18 +456,18 @@ APK `versionName=0.7.29.17`、`versionCode=7290017`，v2 签名 `CN=Folia`。
       <img src="assets/icon.webp" alt="" width="28" height="28" />
       <div>
         <b>Folia Android</b>
-        <span>把歌词做好看的安卓音乐播放器。</span>
+        <span>.NET 10 + Avalonia 12 原生编译的酷狗音乐播放器。</span>
       </div>
     </div>
     <div class="foot-links">
-      <a href="https://github.com/whr0115/folia" target="_blank" rel="noreferrer">GitHub 仓库</a>
-      <a href="https://github.com/whr0115/folia/releases" target="_blank" rel="noreferrer">Releases</a>
-      <a href="https://github.com/whr0115/folia/blob/main/README.md" target="_blank" rel="noreferrer">README</a>
-      <a href="https://github.com/whr0115/folia/releases" target="_blank" rel="noreferrer">更新日志 <i>↗</i></a>
+      <a href="https://github.com/whr0115/folia-kamusic" target="_blank" rel="noreferrer">GitHub 仓库</a>
+      <a href="https://github.com/whr0115/folia-kamusic/releases" target="_blank" rel="noreferrer">Releases</a>
+      <a href="https://github.com/whr0115/folia-kamusic/blob/main/README.md" target="_blank" rel="noreferrer">README</a>
+      <a href="https://github.com/Linsxyx/KugouMusic.NET" target="_blank" rel="noreferrer">上游 KaMusic <i>↗</i></a>
     </div>
   </div>
   <div class="wrap foot-bottom">
-    <span>AGPL-3.0 · 免费、无广告</span>
+    <span>MIT · 免费、无广告</span>
     <span>非官方维护版本，与原开发团队及平台方均无隶属关系</span>
   </div>
 </footer>
