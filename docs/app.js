@@ -9,6 +9,13 @@
     url: 'https://github.com/whr0115/folia/releases/download/v0.7.29.24/folia-0.7.29.24-lite-extreme-arm64-release.apk',
     size: 44572979
   };
+  var MAIN_FALLBACK = {
+    tag: 'v0.7.29.18',
+    note: '主分支：完整功能版，需要较大的内存和储存以及较高的 Web 版本。',
+    url: 'https://github.com/whr0115/folia/releases/download/v0.7.29.18/folia-0.7.29.18-a77b912-release-signed.apk',
+    file: 'folia-0.7.29.18-a77b912-release-signed.apk',
+    size: 168974064
+  };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -19,6 +26,17 @@
     return 'class="dl" data-route=\'' + escapeHtml(JSON.stringify({
       url: url, name: name || (url || '').split('/').pop(), size: Number(size) || 0
     })) + '\'';
+  }
+  function setBranch(key, item) {
+    var el = $('[data-branch="' + key + '"]');
+    if (!el || !item || !item.url) return;
+    el.classList.add('dl');
+    el.setAttribute('href', item.url);
+    el.setAttribute('data-route', JSON.stringify({
+      url: item.url, name: item.file || item.url.split('/').pop(), size: Number(item.size) || 0
+    }));
+    setText('[data-branch-' + key + '-tag]', item.tag || '');
+    setText('[data-branch-' + key + '-size]', mb(item.size));
   }
   function setDownloadRoutes(info) {
     $$('[data-download]').forEach(function (a) {
@@ -104,17 +122,9 @@
   function applySelected(item) {
     if (!item) return;
     var tag = item.tag || FALLBACK.tag;
-    var version = tag.replace(/^v/, '');
-    var url = item.url || FALLBACK.url;
-    setText('[data-dl-label]', '下载 ' + tag);
-    setText('[data-dl-title]', "Folia" + ' ' + version);
     setText('[data-version-btn]', tag);
     setText('[data-release-version]', tag);
     if (item.note) setText('[data-release-note]', item.note);
-    setHref('[data-download]', url);
-    setDownloadRoutes({ url: url, size: item.size || 0, name: item.file || (url || '').split('/').pop() });
-    setText('[data-dl-file]', '安装包 .apk');
-    if (item.size) setText('[data-dl-size]', mb(item.size));
     $$('[data-version]').forEach(function (b) {
       b.classList.toggle('is-active', b.getAttribute('data-version') === tag);
     });
@@ -161,20 +171,27 @@
 
   function renderReleases(releases) {
     var valid = releases.filter(function (r) {
-      // 只显示 lite-extreme 分支发布的 C# 原生版（纯版本 tag + arm64 APK），排除旧网页版与桌面版。
-      return !r.draft && /^v\d+\.\d+\.\d+$/.test(r.tag_name || '') &&
-        (r.assets || []).some(function (a) { return /\.apk$/i.test(a.name) && /arm64/i.test(a.name); });
+      return !r.draft && /^v\d+\.\d+\.\d+/.test(r.tag_name || '') &&
+        (r.assets || []).some(function (a) { return /\.apk$/i.test(a.name); });
     });
     if (!valid.length) return;
 
-    var latest = valid[0];
-    var apk = latest.assets.find(function (a) { return /\.apk$/i.test(a.name) && /arm64/i.test(a.name); });
-    var first = {
-      tag: latest.tag_name,
-      url: apk.browser_download_url,
-      size: apk.size,
-      note: (latest.body || FALLBACK.note).trim().replace(/\r/g, '')
-    };
+    function apkOf(r) {
+      return (r.assets || []).find(function (x) { return /\.apk$/i.test(x.name); });
+    }
+    function itemOf(r) {
+      var x = apkOf(r);
+      return x ? {
+        tag: r.tag_name, url: x.browser_download_url, size: x.size, file: x.name,
+        note: (r.body || FALLBACK.note).trim().replace(/\r/g, '')
+      } : null;
+    }
+    var mainRel = valid.find(function (r) { var x = apkOf(r); return x && !/lite-extreme/i.test(x.name); });
+    var liteRel = valid.find(function (r) { var x = apkOf(r); return x && /lite-extreme/i.test(x.name); });
+    if (mainRel) setBranch('main', itemOf(mainRel));
+    if (liteRel) setBranch('lite', itemOf(liteRel));
+
+    var first = itemOf(liteRel || mainRel || valid[0]);
     applySelected(first);
     setText('[data-live-version]', first.tag);
     setText('[data-hero-version]', first.tag.replace(/^v/, ''));
@@ -185,13 +202,13 @@
     var list = $('[data-version-list]');
     if (list) {
       list.innerHTML = '<div class="ver-head">正式发行版</div>' + valid.map(function (r, i) {
-        var a = r.assets.find(function (x) { return /\.apk$/i.test(x.name) && /arm64/i.test(x.name); });
+        var x = apkOf(r);
         var note = (r.body || '').trim().split('\n')[0].replace(/^[-*]\s*/, '');
         return '<button type="button" class="ver-item' + (i === 0 ? ' is-active' : '') + '"' +
           ' data-version="' + escapeHtml(r.tag_name) + '"' +
-          ' data-url="' + escapeHtml(a.browser_download_url) + '"' +
-          ' data-size="' + Number(a.size || 0) + '"' +
-          ' data-note="' + escapeHtml((r.body || '').trim()) + '" data-file="' + escapeHtml(a.name) + '">' +
+          ' data-url="' + escapeHtml(x.browser_download_url) + '"' +
+          ' data-size="' + Number(x.size || 0) + '"' +
+          ' data-note="' + escapeHtml((r.body || '').trim()) + '" data-file="' + escapeHtml(x.name) + '">' +
           '<b>' + escapeHtml(r.tag_name) + '</b>' +
           '<span>' + (i === 0 ? '最新 · ' : '') + escapeHtml(note.slice(0, 22)) + '</span>' +
           '</button>';
@@ -201,12 +218,12 @@
     var rows = $('[data-release-list]');
     if (rows) {
       rows.innerHTML = valid.map(function (r, i) {
-        var a = r.assets.find(function (x) { return /\.apk$/i.test(x.name) && /arm64/i.test(x.name); });
+        var x = apkOf(r);
         var body = (r.body || '').trim().replace(/\r/g, '').replace(/\n+/g, ' ');
         return '<div class="ver-row' + (i === 0 ? ' is-latest' : '') + '">' +
           '<div><b>' + escapeHtml(r.tag_name) + '</b>' + (i === 0 ? '<span>最新</span>' : '') + '</div>' +
           '<p>' + escapeHtml(body || FALLBACK.note) + '</p>' +
-          '<a ' + routeAttr(a.browser_download_url, a.name, a.size) + ' href="' + escapeHtml(a.browser_download_url) + '" target="_blank" rel="noreferrer">下载 APK</a>' +
+          '<a ' + routeAttr(x.browser_download_url, x.name, x.size) + ' href="' + escapeHtml(x.browser_download_url) + '" target="_blank" rel="noreferrer">下载 APK</a>' +
           '</div>';
       }).join('');
     }
@@ -218,12 +235,7 @@
     .catch(function () {
       setText('[data-release-status]', '离线展示 · 发行版信息以 GitHub 为准');
     });
-  /* ---------- 绑定下载线路选择（静态回退数据） ---------- */
-  setDownloadRoutes({ url: FALLBACK.url, size: FALLBACK.size });
-  $$('[data-release-list] .ver-row > a[href$=".apk"]').forEach(function (a) {
-    a.classList.add('dl');
-    var url = a.getAttribute('href') || '';
-    var size = Number(a.getAttribute('data-size')) || 0;
-    a.setAttribute('data-route', JSON.stringify({ url: url, name: url.split('/').pop(), size: size }));
-  });
+  /* ---------- 静态回退数据（两个分支下载键） ---------- */
+  setBranch('main', MAIN_FALLBACK);
+  setBranch('lite', FALLBACK);
 })();

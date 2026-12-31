@@ -108,16 +108,15 @@
       <div class="hero-dl">
         <div class="hero-detect"><i></i><span data-os-matched>已识别 Android 设备</span></div>
         <div class="hero-actions">
-          <a class="btn btn-primary dl" data-download data-route='{&quot;name&quot;: &quot;folia-0.7.29.24-lite-extreme-arm64-release.apk&quot;, &quot;size&quot;: 44572979, &quot;url&quot;: &quot;https://github.com/whr0115/folia/releases/download/v0.7.29.24/folia-0.7.29.24-lite-extreme-arm64-release.apk&quot;}' href="https://github.com/whr0115/folia/releases/download/v0.7.29.24/folia-0.7.29.24-lite-extreme-arm64-release.apk">
-            <span data-dl-label>下载 v0.7.29.24</span>
-            <i><svg><use href="#i-download"/></svg></i>
+          <a class="btn btn-primary" href="#download">
+            选择分支下载 <span>↓</span>
           </a>
           <a class="btn btn-ghost" href="#download">所有版本 <span>↓</span></a>
         </div>
         <div class="hero-meta">
-          <span data-dl-file>安装包 .apk</span><i></i>
-          <span data-dl-size>42.5 MB</span><i></i>
-          <span data-dl-platform>Android arm64-v8a · API 24+</span>
+          <span>主分支 / 极简分支</span><i></i>
+          <span>Android arm64-v8a</span><i></i>
+          <span>MIT · 免费开源</span>
         </div>
       </div>
 
@@ -148,7 +147,7 @@
         <div class="head-grid">
           选择<br /><em>安装包</em>。
           <div class="head-copy">
-            <p>全部发行版来自 whr0115/folia 的 lite-extreme 分支，.NET 10 + Avalonia 12 Full AOT 原生构建，仅 arm64-v8a；与旧版同签名，可直接覆盖升级。</p>
+            <p>两个分支均来自 whr0115/folia：主分支功能完整，极简分支为老手机打造；同 folia.jks 签名，按机型与需求选择即可。</p>
             <span>本站不托管 APK 文件，自动测速选择最快 GitHub 加速线路，也可官方直连。</span>
           </div>
         </div>
@@ -170,13 +169,24 @@
           <div class="console-body">
             <div class="console-main">
               <span class="field-label">当前选择 <b data-latest-note>最新 v0.7.29.24</b></span>
-              <a class="download-big dl" data-download data-route='{&quot;name&quot;: &quot;folia-0.7.29.24-lite-extreme-arm64-release.apk&quot;, &quot;size&quot;: 44572979, &quot;url&quot;: &quot;https://github.com/whr0115/folia/releases/download/v0.7.29.24/folia-0.7.29.24-lite-extreme-arm64-release.apk&quot;}' href="https://github.com/whr0115/folia/releases/download/v0.7.29.24/folia-0.7.29.24-lite-extreme-arm64-release.apk">
-                <div>
-                  <b data-dl-title>Folia v0.7.29.24</b>
-                  <small><span data-dl-file>安装包 .apk</span><span>·</span><span data-dl-size>42.5 MB</span></small>
-                </div>
-                <i><svg><use href="#i-download"/></svg></i>
-              </a>
+              <div class="branch-grid" data-branch-grid>
+                <a class="download-big branch-card dl" data-branch="main" data-download data-route='{&quot;url&quot;: &quot;https://github.com/whr0115/folia/releases/download/v0.7.29.18/folia-0.7.29.18-a77b912-release-signed.apk&quot;, &quot;name&quot;: &quot;folia-0.7.29.18-a77b912-release-signed.apk&quot;, &quot;size&quot;: 168974064}' href="https://github.com/whr0115/folia/releases/download/v0.7.29.18/folia-0.7.29.18-a77b912-release-signed.apk">
+                  <div>
+                    <b>主分支 <span data-branch-main-tag>v0.7.29.18</span></b>
+                    <small>完整功能 · <span data-branch-main-size>161.1 MB</span></small>
+                    <p>需要较大的内存和储存以及较高的 Web 版本</p>
+                  </div>
+                  <i><svg><use href="#i-download"/></svg></i>
+                </a>
+                <a class="download-big branch-card dl" data-branch="lite" data-download data-route='{&quot;url&quot;: &quot;https://github.com/whr0115/folia/releases/download/v0.7.29.24/folia-0.7.29.24-lite-extreme-arm64-release.apk&quot;, &quot;name&quot;: &quot;folia-0.7.29.24-lite-extreme-arm64-release.apk&quot;, &quot;size&quot;: 44572979}' href="https://github.com/whr0115/folia/releases/download/v0.7.29.24/folia-0.7.29.24-lite-extreme-arm64-release.apk">
+                  <div>
+                    <b>极简分支 <span data-branch-lite-tag>v0.7.29.24</span></b>
+                    <small>轻量原生 · <span data-branch-lite-size>42.5 MB</span></small>
+                    <p>为老手机而生，功能稍有阉割</p>
+                  </div>
+                  <i><svg><use href="#i-download"/></svg></i>
+                </a>
+              </div>
               <div class="console-note"><span>Android arm64-v8a · API 24+</span><span>MIT</span></div>
             </div>
 
