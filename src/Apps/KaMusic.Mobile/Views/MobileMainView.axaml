@@ -33,11 +33,9 @@
   <v:VelaDialogHost x:Name="DialogHost">
     <v:VelaBottomSheetHost x:Name="SheetHost">
       <Panel ClipToBounds="True">
-        <v:VelaShaderBackground x:Name="Ambient" ShaderFile="SukiAmbientBubble.sksl"
-                                PrimaryColor="#0A59F7" SecondaryColor="#F7A80A"
-                                IsAnimated="False" TransitionDuration="0.55" Margin="-150"
-                                IsHitTestVisible="False" />
-        <v:VelaSafeArea x:Name="ShellInsets" Edges="Horizontal" Background="{DynamicResource MobileAmbientTintBrush}">
+        <!-- Folia 原版深色底：不做蓝橙气泡与蓝紫环境光 -->
+        <Border IsHitTestVisible="False" Background="{DynamicResource VelaBackgroundBrush}" />
+        <v:VelaSafeArea x:Name="ShellInsets" Edges="Horizontal" Background="Transparent">
           <Grid ClipToBounds="True">
             <v:VelaNavigationStack x:Name="MainNavStack" Background="Transparent">
               <v:VelaPageDeck x:Name="PageDeck" Background="Transparent" PageCacheMode="KeepAlive" TransitionMode="CompositorFade" />
@@ -45,22 +43,17 @@
             <v:VelaSafeArea x:Name="BottomInset" Edges="Bottom" AvoidKeyboard="True" IsHitTestVisible="False" />
             <Border x:Name="TabBackdrop" Height="72" VerticalAlignment="Bottom" IsHitTestVisible="False">
               <Border.Background>
-                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%" Opacity="0.55">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%" Opacity="0.92">
                   <GradientStop Color="Transparent" Offset="0" />
-                  <GradientStop Color="{DynamicResource VelaSurfaceColor}" Offset="1" />
+                  <GradientStop Color="#09090b" Offset="1" />
                 </LinearGradientBrush>
               </Border.Background>
             </Border>
-            <v:VelaBottomTabBar x:Name="BottomTabBar" Variant="Floating" SurfaceMaterial="LiquidGlass"
+            <v:VelaBottomTabBar x:Name="BottomTabBar" Variant="Floating"
+                                SurfaceMaterial="Solid"
                                 ApplyBottomSafeArea="True"
                                 SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
                                 IsMinimized="{Binding #Root.ActiveScroll.(v:VelaMobileChrome.IsMinimized), Mode=TwoWay}">
-              <v:VelaBottomTabBar.TrailingOrbContent>
-                <Button Theme="{DynamicResource VelaIconButtonTheme}" Width="56" Height="56" CornerRadius="28"
-                        Command="{Binding OpenSearchCommand}" AutomationProperties.Name="搜索">
-                  <PathIcon Width="22" Height="22" Data="{DynamicResource VelaIconSearch}" />
-                </Button>
-              </v:VelaBottomTabBar.TrailingOrbContent>
               <v:VelaBottomTabItem Header="发现" Icon="{x:Static icons:MobileIcons.Discover}" />
               <v:VelaBottomTabItem Header="漫游" Icon="{x:Static icons:MobileIcons.Radio}" />
               <v:VelaBottomTabItem Header="曲库" Icon="{x:Static icons:MobileIcons.Library}" />
@@ -69,9 +62,9 @@
             <!-- Share the same playback-resolution bitmap at both stops and during flight. -->
             <Image x:Name="CoverLoader" Width="1" Height="1" Opacity="0" IsHitTestVisible="False"
                    images:ImageLoader.Source="{Binding Player.CurrentPlayingSong?.Cover, Converter={x:Static views:MobileMainView.PlaybackCover}}" />
-            <v:VelaExpandableSheet x:Name="PlayerSheet" IsSheetVisible="{Binding HasActiveTrack}"
+              <v:VelaExpandableSheet x:Name="PlayerSheet" IsSheetVisible="{Binding HasActiveTrack}"
                                    IsExpanded="{Binding IsNowPlayingExpanded, Mode=TwoWay}"
-                                   IsFloatingCollapsed="True" SurfaceMaterial="LiquidGlass" CollapsedHeight="58"
+                                   IsFloatingCollapsed="True" SurfaceMaterial="Solid" CollapsedHeight="56"
                                    CollapsedCornerRadius="28" ExpandedCornerRadius="0"
                                    MinimizeProgress="{Binding #BottomTabBar.MinimizeProgress}"
                                    MinimizedLeadingOffset="76" MinimizedTrailingOffset="76"

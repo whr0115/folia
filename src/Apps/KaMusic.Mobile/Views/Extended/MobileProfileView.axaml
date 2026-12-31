@@ -35,13 +35,13 @@
             <GradientStop Color="#00FFFFFF" Offset="1" />
           </LinearGradientBrush>
           <LinearGradientBrush x:Key="StudioSecondaryGlowBrush" StartPoint="100%,0%" EndPoint="0%,100%">
-            <GradientStop Color="#2422D3B8" Offset="0" />
+            <GradientStop Color="#1CF4F4F5" Offset="0" />
             <GradientStop Color="#00FFFFFF" Offset="1" />
           </LinearGradientBrush>
           <SolidColorBrush x:Key="QualityPillBg" Color="#2AE8A02C" />
           <SolidColorBrush x:Key="QualityPillInk" Color="#FFCC73" />
-          <SolidColorBrush x:Key="SpatialPillBg" Color="#2822D3B8" />
-          <SolidColorBrush x:Key="SpatialPillInk" Color="#6CEAD6" />
+          <SolidColorBrush x:Key="SpatialPillBg" Color="#232327" />
+          <SolidColorBrush x:Key="SpatialPillInk" Color="#A1A1AA" />
           <SolidColorBrush x:Key="SwatchRingBrush" Color="#FFFFFFFF" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
@@ -134,7 +134,7 @@
   </UserControl.Styles>
   <Grid>
     <v:VelaNavigationBar x:Name="Header" ZIndex="1" Title="我的" DisplayMode="LargeTitle" CollapseLayoutHeight="False"
-                         UseGlassChrome="True" SurfaceMaterial="LiquidGlass" ScrollEdgeStyle="SoftBlur"
+                         UseGlassChrome="False" SurfaceMaterial="Solid" ScrollEdgeStyle="SoftBlur"
                          ScrollOffset="{Binding #TabScroll.(v:VelaMobileChrome.ScrollOffset)}">
       <v:VelaNavigationBar.TrailingContent>
         <Button Theme="{DynamicResource VelaIconButtonTheme}" Width="44" Height="44" CornerRadius="22"

@@ -20,7 +20,7 @@
       <Setter Property="Height" Value="44" />
       <Setter Property="CornerRadius" Value="22" />
       <Setter Property="Padding" Value="0" />
-      <Setter Property="Background" Value="#30FFFFFF" />
+      <Setter Property="Background" Value="#1C1C20" />
       <Setter Property="Foreground" Value="White" />
       <Setter Property="FontSize" Value="13" />
     </Style>
@@ -40,9 +40,9 @@
       <Setter Property="MinWidth" Value="44" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="FontSize" Value="12" />
-      <Setter Property="Foreground" Value="#E8FFFFFF" />
-      <Setter Property="Background" Value="#12FFFFFF" />
-      <Setter Property="BorderBrush" Value="#70FFFFFF" />
+      <Setter Property="Foreground" Value="#D4D4D8" />
+      <Setter Property="Background" Value="#16161A" />
+      <Setter Property="BorderBrush" Value="#303035" />
       <Setter Property="Template">
         <ControlTemplate>
           <Border Background="Transparent">
@@ -56,9 +56,9 @@
       </Setter>
     </Style>
     <Style Selector="Button.meta.active">
-      <Setter Property="Background" Value="#38FFFFFF" />
-      <Setter Property="BorderBrush" Value="#D0FFFFFF" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="#F4F4F5" />
+      <Setter Property="BorderBrush" Value="#F4F4F5" />
+      <Setter Property="Foreground" Value="#17171A" />
     </Style>
     <Style Selector="Button.meta:pressed, Button#PlayPause:pressed">
       <Setter Property="Opacity" Value="0.65" />
@@ -66,31 +66,32 @@
     <Style Selector="TextBlock.time">
       <Setter Property="FontSize" Value="12" />
       <Setter Property="FontFeatures" Value="+tnum" />
-      <Setter Property="Foreground" Value="#D0FFFFFF" />
+      <Setter Property="Foreground" Value="#A1A1AA" />
     </Style>
   </UserControl.Styles>
   <ThemeVariantScope RequestedThemeVariant="Dark">
     <Grid ClipToBounds="True">
+      <!-- Folia 原版深色底：保留 KaMusic 的 AmbientCover 引擎，但以 zinc 暗幕压住紫蓝渐变 -->
       <Grid.Background>
         <LinearGradientBrush StartPoint="0%,0%" EndPoint="85%,100%">
-          <GradientStop Offset="0" Color="#634782" />
-          <GradientStop Offset="0.48" Color="#38365D" />
-          <GradientStop Offset="1" Color="#211A31" />
+          <GradientStop Offset="0" Color="#1a1a1d" />
+          <GradientStop Offset="0.48" Color="#111114" />
+          <GradientStop Offset="1" Color="#09090b" />
         </LinearGradientBrush>
       </Grid.Background>
       <player:AmbientCover Artwork="{Binding #Artwork.Source}" />
       <Border IsHitTestVisible="False">
         <Border.Background>
           <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-            <GradientStop Offset="0" Color="#740F091D" />
-            <GradientStop Offset="0.42" Color="#62110A1B" />
-            <GradientStop Offset="0.72" Color="#91110A1B" />
-            <GradientStop Offset="1" Color="#AE090710" />
+            <GradientStop Offset="0" Color="#C009090B" />
+            <GradientStop Offset="0.42" Color="#A009090B" />
+            <GradientStop Offset="0.72" Color="#D009090B" />
+            <GradientStop Offset="1" Color="#F209090B" />
           </LinearGradientBrush>
         </Border.Background>
       </Border>
 
-      <Border x:Name="LyricsShade" IsVisible="{Binding #PortraitStage.IsVisible}" Opacity="0" Background="#530B0814" IsHitTestVisible="False" />
+      <Border x:Name="LyricsShade" IsVisible="{Binding #PortraitStage.IsVisible}" Opacity="0" Background="#9009090B" IsHitTestVisible="False" />
       <Grid x:Name="PortraitStage">
         <!-- The pages share only the backplate and the floating navigation. -->
         <v:VelaSafeArea Edges="Bottom">
@@ -107,7 +108,7 @@
                       HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Height="44" Margin="24,0,24,16" Padding="0"
                       IsVisible="{Binding Player.CurrentLyricLine?.Content, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <TextBlock x:Name="PreviewText" Classes="track" Text="{Binding Player.CurrentLyricLine?.Content}"
-                           FontSize="16" TextAlignment="Center" Foreground="#D5FFFFFF" />
+                           FontSize="16" TextAlignment="Center" Foreground="#A1A1AA" />
               </Button>
 
               <Grid Grid.Row="1" RowDefinitions="Auto,44,Auto,44,Auto,Auto" Margin="12,0,12,28" MaxWidth="580">
@@ -117,7 +118,7 @@
                   <Button x:Name="Singer" Classes="ghost track-action" Click="OnSingerClick" Height="44" MinWidth="0"
                           Padding="0" HorizontalAlignment="Stretch" Margin="0,0,8,0"
                           IsEnabled="{Binding Player.CurrentPlayingSong, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <TextBlock Classes="track" Text="{Binding Player.CurrentPlayingSong?.Singer}" Foreground="#CFFFFFFF" FontSize="15" />
+                    <TextBlock Classes="track" Text="{Binding Player.CurrentPlayingSong?.Singer}" Foreground="#A1A1AA" FontSize="15" />
                   </Button>
                   <StackPanel x:Name="Metadata" Grid.Column="1" Orientation="Horizontal" Spacing="3">
                     <Button x:Name="Quality" Classes="meta" IsEnabled="{Binding !Player.IsSwitchingQuality}"
@@ -179,18 +180,18 @@
                     <PathIcon Data="{x:Static player:PlayerIcons.Previous}" Width="23" Height="23" />
                   </Button>
                   <Button Grid.Column="2" x:Name="PlayPause" Classes="ghost player-icon" Width="64" Height="64" CornerRadius="32"
-                          Background="#21FFFFFF" BorderBrush="#ACFFFFFF" BorderThickness="1" Command="{Binding Player.TogglePlayPauseCommand}" AutomationProperties.Name="播放或暂停">
+                          Background="#F4F4F5" BorderBrush="#F4F4F5" BorderThickness="1" Command="{Binding Player.TogglePlayPauseCommand}" AutomationProperties.Name="播放或暂停">
                     <Button.Template>
                       <ControlTemplate>
                         <Border CornerRadius="{TemplateBinding CornerRadius}" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                                BoxShadow="inset 0 0 10 0 #35FFFFFF">
+                                BoxShadow="0 4 16 0 #40000000">
                           <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Center"
                                             VerticalContentAlignment="Center" />
                         </Border>
                       </ControlTemplate>
                     </Button.Template>
-                    <PathIcon Foreground="White" Width="22" Height="25" Data="{Binding Player.IsPlayingAudio, Converter={x:Static player:PlayerIcons.PlayPause}}" />
+                    <PathIcon Foreground="#17171A" Width="22" Height="25" Data="{Binding Player.IsPlayingAudio, Converter={x:Static player:PlayerIcons.PlayPause}}" />
                   </Button>
                   <Button Grid.Column="3" Classes="ghost player-icon" Command="{Binding Player.PlayNextCommand}" AutomationProperties.Name="下一首">
                     <PathIcon Data="{x:Static player:PlayerIcons.Next}" Width="23" Height="23" />
@@ -212,8 +213,8 @@
                                     ShowTranslation="{Binding IsTranslationVisible}" ShowRomanization="{Binding IsRomanizationVisible}"
                                     FontFamily="{Binding LyricFontFamily}" TextAlignment="{Binding LyricTextAlignment}"
                                     PrimaryFontSize="{Binding LyricFontSize}" TranslationFontSize="{Binding TranslationFontSize}"
-                                    RomanizationFontSize="{Binding TranslationFontSize}" PrimaryForeground="White" PrimaryPlayedForeground="White"
-                                    TranslationForeground="#AAFFFFFF" TranslationPlayedForeground="White" RomanizationForeground="#CCFFFFFF">
+                                    RomanizationFontSize="{Binding TranslationFontSize}" PrimaryForeground="#A1A1AA" PrimaryPlayedForeground="#F4F4F5"
+                                    TranslationForeground="#71717A" TranslationPlayedForeground="#D4D4D8" RomanizationForeground="#8A8A94">
                     <lyrics:LyricView.IsActive>
                       <MultiBinding Converter="{x:Static BoolConverters.And}">
                         <Binding Path="IsOpen" />
@@ -224,7 +225,7 @@
                   </lyrics:LyricView>
                   <TextBlock Text="暂无歌词" IsVisible="{Binding !Player.RenderLyricLines.Count}" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.72" />
                   <StackPanel x:Name="LyricsBar" Grid.Row="1" HorizontalAlignment="Center" Orientation="Horizontal" Spacing="10">
-                    <Border Width="40" Height="40" CornerRadius="20" ClipToBounds="True" Background="#24FFFFFF"
+                    <Border Width="40" Height="40" CornerRadius="20" ClipToBounds="True" Background="#1C1C20"
                             v:VelaExpandableSheet.IsSharedAnchor="{Binding #NowPlaying.IsLyricsPageActive}">
                       <Grid>
                         <PathIcon Width="20" Height="20" Data="{x:Static icons:MobileIcons.Radio}" />
@@ -232,7 +233,7 @@
                       </Grid>
                     </Border>
                     <Button Classes="ghost" Content="{Binding CurrentLyricDisplayModeText}" Command="{Binding ToggleLyricDisplayModeCommand}"
-                            FontSize="13" Height="44" CornerRadius="22" Padding="16,0" Foreground="White" Background="#19FFFFFF" />
+                            FontSize="13" Height="44" CornerRadius="22" Padding="16,0" Foreground="White" Background="#1C1C20" />
                   </StackPanel>
                 </Grid>
               </v:VelaSafeArea>
@@ -243,10 +244,10 @@
         <Border Height="160" VerticalAlignment="Top" IsHitTestVisible="False">
           <Border.Background>
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-              <GradientStop Offset="0" Color="#9E05050D" />
-              <GradientStop Offset="0.38" Color="#7205050D" />
-              <GradientStop Offset="0.74" Color="#2605050D" />
-              <GradientStop Offset="1" Color="#0005050D" />
+              <GradientStop Offset="0" Color="#E609090B" />
+              <GradientStop Offset="0.38" Color="#A009090B" />
+              <GradientStop Offset="0.74" Color="#3309090B" />
+              <GradientStop Offset="1" Color="#0009090B" />
             </LinearGradientBrush>
           </Border.Background>
         </Border>

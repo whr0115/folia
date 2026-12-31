@@ -245,10 +245,12 @@
     </DataTemplate>
   </Application.DataTemplates>
   <Application.Styles>
-    <vela:VelaTheme Accent="Violet" />
+    <vela:VelaTheme Accent="Neutral" />
     <glass:VelaGlassTheme />
     <mobile:VelaMobileTheme />
     <StyleInclude Source="avares://AvaloniaLyrics/Themes/AvaloniaLyrics.axaml" />
     <StyleInclude Source="avares://KaMusic.Mobile/Styles/MobileStyles.axaml" />
+    <!-- Folia 原版界面色板：最后引入以覆盖 Vela 的蓝紫 / LiquidGlass 配色 -->
+    <StyleInclude Source="avares://KaMusic.Mobile/Styles/FoliaTheme.axaml" />
   </Application.Styles>
 </Application>

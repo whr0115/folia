@@ -17,7 +17,7 @@
   </UserControl.Styles>
   <Grid x:Name="Detail" x:DataType="vm:MobilePlaylistDetail" DataContext="{x:Null}" RowDefinitions="Auto,228,*">
     <!-- Atmospheric cover backdrop behind the hero and sheet top corners. -->
-    <Grid x:Name="Backdrop" Grid.RowSpan="2" Background="#826199" IsHitTestVisible="False" ClipToBounds="True">
+    <Grid x:Name="Backdrop" Grid.RowSpan="2" Background="#18181B" IsHitTestVisible="False" ClipToBounds="True">
       <Canvas>
         <player:AmbientCover Width="{Binding #Backdrop.Bounds.Width}" Height="{Binding #Backdrop.Bounds.Height}"
                              Artwork="{Binding #HeroImage.Source}" />

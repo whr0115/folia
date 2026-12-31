@@ -1,0 +1,83 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Folia 视觉层：把 KaMusic 的 Vela 蓝紫 / LiquidGlass 主题统一覆盖为 Folia 的 zinc 色板。
+    色值取自 Folia 原版 settingsTokens / index.css：
+      深色  #09090b 底 / #1a1a1d 窗 / #232327 卡 / #f4f4f5 主字 / #f4f4f5 强调
+      浅色  #f3f3f4 窗 / #ffffff 卡 / #18181b 主字 / #18181b 强调
+    技术底座（AvaloniaLyrics / AvaloniaSilkEffects / BASS / 酷狗业务）保持不动。
+  -->
+  <Style>
+    <Style.Resources>
+      <ResourceDictionary>
+        <ResourceDictionary.ThemeDictionaries>
+          <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="VelaBackgroundBrush" Color="#09090b" />
+            <SolidColorBrush x:Key="VelaSurfaceBrush" Color="#1a1a1d" />
+            <SolidColorBrush x:Key="VelaSurfaceMutedBrush" Color="#232327" />
+            <Color x:Key="VelaSurfaceColor">#1a1a1d</Color>
+            <SolidColorBrush x:Key="VelaForegroundBrush" Color="#f4f4f5" />
+            <SolidColorBrush x:Key="VelaTextSecondaryBrush" Color="#a1a1aa" />
+            <SolidColorBrush x:Key="VelaTextMutedBrush" Color="#71717a" />
+            <SolidColorBrush x:Key="VelaAccentBrush" Color="#f4f4f5" />
+            <SolidColorBrush x:Key="VelaAccentStrongBrush" Color="#ffffff" />
+            <SolidColorBrush x:Key="VelaAccentForegroundBrush" Color="#17171a" />
+            <SolidColorBrush x:Key="VelaAccentSubtleBrush" Color="#232327" />
+            <SolidColorBrush x:Key="VelaBorderBrush" Color="#303035" />
+            <SolidColorBrush x:Key="VelaBorderSubtleBrush" Color="#232327" />
+            <SolidColorBrush x:Key="VelaControlOnSubtleBrush" Color="#f4f4f5" />
+            <SolidColorBrush x:Key="VelaMobileChromeTintBrush" Color="#141416" />
+            <SolidColorBrush x:Key="VelaMobileSoftBlurTintBrush" Color="#D919191C" />
+            <SolidColorBrush x:Key="MobileAmbientTintBrush" Color="#09090b" />
+            <SolidColorBrush x:Key="MobileAmbientCardBrush" Color="#1a1a1d" />
+            <SolidColorBrush x:Key="MobileAmbientCardBorderBrush" Color="#2b2b30" />
+            <SolidColorBrush x:Key="MobileAmbientPillBrush" Color="#232327" />
+            <SolidColorBrush x:Key="MobileDetailBrush" Color="#111114" />
+            <SolidColorBrush x:Key="CratePrimaryTextBrush" Color="#f4f4f5" />
+            <SolidColorBrush x:Key="CrateSecondaryTextBrush" Color="#a1a1aa" />
+            <SolidColorBrush x:Key="CratePillBgBrush" Color="#232327" />
+            <SolidColorBrush x:Key="CratePillBorderBrush" Color="#303035" />
+            <SolidColorBrush x:Key="CrateSleeveBgBrush" Color="#1a1a1d" />
+            <SolidColorBrush x:Key="SleeveSurfaceBrush" Color="#1a1a1d" />
+            <SolidColorBrush x:Key="ShelfDividerBrush" Color="#232327" />
+            <BoxShadow x:Key="VelaShadowResting">0 4 16 0 #40000000</BoxShadow>
+          </ResourceDictionary>
+          <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="VelaBackgroundBrush" Color="#f3f3f4" />
+            <SolidColorBrush x:Key="VelaSurfaceBrush" Color="#ffffff" />
+            <SolidColorBrush x:Key="VelaSurfaceMutedBrush" Color="#ececef" />
+            <Color x:Key="VelaSurfaceColor">#f3f3f4</Color>
+            <SolidColorBrush x:Key="VelaForegroundBrush" Color="#18181b" />
+            <SolidColorBrush x:Key="VelaTextSecondaryBrush" Color="#52525b" />
+            <SolidColorBrush x:Key="VelaTextMutedBrush" Color="#71717a" />
+            <SolidColorBrush x:Key="VelaAccentBrush" Color="#18181b" />
+            <SolidColorBrush x:Key="VelaAccentStrongBrush" Color="#09090b" />
+            <SolidColorBrush x:Key="VelaAccentForegroundBrush" Color="#ffffff" />
+            <SolidColorBrush x:Key="VelaAccentSubtleBrush" Color="#e9e9eb" />
+            <SolidColorBrush x:Key="VelaBorderBrush" Color="#d4d4d8" />
+            <SolidColorBrush x:Key="VelaBorderSubtleBrush" Color="#e4e4e7" />
+            <SolidColorBrush x:Key="VelaControlOnSubtleBrush" Color="#18181b" />
+            <SolidColorBrush x:Key="VelaMobileChromeTintBrush" Color="#ececef" />
+            <SolidColorBrush x:Key="VelaMobileSoftBlurTintBrush" Color="#D9FFFFFF" />
+            <SolidColorBrush x:Key="MobileAmbientTintBrush" Color="#f3f3f4" />
+            <SolidColorBrush x:Key="MobileAmbientCardBrush" Color="#ffffff" />
+            <SolidColorBrush x:Key="MobileAmbientCardBorderBrush" Color="#e4e4e7" />
+            <SolidColorBrush x:Key="MobileAmbientPillBrush" Color="#ececef" />
+            <SolidColorBrush x:Key="MobileDetailBrush" Color="#f7f7fa" />
+            <SolidColorBrush x:Key="CratePrimaryTextBrush" Color="#18181b" />
+            <SolidColorBrush x:Key="CrateSecondaryTextBrush" Color="#52525b" />
+            <SolidColorBrush x:Key="CratePillBgBrush" Color="#ececef" />
+            <SolidColorBrush x:Key="CratePillBorderBrush" Color="#d4d4d8" />
+            <SolidColorBrush x:Key="CrateSleeveBgBrush" Color="#ffffff" />
+            <SolidColorBrush x:Key="SleeveSurfaceBrush" Color="#ffffff" />
+            <SolidColorBrush x:Key="ShelfDividerBrush" Color="#e4e4e7" />
+            <BoxShadow x:Key="VelaShadowResting">0 4 16 0 #1C18181B</BoxShadow>
+          </ResourceDictionary>
+        </ResourceDictionary.ThemeDictionaries>
+        <x:Double x:Key="VelaRadiusItem">10</x:Double>
+        <x:Double x:Key="VelaRadiusPanel">16</x:Double>
+        <x:Double x:Key="VelaRadiusPill">999</x:Double>
+        <Thickness x:Key="TabContentMargin">16,8,16,24</Thickness>
+      </ResourceDictionary>
+    </Style.Resources>
+  </Style>
+</Styles>

@@ -2,9 +2,9 @@
   <Styles.Resources>
     <StreamGeometry x:Key="BatchIcon">M1 4H21V6H1ZM1 11H14V13H1ZM1 18H10V20H1ZM12 18L13.5 16.5L16.5 19.5L22 13.5L23.5 15L16.5 22.5Z</StreamGeometry>
     <LinearGradientBrush x:Key="DetailScrim" StartPoint="0%,0%" EndPoint="24%,100%">
-      <GradientStop Color="#A70F0C20" Offset="0" />
-      <GradientStop Color="#89141124" Offset="0.58" />
-      <GradientStop Color="#9B151123" Offset="1" />
+      <GradientStop Color="#C009090B" Offset="0" />
+      <GradientStop Color="#A009090B" Offset="0.58" />
+      <GradientStop Color="#E009090B" Offset="1" />
     </LinearGradientBrush>
   </Styles.Resources>
   <StyleInclude Source="avares://KaMusic.Mobile/Controls/Core/CoreStyles.axaml" />
@@ -17,7 +17,7 @@
     <Setter Property="Padding" Value="0" />
   </Style>
   <Style Selector="Button.overlay">
-    <Setter Property="Background" Value="#24FFFFFF" />
+    <Setter Property="Background" Value="#1C1C20" />
     <Setter Property="BorderBrush" Value="#30FFFFFF" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="Foreground" Value="White" />
