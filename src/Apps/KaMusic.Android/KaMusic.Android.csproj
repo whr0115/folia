@@ -9,8 +9,8 @@
     <InformationalVersion Condition="'$(BUILD_VERSION)' != ''">$(Version)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion Condition="'$(BUILD_VERSION)' != ''">false</IncludeSourceRevisionInInformationalVersion>
     <ApplicationDisplayVersion Condition="'$(ApplicationDisplayVersion)' == '' and '$(BUILD_VERSION)' != ''">$(Version)</ApplicationDisplayVersion>
-    <ApplicationDisplayVersion Condition="'$(ApplicationDisplayVersion)' == ''">0.7.29.25</ApplicationDisplayVersion>
-    <ApplicationVersion Condition="'$(ApplicationVersion)' == ''">7290025</ApplicationVersion>
+    <ApplicationDisplayVersion Condition="'$(ApplicationDisplayVersion)' == ''">0.7.29.26</ApplicationDisplayVersion>
+    <ApplicationVersion Condition="'$(ApplicationVersion)' == ''">7290026</ApplicationVersion>
     <RuntimeIdentifiers Condition="'$(RuntimeIdentifiers)' == '' and '$(RuntimeIdentifier)' == ''">android-arm64;android-arm;android-x64</RuntimeIdentifiers>
     <!-- Keep the debug APK independently installable with adb. -->
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
