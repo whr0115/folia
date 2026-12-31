@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="KaMusic.Mobile.Views.FoliaUpdatePromptDialog"
+             IsVisible="False">
+  <Grid Background="#B3000000">
+    <Border MaxWidth="400" Margin="24" Padding="24" VerticalAlignment="Center"
+            HorizontalAlignment="Center" Background="#1E1E20" CornerRadius="24"
+            BorderBrush="#38383C" BorderThickness="1">
+      <StackPanel Spacing="0">
+        <!-- 标题行：星形图标 + 发现新版本 / 版本号 + 关闭 -->
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Border Grid.Column="0" Width="44" Height="44" CornerRadius="12" Background="#2C2C2E"
+                  VerticalAlignment="Center">
+            <Viewbox Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Canvas Width="24" Height="24">
+                <Path Data="M12 2 C12.6 7.4 16.6 11.4 22 12 C16.6 12.6 12.6 16.6 12 22 C11.4 16.6 7.4 12.6 2 12 C7.4 11.4 11.4 7.4 12 2 Z"
+                      Fill="#FFFFFF" />
+                <Path Data="M19 2 L19.6 4.4 L22 5 L19.6 5.6 L19 8 L18.4 5.6 L16 5 L18.4 4.4 Z"
+                      Fill="#FFFFFF" />
+                <Path Data="M5.2 17.2 A1.4 1.4 0 1 1 5.2 20 A1.4 1.4 0 1 1 5.2 17.2 Z"
+                      Fill="#FFFFFF" />
+              </Canvas>
+            </Viewbox>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="14,0,8,0" VerticalAlignment="Center" Spacing="2">
+            <TextBlock x:Name="TitleText" Text="发现新版本" FontSize="20" FontWeight="SemiBold"
+                       Foreground="#F5F5F7" />
+            <TextBlock x:Name="VersionText" Text="Folia" FontSize="14" Foreground="#9A9AA0" />
+          </StackPanel>
+          <Button x:Name="CloseButton" Grid.Column="2" Width="36" Height="36" Padding="0"
+                  VerticalAlignment="Center" HorizontalAlignment="Right" Background="Transparent"
+                  BorderThickness="0" CornerRadius="18" AutomationProperties.Name="关闭">
+            <Viewbox Width="18" Height="18">
+              <Path Data="M4 4 L20 20 M20 4 L4 20" Stroke="#9A9AA0" StrokeThickness="1.8"
+                    StrokeLineCap="Round" />
+            </Viewbox>
+          </Button>
+        </Grid>
+
+        <!-- 说明 -->
+        <TextBlock x:Name="MessageText" Margin="0,22,0,24" FontSize="15" LineHeight="23"
+                   Foreground="#B9B9BE" TextWrapping="Wrap"
+                   Text="有新版本可以更新。下载后覆盖安装即可，播放与设置都会保留。" />
+
+        <!-- 主按钮：下载更新 -->
+        <Button x:Name="DownloadButton" Height="54" CornerRadius="27" Padding="0"
+                Background="#FFFFFF" BorderThickness="0" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+            <Viewbox Width="20" Height="20">
+              <Path Data="M12 3 L12 16 M12 16 L7 11 M12 16 L17 11 M4 19 L20 19"
+                    Stroke="#111114" StrokeThickness="1.9" StrokeLineCap="Round" />
+            </Viewbox>
+            <TextBlock Text="下载更新" FontSize="16" FontWeight="SemiBold" Foreground="#111114"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <!-- 次要操作 -->
+        <Grid Margin="0,20,0,0" ColumnDefinitions="*,*">
+          <Button x:Name="LaterButton" Grid.Column="0" Height="44" Padding="0"
+                  HorizontalAlignment="Center" Background="Transparent" BorderThickness="0">
+            <TextBlock Text="稍后" FontSize="14" Foreground="#9A9AA0" VerticalAlignment="Center" />
+          </Button>
+          <Button x:Name="NeverButton" Grid.Column="1" Height="44" Padding="0"
+                  HorizontalAlignment="Center" Background="Transparent" BorderThickness="0">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Viewbox Width="17" Height="17">
+                <Canvas Width="24" Height="24">
+                  <Path Data="M18 8 A6 6 0 0 0 6 8 C6 15 3 17 3 17 L21 17 C21 17 18 15 18 8 Z"
+                        Stroke="#9A9AA0" StrokeThickness="1.7" StrokeLineCap="Round" />
+                  <Path Data="M13.7 21 A2 2 0 0 1 10.3 21" Stroke="#9A9AA0" StrokeThickness="1.7"
+                        StrokeLineCap="Round" />
+                  <Path Data="M3 3 L21 21" Stroke="#9A9AA0" StrokeThickness="1.7" StrokeLineCap="Round" />
+                </Canvas>
+              </Viewbox>
+              <TextBlock Text="此版本不再提示" FontSize="14" Foreground="#9A9AA0"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

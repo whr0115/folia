@@ -1,0 +1,139 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:vela="using:Vela.Avalonia.Controls"
+             xmlns:kc="clr-namespace:KugouAvaloniaPlayer.Controls"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KugouAvaloniaPlayer.ViewModels"
+             xmlns:converters="using:KugouAvaloniaPlayer.Converters"
+             xmlns:behaviors="using:KugouAvaloniaPlayer.Behaviors"
+             xmlns:asyncImageLoader="clr-namespace:AsyncImageLoader;assembly=AsyncImageLoader.Avalonia"
+             x:Class="KugouAvaloniaPlayer.Views.LoginView"
+             x:DataType="vm:LoginViewModel"
+             MinWidth="280"
+             MaxWidth="420"
+             Name="Root"
+             behaviors:InteractionBehaviors.DetachedFromVisualTreeCommand="{Binding StopQrPollingOnUnloadCommand}">
+
+    <UserControl.Resources>
+        <converters:Base64ImageConverter x:Key="Base64ImageConverter" />
+    </UserControl.Resources>
+
+    <StackPanel Spacing="15" Margin="20">
+        <!-- 顶部切换选项 -->
+        <vela:VelaSegmentedControl HorizontalAlignment="Center"
+                                   Margin="0,0,0,10"
+                                   SelectedIndex="{Binding SelectedLoginModeIndex, Mode=TwoWay}">
+            <vela:VelaSegmentedItem Content="扫码登录" />
+            <vela:VelaSegmentedItem Content="手机号登录" />
+        </vela:VelaSegmentedControl>
+
+        <!-- 二维码登录面板 -->
+        <StackPanel IsVisible="{Binding IsQrLoginSelected}" Spacing="15" Margin="0,10">
+            <Border Width="180" Height="180" Background="#F0F0F0" CornerRadius="{StaticResource VelaRadiusItem}" ClipToBounds="True"
+                    HorizontalAlignment="Center">
+                <Panel>
+                    <Image Source="{Binding QrCodeImageUrl, Converter={StaticResource Base64ImageConverter}}"
+                           Stretch="Uniform" />
+
+                    <!-- 加载圈 -->
+                    <kc:KugouLoading Width="40"
+                                     Height="40"
+                                     HorizontalAlignment="Center"
+                                     VerticalAlignment="Center"
+                                     IsVisible="{Binding QrCodeImageUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+
+                    <!-- 过期遮罩层 -->
+                    <Border Background="#A0000000" IsVisible="{Binding IsQrExpired}">
+                        <Button Classes="Basic" Content="点击刷新" Foreground="White"
+                                Command="{Binding RefreshQrCodeCommand}" HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+                    </Border>
+                </Panel>
+            </Border>
+
+            <TextBlock Text="{Binding QrStatusMessage}"
+                       FontSize="{StaticResource VelaTextSm}"
+                       HorizontalAlignment="Center"
+                       Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+        </StackPanel>
+
+        <!-- 手机号登录面板 -->
+        <StackPanel IsVisible="{Binding !IsQrLoginSelected}" Spacing="15" Margin="0,10">
+            <!-- 手机号输入 -->
+            <TextBox Text="{Binding Mobile}"
+                     PlaceholderText="手机号"
+                     MaxLength="11" />
+
+            <!-- 验证码输入 + 发送按钮 -->
+            <Grid ColumnDefinitions="*, Auto">
+                <TextBox Grid.Column="0"
+                         Text="{Binding Code}"
+                         PlaceholderText="验证码"
+                         MaxLength="6" />
+                <Button Grid.Column="1"
+                        Classes="Basic"
+                        Content="{Binding Countdown, Converter={StaticResource CountdownTextConverter}}"
+                        IsEnabled="{Binding Countdown, Converter={StaticResource CountdownEnabledConverter}}"
+                        Command="{Binding SendCodeCommand}"
+                        Foreground="{DynamicResource VelaTextSecondaryBrush}"
+                        Margin="10,0,0,0"
+                        Width="90" />
+            </Grid>
+
+            <!-- 登录按钮 -->
+            <Button Classes="Flat"
+                    Content="登录"
+                    Command="{Binding LoginCommand}"
+                    IsEnabled="{Binding !IsLoggingIn}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" />
+
+            <StackPanel IsVisible="{Binding HasLoginAccountChoices}" Spacing="8">
+                <TextBlock Text="选择要登录的账号"
+                           FontSize="{StaticResource VelaTextXs}"
+                           Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                <ItemsControl ItemsSource="{Binding LoginAccountChoices}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LoginAccountOptionViewModel">
+                            <Button Classes="Basic"
+                                    Command="{Binding #Root.((vm:LoginViewModel)DataContext).SelectLoginAccountCommand}"
+                                    CommandParameter="{Binding}"
+                                    IsEnabled="{Binding !#Root.((vm:LoginViewModel)DataContext).IsLoggingIn}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch"
+                                    Margin="0,0,0,8"
+                                    Padding="10">
+                                <Grid ColumnDefinitions="40,*" ColumnSpacing="10">
+                                    <Border Width="40"
+                                            Height="40"
+                                            CornerRadius="{StaticResource VelaRadiusPill}"
+                                            ClipToBounds="True"
+                                            Background="{DynamicResource VelaSurfaceMutedBrush}">
+                                        <Image asyncImageLoader:ImageLoader.Source="{Binding Avatar, Converter={StaticResource CoverThumbnailConverter}, ConverterParameter=96}"
+                                               Stretch="UniformToFill" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1"
+                                                VerticalAlignment="Center"
+                                                Spacing="2">
+                                        <TextBlock Text="{Binding DisplayName}"
+                                                   FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding UserId}"
+                                                   FontSize="{StaticResource VelaTextXs}"
+                                                   Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- 状态信息 -->
+            <TextBlock Text="{Binding StatusMessage}"
+                       FontSize="{StaticResource VelaTextXs}"
+                       Foreground="{DynamicResource VelaTextSecondaryBrush}"
+                       HorizontalAlignment="Center"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

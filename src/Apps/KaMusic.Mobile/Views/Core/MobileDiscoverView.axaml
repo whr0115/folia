@@ -1,0 +1,721 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KugouAvaloniaPlayer.ViewModels"
+             xmlns:views="using:KaMusic.Mobile.Views"
+             xmlns:local="using:KaMusic.Mobile.Views.Core"
+             xmlns:icons="using:KaMusic.Mobile.Controls"
+             xmlns:player="using:KaMusic.Mobile.Controls.Player"
+             xmlns:core="using:KaMusic.Mobile.Controls.Core"
+             xmlns:v="using:Vela.Avalonia.Controls"
+             xmlns:api="using:KuGou.Net.Abstractions.Models"
+             xmlns:asyncImageLoader="using:AsyncImageLoader"
+             Background="Transparent"
+             x:Class="KaMusic.Mobile.Views.Core.MobileDiscoverView" x:DataType="vm:DiscoverViewModel">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <LinearGradientBrush x:Key="DailyHeroBgBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#283042" Offset="0" />
+            <GradientStop Color="#1C2230" Offset="0.56" />
+            <GradientStop Color="#121620" Offset="1" />
+          </LinearGradientBrush>
+          <RadialGradientBrush x:Key="DailyHeroGlowBrush" Center="82%,24%" GradientOrigin="82%,24%" RadiusX="70%" RadiusY="70%">
+            <GradientStop Color="#45FFB08A" Offset="0" />
+            <GradientStop Color="#00FFFFFF" Offset="1" />
+          </RadialGradientBrush>
+          <SolidColorBrush x:Key="DailyHeroBorderBrush" Color="#38FFFFFF" />
+          <SolidColorBrush x:Key="DailyDateInkBrush" Color="#FFE5A3" />
+          <SolidColorBrush x:Key="DailySourcePillBg" Color="#2CFFFFFF" />
+          <SolidColorBrush x:Key="DailySourcePillBorder" Color="#3AFFFFFF" />
+          <LinearGradientBrush x:Key="FmHeroBgBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#1A4F63" Offset="0" />
+            <GradientStop Color="#142C44" Offset="0.58" />
+            <GradientStop Color="#101B2E" Offset="1" />
+          </LinearGradientBrush>
+          <RadialGradientBrush x:Key="FmHeroGlowBrush" Center="55%,36%" GradientOrigin="55%,36%" RadiusX="70%" RadiusY="60%">
+            <GradientStop Color="#344CE6B0" Offset="0" />
+            <GradientStop Color="#00142C44" Offset="1" />
+          </RadialGradientBrush>
+          <SolidColorBrush x:Key="FmHeroBorderBrush" Color="#2EFFFFFF" />
+          <SolidColorBrush x:Key="SleeveBackBrushA" Color="#FFE5E7ED" />
+          <SolidColorBrush x:Key="SleeveBackBrushB" Color="#FFE8E0CE" />
+          <SolidColorBrush x:Key="SleeveBackBorderBrush" Color="#1A0F172A" />
+          <SolidColorBrush x:Key="RankFirstInkBrush" Color="#D47B0A" />
+          <SolidColorBrush x:Key="HiResPillBgBrush" Color="#26E89722" />
+          <SolidColorBrush x:Key="HiResPillInkBrush" Color="#B26906" />
+          <SolidColorBrush x:Key="ShelfDividerBrush" Color="#100F172A" />
+          <SolidColorBrush x:Key="SleeveSurfaceBrush" Color="#FFECEEF3" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <LinearGradientBrush x:Key="DailyHeroBgBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#1F2430" Offset="0" />
+            <GradientStop Color="#171B24" Offset="0.56" />
+            <GradientStop Color="#10131A" Offset="1" />
+          </LinearGradientBrush>
+          <RadialGradientBrush x:Key="DailyHeroGlowBrush" Center="80%,26%" GradientOrigin="80%,26%" RadiusX="70%" RadiusY="70%">
+            <GradientStop Color="#34DDAF62" Offset="0" />
+            <GradientStop Color="#0010131A" Offset="1" />
+          </RadialGradientBrush>
+          <SolidColorBrush x:Key="DailyHeroBorderBrush" Color="#28FFFFFF" />
+          <SolidColorBrush x:Key="DailyDateInkBrush" Color="#F2C97D" />
+          <SolidColorBrush x:Key="DailySourcePillBg" Color="#24FFFFFF" />
+          <SolidColorBrush x:Key="DailySourcePillBorder" Color="#26FFFFFF" />
+          <LinearGradientBrush x:Key="FmHeroBgBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#182B36" Offset="0" />
+            <GradientStop Color="#121A28" Offset="0.58" />
+            <GradientStop Color="#0E121C" Offset="1" />
+          </LinearGradientBrush>
+          <RadialGradientBrush x:Key="FmHeroGlowBrush" Center="55%,40%" GradientOrigin="55%,40%" RadiusX="72%" RadiusY="62%">
+            <GradientStop Color="#2C4CE6B0" Offset="0" />
+            <GradientStop Color="#000E121C" Offset="1" />
+          </RadialGradientBrush>
+          <SolidColorBrush x:Key="FmHeroBorderBrush" Color="#22FFFFFF" />
+          <SolidColorBrush x:Key="SleeveBackBrushA" Color="#FF292C36" />
+          <SolidColorBrush x:Key="SleeveBackBrushB" Color="#FF363230" />
+          <SolidColorBrush x:Key="SleeveBackBorderBrush" Color="#2AFFFFFF" />
+          <SolidColorBrush x:Key="RankFirstInkBrush" Color="#F2C97D" />
+          <SolidColorBrush x:Key="HiResPillBgBrush" Color="#32DDAF62" />
+          <SolidColorBrush x:Key="HiResPillInkBrush" Color="#F5D38E" />
+          <SolidColorBrush x:Key="ShelfDividerBrush" Color="#14FFFFFF" />
+          <SolidColorBrush x:Key="SleeveSurfaceBrush" Color="#FF1D2028" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <StyleInclude Source="avares://KaMusic.Mobile/Controls/Core/CoreStyles.axaml" />
+    <Style Selector="Button.tile.pill">
+      <Setter Property="Background" Value="{DynamicResource MobileAmbientPillBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MobileAmbientCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource VelaRadiusPill}" />
+      <Setter Property="Padding" Value="6,6,14,6" />
+      <Setter Property="MinHeight" Value="{DynamicResource VelaMobileTouchTargetMin}" />
+      <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.tile.round">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+    </Style>
+    <Style Selector="Button.round.hero-play">
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Margin" Value="6" />
+    </Style>
+    <Style Selector="Button.round Border.disc">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="BoxShadow" Value="0 4 12 0 #38000000" />
+    </Style>
+    <Style Selector="Border.bento-card">
+      <Setter Property="CornerRadius" Value="24" />
+      <Setter Property="Background" Value="{DynamicResource MobileAmbientCardBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MobileAmbientCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.shelf-card">
+      <Setter Property="Width" Value="144" />
+      <Setter Property="Padding" Value="6" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+      <Setter Property="Background" Value="{DynamicResource MobileAmbientCardBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MobileAmbientCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="20" />
+    </Style>
+    <Style Selector="Border.shelf-card Button.tile">
+      <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+    </Style>
+    <Style Selector="v|VelaSegmentedItem">
+      <Setter Property="MinHeight" Value="34" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Padding" Value="12,3" />
+    </Style>
+    <Style Selector="TextBlock.rank-idx">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontFeatures" Value="+tnum" />
+      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondaryBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.rank-idx.first">
+      <Setter Property="Foreground" Value="{DynamicResource RankFirstInkBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Grid>
+    <v:VelaNavigationBar x:Name="Header" ZIndex="1" Title="发现" DisplayMode="LargeTitle" CollapseLayoutHeight="False"
+                         UseGlassChrome="True" SurfaceMaterial="LiquidGlass" ScrollEdgeStyle="SoftBlur"
+                         ScrollOffset="{Binding #TabScroll.(v:VelaMobileChrome.ScrollOffset)}">
+      <v:VelaNavigationBar.TrailingContent>
+        <Button Theme="{DynamicResource VelaIconButtonTheme}" Width="44" Height="44" CornerRadius="22"
+                Click="OpenProfile" AutomationProperties.Name="我的账户">
+          <Grid>
+            <PathIcon Width="21" Height="21" Data="{DynamicResource VelaIconUser}" />
+            <Border Width="36" Height="36" CornerRadius="18" ClipToBounds="True">
+              <Image Stretch="UniformToFill" asyncImageLoader:ImageLoader.Source="{Binding $parent[views:MobileMainView].Shell.Profile.UserAvatar}" />
+            </Border>
+          </Grid>
+        </Button>
+      </v:VelaNavigationBar.TrailingContent>
+    </v:VelaNavigationBar>
+    <v:VelaPullToRefresh RefreshCommand="{Binding RefreshDiscoveryCommand}"
+                         IsRefreshing="{Binding RefreshDiscoveryCommand.IsRunning, Mode=OneWay}">
+      <ScrollViewer x:Name="TabScroll" Classes="tab-scroll" v:VelaMobileChrome.TrackScroll="True">
+        <StackPanel Spacing="16">
+          <Border Height="{Binding #Header.Bounds.Height}" Margin="0,0,0,-8" />
+
+          <!-- 1. Asymmetric 2:1 Luminous Record Store Hero (+ top inline error banner) -->
+          <StackPanel Spacing="16">
+            <core:MobileErrorBanner x:Name="DiscoverErrorBanner" IsVisible="{Binding HasLoadError}"
+                                    Title="{Binding LoadErrorTitle}" Message="{Binding LoadErrorMessage}" RetryText="重试"
+                                    RetryCommand="{Binding RefreshDiscoveryCommand}"
+                                    RetryClicked="OnErrorBannerRetry" />
+            <StackPanel x:Name="ForYou" Spacing="16" DataContext="{Binding $parent[views:MobileMainView].Shell.DailyRecommend}"
+                        x:DataType="vm:DailyRecommendViewModel">
+            <Grid ColumnDefinitions="1.56*,*" ColumnSpacing="11" Height="192">
+              <!-- Left Wide Hero: Daily Recommend + Tilted 3-Cover Fan + Date Stamp -->
+              <Grid>
+                <Button x:Name="DailyHero" Classes="ghost tile" Padding="0" BorderThickness="0" CornerRadius="24"
+                        Command="{Binding $parent[views:MobileMainView].Shell.OpenDailyRecommendCommand}" AutomationProperties.Name="每日推荐">
+                  <Border CornerRadius="{DynamicResource VelaRadiusPanel}" Height="192" ClipToBounds="True"
+                          Background="{DynamicResource DailyHeroBgBrush}"
+                          BorderBrush="{DynamicResource DailyHeroBorderBrush}" BorderThickness="1">
+                    <Grid>
+                      <Border x:Name="DailyHeroAccentWash" Background="{DynamicResource VelaAccentBrush}"
+                              Opacity="0.46" IsHitTestVisible="False">
+                        <Border.OpacityMask>
+                          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                            <GradientStop Color="#FFFFFFFF" Offset="0" />
+                            <GradientStop Color="#B8FFFFFF" Offset="0.58" />
+                            <GradientStop Color="#22FFFFFF" Offset="1" />
+                          </LinearGradientBrush>
+                        </Border.OpacityMask>
+                      </Border>
+                      <Border Background="{DynamicResource DailyHeroGlowBrush}" IsHitTestVisible="False" />
+                      <!-- Subtle decorative vinyl arc -->
+                      <Ellipse Width="168" Height="168" Margin="-56,82,0,-66" HorizontalAlignment="Left"
+                               Stroke="#1AFFFFFF" StrokeThickness="20" IsHitTestVisible="False" />
+
+                      <!-- Top-left editorial date stamp + source badge stacked vertically -->
+                      <StackPanel Spacing="5" Margin="14,13,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <TextBlock x:Name="DailyDateLabel" FontSize="11.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource DailyDateInkBrush}" />
+                        <Border CornerRadius="10" Padding="8,2.5" HorizontalAlignment="Left"
+                                Background="{DynamicResource DailySourcePillBg}"
+                                BorderBrush="{DynamicResource DailySourcePillBorder}" BorderThickness="1">
+                          <TextBlock x:Name="DailySourceLabel" Text="今日精选" FontSize="10" FontWeight="Medium"
+                                     Foreground="#F0FFFFFF" VerticalAlignment="Center" />
+                        </Border>
+                      </StackPanel>
+
+                      <!-- Tilted 3-cover album fan stack -->
+                      <Grid HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,24,14,0" Width="122" Height="78" IsHitTestVisible="False">
+                        <Border x:Name="DailyLeftCoverFrame" Width="54" Height="54" CornerRadius="11" ClipToBounds="True"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Background="#FF222632"
+                                BorderBrush="#3CFFFFFF" BorderThickness="1" IsVisible="False" RenderTransformOrigin="50%,50%">
+                          <Border.RenderTransform>
+                            <TransformGroup>
+                              <RotateTransform Angle="-11" />
+                              <TranslateTransform X="-32" Y="4" />
+                            </TransformGroup>
+                          </Border.RenderTransform>
+                          <Image x:Name="DailyLeftCover" DataContext="{x:Null}" x:DataType="vm:SongItem" Stretch="UniformToFill"
+                                 asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={x:Static local:MobileDiscoverView.HeroArtwork}}" />
+                        </Border>
+                        <Border x:Name="DailyRightCoverFrame" Width="54" Height="54" CornerRadius="11" ClipToBounds="True"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Background="#FF222632"
+                                BorderBrush="#3CFFFFFF" BorderThickness="1" IsVisible="False" RenderTransformOrigin="50%,50%">
+                          <Border.RenderTransform>
+                            <TransformGroup>
+                              <RotateTransform Angle="11" />
+                              <TranslateTransform X="32" Y="6" />
+                            </TransformGroup>
+                          </Border.RenderTransform>
+                          <Image x:Name="DailyRightCover" DataContext="{x:Null}" x:DataType="vm:SongItem" Stretch="UniformToFill"
+                                 asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={x:Static local:MobileDiscoverView.HeroArtwork}}" />
+                        </Border>
+                        <Border Width="68" Height="68" CornerRadius="13" ClipToBounds="True"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Background="#FF292E3C"
+                                BorderBrush="#52FFFFFF" BorderThickness="1" BoxShadow="0 6 16 0 #56000000">
+                          <Grid>
+                            <PathIcon Width="26" Height="26" Data="{x:Static icons:MobileIcons.MusicNote}" Foreground="#98FFFFFF" />
+                            <Image x:Name="DailyArtwork" DataContext="{x:Null}" x:DataType="vm:SongItem" Stretch="UniformToFill"
+                                   asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={x:Static local:MobileDiscoverView.HeroArtwork}}" />
+                          </Grid>
+                        </Border>
+                      </Grid>
+
+                      <!-- Bottom-left title + count/subtitle -->
+                      <StackPanel Margin="14,0,56,14" Spacing="3" VerticalAlignment="Bottom">
+                        <TextBlock Text="每日推荐" Foreground="White" FontSize="20" FontWeight="Bold" />
+                        <TextBlock Classes="byline" Foreground="#E2FFFFFF" FontSize="12" IsVisible="{Binding !!Songs.Count}"
+                                   Text="{Binding Songs.Count, StringFormat='今日为你精选 · {0} 首'}" />
+                        <TextBlock Classes="byline" Foreground="#E2FFFFFF" FontSize="12" IsVisible="{Binding !Songs.Count}"
+                                   Text="{Binding DailyRecommendSubtitle}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </Button>
+                <Button x:Name="DailyPlay" Classes="ghost tile round hero-play" Command="{Binding PlaySongCommand}"
+                        CommandParameter="{Binding #DailyArtwork.DataContext}" IsHitTestVisible="{Binding !!Songs.Count}"
+                        AutomationProperties.Name="播放每日推荐">
+                  <Border Classes="disc">
+                    <PathIcon Data="{x:Static player:PlayerIcons.Play}" Width="13" Height="15" Margin="2,0,0,0" Foreground="#1C2029" />
+                  </Border>
+                </Button>
+              </Grid>
+
+              <!-- Right Narrow Vertical Hero: Personal Roam / NetEase Heartbeat + Peeking Glossy Vinyl -->
+              <Grid Grid.Column="1">
+                <Button x:Name="FmHero" Classes="ghost tile" Padding="0" BorderThickness="0" CornerRadius="24"
+                        Click="OpenFm" AutomationProperties.Name="{Binding HomeFmCardTitle}">
+                  <Border CornerRadius="24" Height="192" ClipToBounds="True"
+                          Background="{DynamicResource FmHeroBgBrush}"
+                          BorderBrush="{DynamicResource FmHeroBorderBrush}" BorderThickness="1">
+                    <Grid>
+                      <Border Background="{DynamicResource FmHeroGlowBrush}" IsHitTestVisible="False" />
+                      <!-- Top live badge -->
+                      <StackPanel Orientation="Horizontal" Spacing="6" Margin="12,13,12,0" VerticalAlignment="Top">
+                        <Border Width="7" Height="7" CornerRadius="4" Background="#4CE6B0" VerticalAlignment="Center" />
+                        <TextBlock x:Name="FmHeroTitle" Text="{Binding HomeFmCardTitle}" Foreground="White" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
+                      </StackPanel>
+
+                      <!-- Square sleeve + half-peeking studio vinyl disc -->
+                      <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-6,0,22" Width="100" Height="68" IsHitTestVisible="False">
+                        <!-- Embedded WebP studio vinyl record -->
+                        <Border Width="62" Height="62" CornerRadius="31" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                BoxShadow="0 4 12 0 #55000000">
+                          <Image Source="avares://KaMusic.Mobile/Assets/vinyl_disc.webp" Stretch="Uniform"
+                                 RenderOptions.BitmapInterpolationMode="HighQuality" />
+                        </Border>
+                        <!-- Front 1:1 album sleeve (opaque backing prevents vinyl bleed-through) -->
+                        <Border Width="66" Height="66" CornerRadius="12" ClipToBounds="True"
+                                HorizontalAlignment="Left" VerticalAlignment="Center" Background="#FF1C3544"
+                                BorderBrush="#40FFFFFF" BorderThickness="1" BoxShadow="0 5 14 0 #58000000">
+                          <Grid>
+                            <PathIcon Width="24" Height="24" Data="{x:Static icons:MobileIcons.Radio}" Foreground="#98FFFFFF" />
+                            <Image x:Name="FmArtwork" Stretch="UniformToFill"
+                                   asyncImageLoader:ImageLoader.Source="{Binding HomeFmPreviewCover, Converter={x:Static local:MobileDiscoverView.HeroArtwork}}" />
+                          </Grid>
+                        </Border>
+                      </Grid>
+
+                      <!-- Full-width tagline above bottom waveform + play button -->
+                      <TextBlock x:Name="FmHeroTagline" Classes="byline" Margin="12,0,12,44" VerticalAlignment="Bottom"
+                                 Foreground="#E6F4FF" FontSize="11.5" Text="{Binding HomeFmCardTagline}" />
+                      <StackPanel Margin="12,0,48,18" Orientation="Horizontal" Spacing="2.5" Height="14" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                        <Border Width="2.5" Height="5" CornerRadius="1.5" Background="#564CE6B0" VerticalAlignment="Center" />
+                        <Border Width="2.5" Height="11" CornerRadius="1.5" Background="#BB4CE6B0" VerticalAlignment="Center" />
+                        <Border Width="2.5" Height="7" CornerRadius="1.5" Background="{DynamicResource VelaAccentBrush}" Opacity="0.9" VerticalAlignment="Center" />
+                        <Border Width="2.5" Height="13" CornerRadius="1.5" Background="#EE4CE6B0" VerticalAlignment="Center" />
+                        <Border Width="2.5" Height="6" CornerRadius="1.5" Background="{DynamicResource VelaAccentBrush}" Opacity="0.58" VerticalAlignment="Center" />
+                        <Border Width="2.5" Height="10" CornerRadius="1.5" Background="#AA4CE6B0" VerticalAlignment="Center" />
+                        <Border Width="2.5" Height="4" CornerRadius="1.5" Background="#48FFFFFF" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </Button>
+                <Button x:Name="FmPlay" Classes="ghost tile round hero-play" Command="{Binding PlayHomeFmCommand}"
+                        IsHitTestVisible="{Binding CanUsePersonalFm}" IsEnabled="{Binding !IsHomeFmCardLoading}"
+                        AutomationProperties.Name="播放或暂停电台">
+                  <Border Classes="disc" Width="32" Height="32" CornerRadius="16">
+                    <PathIcon Data="{Binding IsHomeFmCardPlaying, Converter={x:Static player:PlayerIcons.PlayPause}}" Width="11" Height="13"
+                              Margin="1,0,0,0" Foreground="#143A4E" />
+                  </Border>
+                </Button>
+              </Grid>
+            </Grid>
+          </StackPanel>
+          </StackPanel>
+
+          <!-- 2. Curated Playlists: 1:1 Record-Sleeve Showcase (1 Big + 2 Compact) -->
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="section" Text="推荐歌单" />
+            <v:VelaSegmentedControl Grid.Column="1" AutoScrollToSelectedItem="False"
+                                    Background="{DynamicResource MobileAmbientPillBrush}"
+                                    SelectedIndex="{Binding SelectedPlaylistChannelIndex, Mode=TwoWay}">
+              <v:VelaSegmentedItem Content="精选" />
+              <v:VelaSegmentedItem Content="Hi-Res" />
+            </v:VelaSegmentedControl>
+          </Grid>
+          <Grid x:Name="PlaylistsSkeleton" ColumnDefinitions="1.15*,*" ColumnSpacing="12">
+            <Grid.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="IsPlaylistsLoading" />
+                <Binding Path="!Playlists.Count" />
+              </MultiBinding>
+            </Grid.IsVisible>
+            <v:VelaSkeleton Height="208" CornerRadius="22" IsLoading="{Binding #PlaylistsSkeleton.IsVisible}" />
+            <StackPanel Grid.Column="1" Spacing="10">
+              <v:VelaSkeleton Height="99" CornerRadius="18" IsLoading="{Binding #PlaylistsSkeleton.IsVisible}" />
+              <v:VelaSkeleton Height="99" CornerRadius="18" IsLoading="{Binding #PlaylistsSkeleton.IsVisible}" />
+            </StackPanel>
+          </Grid>
+
+          <!-- Featured 1:1 Record-Sleeve Showcase Card -->
+          <Border x:Name="PlaylistShowcase" Classes="bento-card" Padding="12" IsVisible="{Binding !!Playlists.Count}">
+            <Grid ColumnDefinitions="144,*" ColumnSpacing="12">
+              <!-- Primary 1:1 Square Sleeve + Crisp Upright Backing Edge + Peeking WebP Vinyl -->
+              <Grid x:Name="FeaturedPlaylistHost" DataContext="{x:Null}" x:DataType="vm:DiscoverPlaylist">
+                <Button x:Name="FeaturedPlaylistButton" Classes="ghost tile" Padding="0" VerticalAlignment="Top"
+                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}"
+                        Command="{Binding $parent[local:MobileDiscoverView].((vm:DiscoverViewModel)DataContext).OpenPlaylistCommand}">
+                  <StackPanel Spacing="9">
+                    <Grid Height="124" Width="144" HorizontalAlignment="Left">
+                      <!-- Layer 1: Peeking studio WebP vinyl disc on the right (22px reveal) -->
+                      <Border Width="114" Height="114" CornerRadius="57" HorizontalAlignment="Right" VerticalAlignment="Center"
+                              BoxShadow="0 4 12 0 #50000000">
+                        <Image Source="avares://KaMusic.Mobile/Assets/vinyl_disc.webp" Stretch="Uniform"
+                               RenderOptions.BitmapInterpolationMode="HighQuality" />
+                      </Border>
+                      <!-- Layer 2: Opaque straight inner-sleeve edge (4px reveal, zero rotation) -->
+                      <Border Width="122" Height="114" CornerRadius="12" HorizontalAlignment="Left" VerticalAlignment="Center"
+                              Margin="4,0,0,0" Background="{DynamicResource SleeveBackBrushA}"
+                              BorderBrush="{DynamicResource SleeveBackBorderBrush}" BorderThickness="1" />
+                      <!-- Layer 3: Strict 1:1 square playlist cover -->
+                      <Border Width="122" Height="122" CornerRadius="14" ClipToBounds="True" HorizontalAlignment="Left" VerticalAlignment="Center"
+                              Background="{DynamicResource SleeveSurfaceBrush}"
+                              BorderBrush="{DynamicResource MobileAmbientCardBorderBrush}" BorderThickness="1"
+                              BoxShadow="0 6 16 0 #44000000">
+                        <Grid>
+                          <PathIcon Width="30" Height="30" Data="{x:Static icons:MobileIcons.MusicNote}"
+                                    Foreground="{DynamicResource VelaTextMutedBrush}" Opacity="0.55" />
+                          <Image Stretch="UniformToFill" asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={x:Static local:MobileDiscoverView.SleeveArtwork}}" />
+                          <!-- Authentic Hi-Res pill ONLY when browsing Hi-Res channel -->
+                          <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7" Padding="7,2" CornerRadius="9"
+                                  Background="{DynamicResource HiResPillBgBrush}"
+                                  IsVisible="{Binding $parent[local:MobileDiscoverView].((vm:DiscoverViewModel)DataContext).SelectedPlaylistChannelIndex, Converter={x:Static local:MobileDiscoverView.IsHiResChannel}}">
+                            <TextBlock Text="Hi-Res" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource HiResPillInkBrush}" />
+                          </Border>
+                        </Grid>
+                      </Border>
+                    </Grid>
+                    <StackPanel Spacing="2" Margin="1,0,0,0">
+                      <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" MaxLines="2"
+                                 TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource VelaForegroundBrush}" />
+                      <TextBlock Classes="byline" FontSize="11.5"
+                                 Text="{Binding Converter={x:Static core:MobilePlaylistCard.PlaylistCaption}}" />
+                    </StackPanel>
+                  </StackPanel>
+                </Button>
+                <!-- Direct play button inset cleanly in bottom-right of 122x122 cover with 44dp hit target -->
+                <Button x:Name="FeaturedPlaylistPlay" Classes="ghost tile round"
+                        Width="44" Height="44"
+                        MinWidth="{DynamicResource VelaMobileTouchTargetMin}"
+                        MinHeight="{DynamicResource VelaMobileTouchTargetMin}"
+                        HorizontalAlignment="Left" VerticalAlignment="Top" Margin="79,79,0,0"
+                        CommandParameter="{Binding}" AutomationProperties.Name="播放主推歌单"
+                        Command="{Binding $parent[local:MobileDiscoverView].((vm:DiscoverViewModel)DataContext).PlayPlaylistCommand}">
+                  <Border Width="28" Height="28" CornerRadius="14" Background="White" BoxShadow="0 3 10 0 #48000000">
+                    <PathIcon Data="{x:Static player:PlayerIcons.Play}" Width="10" Height="11" Margin="2,0,0,0" Foreground="#1C2029" />
+                  </Border>
+                </Button>
+              </Grid>
+
+              <!-- Secondary Stacked 1:1 Record-Sleeve Rows (#2 and #3, straight backing tabs + hairline divider) -->
+              <Grid Grid.Column="1" VerticalAlignment="Center">
+                <Border x:Name="SecondaryPlaylistsDivider" Height="1" VerticalAlignment="Center"
+                        Background="{DynamicResource ShelfDividerBrush}" IsHitTestVisible="False" IsVisible="False" />
+                <ItemsControl x:Name="SecondaryPlaylists" VerticalAlignment="Center">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Spacing="17" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DiscoverPlaylist">
+                      <Button Classes="ghost tile" Padding="0,2" CornerRadius="12" CommandParameter="{Binding}"
+                              AutomationProperties.Name="{Binding Name}"
+                              Command="{Binding $parent[local:MobileDiscoverView].((vm:DiscoverViewModel)DataContext).OpenPlaylistCommand}">
+                        <Grid ColumnDefinitions="64,*" ColumnSpacing="10">
+                          <Grid Width="64" Height="60" VerticalAlignment="Center">
+                            <!-- Opaque straight upright backing sleeve tab (4px reveal, zero rotation) -->
+                            <Border Width="56" Height="52" CornerRadius="9" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Background="{DynamicResource SleeveBackBrushB}"
+                                    BorderBrush="{DynamicResource SleeveBackBorderBrush}" BorderThickness="1" />
+                            <!-- Strict 1:1 square cover -->
+                            <Border Width="60" Height="60" CornerRadius="11" ClipToBounds="True" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                    Background="{DynamicResource SleeveSurfaceBrush}"
+                                    BorderBrush="{DynamicResource MobileAmbientCardBorderBrush}" BorderThickness="1"
+                                    BoxShadow="0 3 10 0 #28000000">
+                              <Grid>
+                                <PathIcon Width="20" Height="20" Data="{x:Static icons:MobileIcons.MusicNote}"
+                                          Foreground="{DynamicResource VelaTextMutedBrush}" Opacity="0.55" />
+                                <Image Stretch="UniformToFill" asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={x:Static local:MobileDiscoverView.SleeveArtwork}}" />
+                              </Grid>
+                            </Border>
+                          </Grid>
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                            <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" MaxLines="2"
+                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource VelaForegroundBrush}" />
+                            <TextBlock Classes="byline" FontSize="11.5"
+                                       Text="{Binding Converter={x:Static core:MobilePlaylistCard.PlaylistCaption}}" />
+                          </StackPanel>
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+            </Grid>
+          </Border>
+
+          <core:MobileErrorBanner x:Name="PlaylistsErrorBanner" IsVisible="{Binding ShowPlaylistsEmpty}"
+                                  Title="推荐歌单加载失败" Message="请检查网络后重试" RetryText="重试"
+                                  RetryCommand="{Binding RetryPlaylistsCommand}" />
+
+          <!-- 3. Rankings: Asymmetric 1-Big + 2-Small Bento + Extra Ranks Shelf -->
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="排行榜" Classes="section" />
+            <Button Grid.Column="1" Classes="ghost more" Content="全部榜单  ›" Command="{Binding OpenRanksPageCommand}" />
+          </Grid>
+          <v:VelaSkeleton Height="156" CornerRadius="22" IsLoading="{Binding $self.IsVisible}">
+            <v:VelaSkeleton.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="IsRanksLoading" />
+                <Binding Path="!RankCards.Count" />
+              </MultiBinding>
+            </v:VelaSkeleton.IsVisible>
+          </v:VelaSkeleton>
+          <Grid x:Name="RankBento" ColumnDefinitions="1.15*,*" ColumnSpacing="10" IsVisible="{Binding !!RankCards.Count}">
+            <!-- Left Big Featured Chart Card -->
+            <Button x:Name="PrimaryRankCard" Classes="ghost tile ambient" Padding="12" CornerRadius="22"
+                    VerticalAlignment="Stretch" VerticalContentAlignment="Stretch" DataContext="{x:Null}" x:DataType="vm:DiscoverRankCard"
+                    CommandParameter="{Binding}"
+                    Command="{Binding $parent[local:MobileDiscoverView].((vm:DiscoverViewModel)DataContext).OpenRankCardCommand}">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <TextBlock Text="{Binding Name}" FontSize="15.5" FontWeight="Bold" TextTrimming="CharacterEllipsis"
+                             VerticalAlignment="Center" />
+                  <Border x:Name="RankUpdateBadge" Grid.Column="1" CornerRadius="9" Padding="7,2"
+                          Background="{DynamicResource VelaAccentSubtleBrush}" VerticalAlignment="Center">
+                    <TextBlock x:Name="RankUpdateLabel" Text="今日更新" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{DynamicResource VelaAccentStrongBrush}" />
+                  </Border>
+                </Grid>
+                <Grid ColumnDefinitions="56,*" ColumnSpacing="10">
+                  <Border Classes="artwork" Width="56" Height="56" CornerRadius="12" VerticalAlignment="Center">
+                    <Image asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={x:Static views:MobileMainView.ThumbnailCover}}" Stretch="UniformToFill" />
+                  </Border>
+                  <ItemsControl Grid.Column="1" ItemsSource="{Binding TopSongs}" VerticalAlignment="Center">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:DiscoverRankSongPreview">
+                        <Grid ColumnDefinitions="20,*" Margin="0,2">
+                          <TextBlock Classes="rank-idx" Classes.first="{Binding IsFirst}" Text="{Binding Index, StringFormat='0{0}'}" />
+                          <TextBlock Grid.Column="1" Classes="byline" FontSize="12" Text="{Binding Name}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Grid>
+              </StackPanel>
+            </Button>
+
+            <!-- Right 2 Compact Stacked Chart Cards -->
+            <ItemsControl x:Name="SecondaryRanks" Grid.Column="1">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DiscoverRankCard">
+                  <Button Classes="ghost tile ambient" Padding="9,9" CornerRadius="18" MinHeight="68"
+                          CommandParameter="{Binding}"
+                          Command="{Binding $parent[local:MobileDiscoverView].((vm:DiscoverViewModel)DataContext).OpenRankCardCommand}">
+                    <Grid ColumnDefinitions="42,*" ColumnSpacing="9">
+                      <Border Classes="artwork" Width="42" Height="42" CornerRadius="10" VerticalAlignment="Center">
+                        <Image asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={x:Static views:MobileMainView.ThumbnailCover}}" Stretch="UniformToFill" />
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                        <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                        <Grid ColumnDefinitions="18,*" IsVisible="{Binding !!TopSongs.Count}">
+                          <TextBlock Classes="rank-idx first" Text="01" />
+                          <TextBlock Grid.Column="1" Classes="byline" FontSize="11.5"
+                                     Text="{Binding TopSongs, Converter={x:Static local:MobileDiscoverView.FirstRankSongName}}" />
+                        </Grid>
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Grid>
+
+          <!-- Extra Rank Cards Shelf (Items 4..N) -->
+          <ScrollViewer x:Name="MoreRanksShelf" Classes="shelf" IsVisible="False">
+            <ItemsControl x:Name="MoreRanks" Classes="shelf">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DiscoverRankCard">
+                  <Button Classes="ghost tile ambient" Width="252" MinHeight="104" Padding="11" CornerRadius="20" CommandParameter="{Binding}"
+                          Command="{Binding $parent[local:MobileDiscoverView].((vm:DiscoverViewModel)DataContext).OpenRankCardCommand}">
+                    <Grid ColumnDefinitions="70,*" ColumnSpacing="10">
+                      <Border Classes="artwork" Width="70" Height="70" CornerRadius="12" VerticalAlignment="Center">
+                        <Image asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={x:Static views:MobileMainView.ThumbnailCover}}" Stretch="UniformToFill" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontSize="14.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                        <ItemsControl ItemsSource="{Binding TopSongs}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DiscoverRankSongPreview">
+                              <Grid ColumnDefinitions="20,*" Margin="0,1">
+                                <TextBlock Classes="rank-idx" Classes.first="{Binding IsFirst}" Text="{Binding Index, StringFormat='0{0}'}" />
+                                <TextBlock Grid.Column="1" Classes="byline" FontSize="12" Text="{Binding Name}" />
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <core:MobileErrorBanner x:Name="RanksErrorBanner" IsVisible="{Binding ShowRanksEmpty}"
+                                  Title="排行榜加载失败" Message="请检查网络后重试" RetryText="重试"
+                                  RetryCommand="{Binding RetryRanksCommand}" />
+
+          <!-- 4. Today's Curated Spotlight + Compact Rows -->
+          <Border x:Name="DailyPreview" Classes="bento-card" Padding="10,8,10,10"
+                  DataContext="{Binding $parent[views:MobileMainView].Shell.DailyRecommend}"
+                  x:DataType="vm:DailyRecommendViewModel" IsVisible="{Binding !!Songs.Count}">
+            <StackPanel Spacing="4">
+              <Grid ColumnDefinitions="Auto,44,*,Auto" Margin="4,0,0,2">
+                <StackPanel VerticalAlignment="Center" Spacing="1">
+                  <TextBlock Classes="section" Text="今日精选" FontSize="18" />
+                  <TextBlock Classes="byline" FontSize="11.5" Text="适合现在播放" />
+                </StackPanel>
+                <Button x:Name="PlayAll" Grid.Column="1" Classes="ghost tile round" Command="{Binding PlaySongCommand}"
+                        CommandParameter="{Binding #DailyArtwork.DataContext}" AutomationProperties.Name="播放全部">
+                  <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource VelaAccentBrush}">
+                    <PathIcon Width="11" Height="13" Margin="2,0,0,0" Data="{x:Static player:PlayerIcons.Play}"
+                              Foreground="{DynamicResource VelaAccentForegroundBrush}" />
+                  </Border>
+                </Button>
+                <Button x:Name="AllDaily" Grid.Column="3" Classes="ghost more" Content="全部  ›"
+                        Command="{Binding $parent[views:MobileMainView].Shell.OpenDailyRecommendCommand}" />
+              </Grid>
+
+              <!-- Featured Spotlight Track (#1) -->
+              <Border x:Name="DailySpotlight" IsVisible="False" CornerRadius="16" Padding="2"
+                      Background="{DynamicResource VelaAccentSubtleBrush}" BorderBrush="{DynamicResource VelaControlOnSubtleBrush}"
+                      BorderThickness="1" x:DataType="vm:SongItem" DataContext="{x:Null}">
+                <Grid ColumnDefinitions="*,44">
+                  <Button Classes="ghost tile" Padding="8,7" CommandParameter="{Binding}" AutomationProperties.Name="{Binding DisplayTitle}"
+                          Command="{Binding $parent[views:MobileMainView].Shell.DailyRecommend.PlaySongCommand}">
+                    <Grid ColumnDefinitions="50,*" ColumnSpacing="12">
+                      <Border Width="50" Height="50" CornerRadius="11" ClipToBounds="True" Background="{DynamicResource SleeveSurfaceBrush}"
+                              BoxShadow="0 3 10 0 #28000000">
+                        <Image Stretch="UniformToFill" asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={x:Static views:MobileMainView.ThumbnailCover}}" />
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                        <TextBlock FontSize="15" FontWeight="SemiBold" Text="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource VelaForegroundBrush}" />
+                        <TextBlock Classes="byline" FontSize="12.5" Text="{Binding Singer}" />
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                  <Button Grid.Column="1" Classes="ghost tile round" VerticalAlignment="Center" AutomationProperties.Name="歌曲操作"
+                          CommandParameter="{Binding}" Command="{Binding $parent[views:MobileMainView].Shell.ShowSongActionsCommand}">
+                    <PathIcon Width="18" Height="5" Data="{x:Static player:PlayerIcons.More}" Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                  </Button>
+                </Grid>
+              </Border>
+
+              <!-- Remaining Compact Preview Tracks (#2..#5) -->
+              <ItemsControl x:Name="DailySongs">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SongItem">
+                    <Grid ColumnDefinitions="*,44">
+                      <Button Classes="ghost tile" Padding="6,6" CommandParameter="{Binding}" AutomationProperties.Name="{Binding DisplayTitle}"
+                              Command="{Binding $parent[views:MobileMainView].Shell.DailyRecommend.PlaySongCommand}">
+                        <core:MobileMediaInfo Classes="compact" Classes.playing="{Binding IsPlaying}"
+                                              Artwork="{Binding Cover}" Title="{Binding DisplayTitle}" Subtitle="{Binding Singer}" />
+                      </Button>
+                      <Button Grid.Column="1" Classes="ghost tile round" VerticalAlignment="Center" AutomationProperties.Name="歌曲操作"
+                              CommandParameter="{Binding}" Command="{Binding $parent[views:MobileMainView].Shell.ShowSongActionsCommand}">
+                        <PathIcon Width="18" Height="5" Data="{x:Static player:PlayerIcons.More}" Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                      </Button>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- 5. More Curated Playlists Virtualized Shelf (Items 4..N, strict 1:1 covers) -->
+          <StackPanel x:Name="MorePlaylistsShelf" Spacing="12" IsVisible="False">
+            <TextBlock Classes="section" Text="更多精选歌单" />
+            <ScrollViewer Classes="shelf" Height="194">
+              <ItemsControl x:Name="MorePlaylists" Classes="covers">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DiscoverPlaylist">
+                    <Border Classes="shelf-card">
+                      <core:MobilePlaylistCard Classes="single-line" Title="{Binding Name}" Artwork="{Binding Cover}"
+                                               Subtitle="{Binding Converter={x:Static core:MobilePlaylistCard.PlaylistCaption}}"
+                                               CommandParameter="{Binding}"
+                                               Command="{Binding $parent[local:MobileDiscoverView].((vm:DiscoverViewModel)DataContext).OpenPlaylistCommand}" />
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </StackPanel>
+
+          <!-- 6. Recommended Albums (Strict 1:1 Square Shelf) -->
+          <v:VelaSkeleton Height="194" CornerRadius="20" IsLoading="{Binding $self.IsVisible}">
+            <v:VelaSkeleton.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="IsTopCardsLoading" />
+                <Binding Path="!TopCards.Count" />
+              </MultiBinding>
+            </v:VelaSkeleton.IsVisible>
+          </v:VelaSkeleton>
+          <StackPanel Spacing="12" IsVisible="{Binding !!#Albums.ItemCount}">
+            <TextBlock Classes="section" Text="推荐专辑" />
+            <ScrollViewer Classes="shelf" Height="194">
+              <ItemsControl x:Name="Albums" Classes="covers">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="api:SearchAlbumItem">
+                    <Border Classes="shelf-card">
+                      <core:MobilePlaylistCard Classes="single-line" Artwork="{Binding Cover}" Title="{Binding Name}" Subtitle="{Binding SingerName}"
+                                               Command="{Binding $parent[views:MobileMainView].Shell.Search.OpenAlbumCommand}" CommandParameter="{Binding}" />
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </StackPanel>
+
+          <!-- 6. Explore Themes (Editorial Cover-Dot Pills) -->
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="section" Text="探索主题" />
+            <Button Grid.Column="1" Classes="ghost more" Content="全部主题  ›" Command="{Binding OpenPlaylistTagsCommand}" />
+          </Grid>
+          <ScrollViewer Classes="shelf" IsVisible="{Binding !!TopCards.Count}">
+            <ItemsControl Classes="shelf" ItemsSource="{Binding TopCards}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DiscoverTopCard">
+                  <Button Classes="ghost tile pill" Command="{Binding $parent[local:MobileDiscoverView].((vm:DiscoverViewModel)DataContext).OpenTopCardCommand}"
+                          CommandParameter="{Binding}" AutomationProperties.Name="{Binding TagLabel}">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <Border Width="24" Height="24" CornerRadius="7" ClipToBounds="True" Background="{DynamicResource VelaSurfaceMutedBrush}">
+                        <Image Stretch="UniformToFill" asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={x:Static views:MobileMainView.ThumbnailCover}}" />
+                      </Border>
+                      <TextBlock Text="{Binding TagLabel}" FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <core:MobileErrorBanner x:Name="TopCardsErrorBanner" IsVisible="{Binding ShowTopCardsEmpty}"
+                                  Title="探索主题加载失败" Message="请检查网络后重试" RetryText="重试"
+                                  RetryCommand="{Binding RetryTopCardsCommand}" />
+        </StackPanel>
+      </ScrollViewer>
+    </v:VelaPullToRefresh>
+  </Grid>
+</UserControl>

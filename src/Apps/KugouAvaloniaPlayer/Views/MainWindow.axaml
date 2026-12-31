@@ -1,0 +1,714 @@
+<localControls:KugouWindow xmlns="https://github.com/avaloniaui"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:vm="using:KugouAvaloniaPlayer.ViewModels"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:local="using:KugouAvaloniaPlayer"
+                 xmlns:assist="using:Vela.Avalonia.Primitives"
+                 xmlns:vela="using:Vela.Avalonia.Controls"
+                 xmlns:chrome="clr-namespace:Avalonia.Controls.Chrome;assembly=Avalonia.Controls"
+                 xmlns:views="clr-namespace:KugouAvaloniaPlayer.Views"
+                 xmlns:localControls="clr-namespace:KugouAvaloniaPlayer.Controls"
+                 xmlns:asyncImageLoader="clr-namespace:AsyncImageLoader;assembly=AsyncImageLoader.Avalonia"
+                 mc:Ignorable="d" d:DesignWidth="1060" d:DesignHeight="720"
+                 x:Class="KugouAvaloniaPlayer.Views.MainWindow"
+                 MinHeight="600"
+                 MinWidth="800"
+                 x:DataType="vm:MainWindowViewModel"
+                 Name="RootWindow"
+                 Icon="/Assets/ka-music.ico"
+                 Title="KA Music"
+                 Background="Transparent"
+                 CanMaximize="True"
+                 TransparencyLevelHint="Transparent">
+
+    <localControls:KugouWindow.Styles>
+        <Style Selector="vela|VelaAccordion.SidebarAccordion vela|VelaAccordionItem">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondaryBrush}" />
+            <Setter Property="FontSize" Value="{StaticResource VelaTextXs}" />
+            <Setter Property="HeaderPadding" Value="10,7" />
+            <Setter Property="Padding" Value="0,2,0,4" />
+        </Style>
+        <Style Selector="vela|VelaAccordion.SidebarAccordion vela|VelaAccordionItem:expanded">
+            <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+        </Style>
+        <Style Selector="vela|VelaAccordion.SidebarAccordion vela|VelaAccordionItem /template/ Button#PART_Trigger:pointerover">
+            <Setter Property="Background" Value="{DynamicResource KugouAmbientNavHoverPillBrush}" />
+        </Style>
+        <Style Selector="vela|VelaAccordion.SidebarAccordion vela|VelaAccordionItem /template/ Button#PART_Trigger:pressed">
+            <Setter Property="Background" Value="{DynamicResource VelaAccentSubtleBrush}" />
+        </Style>
+        <!-- [IsVisible=True] 提升为 StyleTrigger 优先级，覆盖模板中 PART_ItemsScroller 的 LocalValue VerticalScrollBarVisibility="Auto" -->
+        <Style Selector="vela|VelaNavigationView#AppNav /template/ ScrollViewer#PART_ItemsScroller[IsVisible=True]">
+            <Setter Property="VerticalScrollBarVisibility" Value="Hidden" />
+        </Style>
+        <Style Selector="ListBox.SidebarPlaylistList">
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
+            <Setter Property="ScrollViewer.IsScrollChainingEnabled" Value="False" />
+        </Style>
+        <Style Selector="ListBox.SidebarPlaylistList ListBoxItem" x:DataType="vm:PlaylistItem">
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="CornerRadius" Value="{StaticResource KaRadiusCompact}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondaryBrush}" />
+            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=OneWay}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="PART_Row"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.SidebarPlaylistList ListBoxItem:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+        </Style>
+        <Style Selector="ListBox.SidebarPlaylistList ListBoxItem:pointerover /template/ Border#PART_Row">
+            <Setter Property="Background" Value="{DynamicResource KugouNavHoverPillBrush}" />
+        </Style>
+        <Style Selector="ListBox.SidebarPlaylistList ListBoxItem:selected">
+            <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+        </Style>
+        <Style Selector="ListBox.SidebarPlaylistList ListBoxItem:selected /template/ Border#PART_Row">
+            <Setter Property="Background" Value="{DynamicResource KugouNavSelectedPillBrush}" />
+        </Style>
+        <Style Selector="PathIcon#MaximizeIcon">
+            <Setter Property="Data" Value="{x:Static localControls:KugouIcons.WindowMaximize}" />
+        </Style>
+        <Style Selector="Window#RootWindow[WindowState=Maximized] PathIcon#MaximizeIcon">
+            <Setter Property="Data" Value="{x:Static localControls:KugouIcons.WindowRestore}" />
+        </Style>
+        <Style Selector="Window#RootWindow[WindowState=FullScreen] Button#MaximizeButton">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="PathIcon#FullScreenIcon">
+            <Setter Property="Data" Value="{x:Static localControls:KugouIcons.WindowFullScreen}" />
+        </Style>
+        <Style Selector="Window#RootWindow[WindowState=FullScreen] PathIcon#FullScreenIcon">
+            <Setter Property="Data" Value="{x:Static localControls:KugouIcons.WindowFullScreenOff}" />
+        </Style>
+        <!-- 弹出层继承界面缩放，与主界面保持同一尺寸。 -->
+        <Style Selector="Popup">
+            <Setter Property="InheritsTransform" Value="True" />
+        </Style>
+
+        <!-- 默认氛围 Shader 模式：浮岛侧栏轻量化半透明透色（零额外模糊开销，保留锐利文字与光晕层次） -->
+        <Style Selector="Border#WindowHost:not(.custom-bg) vela|VelaNavigationView#AppNav:floating /template/ Border#PART_Pane">
+            <Setter Property="Background" Value="{DynamicResource KugouAmbientSidebarSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource KugouAmbientBorderBrush}" />
+            <Setter Property="BoxShadow" Value="0 0 0 0 Transparent" />
+        </Style>
+        <Style Selector="Border#WindowHost:not(.custom-bg) vela|VelaNavigationView#AppNav /template/ Border#PART_ActiveIndicator">
+            <Setter Property="Background" Value="{DynamicResource KugouAmbientNavSelectedPillBrush}" />
+        </Style>
+        <Style Selector="Border#WindowHost:not(.custom-bg) vela|VelaNavigationView#AppNav /template/ Border#PART_FooterSection">
+            <Setter Property="BorderBrush" Value="{DynamicResource VelaGlassDividerBrush}" />
+        </Style>
+        <Style Selector="Border#WindowHost:not(.custom-bg) vela|VelaNavigationView#AppNav vela|VelaNavItem:not(:selected) /template/ Border#PART_RowBorder:pointerover">
+            <Setter Property="Background" Value="{DynamicResource KugouAmbientNavHoverPillBrush}" />
+        </Style>
+        <Style Selector="Border#WindowHost:not(.custom-bg) ListBox.SidebarPlaylistList ListBoxItem:pointerover /template/ Border#PART_Row">
+            <Setter Property="Background" Value="{DynamicResource KugouAmbientNavHoverPillBrush}" />
+        </Style>
+        <Style Selector="Border#WindowHost:not(.custom-bg) ListBox.SidebarPlaylistList ListBoxItem:selected /template/ Border#PART_Row">
+            <Setter Property="Background" Value="{DynamicResource KugouAmbientNavSelectedPillBrush}" />
+        </Style>
+
+        <!-- 自定义背景模式：三级通透度侧栏样式（通透 Floating / 轻雾 Frosted 8px / 磨砂 Frosted 16px） -->
+        <Style Selector="Border#WindowHost.custom-bg.custom-bg-clear vela|VelaNavigationView#AppNav:floating /template/ Border#PART_Pane">
+            <Setter Property="Margin" Value="10,10,0,10" />
+            <Setter Property="CornerRadius" Value="{StaticResource KaRadiusCard}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource VelaGlassCardOuterHairlineBrush}" />
+            <Setter Property="Background" Value="{DynamicResource KugouGlassClearSidebarSurfaceBrush}" />
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="BoxShadow" Value="0 0 0 0 Transparent" />
+        </Style>
+        <Style Selector="Border#WindowHost.custom-bg.custom-bg-mist vela|VelaNavigationView#AppNav:frosted /template/ Border#PART_Pane">
+            <Setter Property="Margin" Value="10,10,0,10" />
+            <Setter Property="CornerRadius" Value="{StaticResource KaRadiusCard}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource VelaGlassCardOuterHairlineBrush}" />
+            <Setter Property="Background" Value="{DynamicResource KugouGlassMistSidebarSurfaceBrush}" />
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="BoxShadow" Value="{DynamicResource VelaShadowResting}" />
+        </Style>
+        <Style Selector="Border#WindowHost.custom-bg.custom-bg-frosted vela|VelaNavigationView#AppNav:frosted /template/ Border#PART_Pane">
+            <Setter Property="Margin" Value="10,10,0,10" />
+            <Setter Property="CornerRadius" Value="{StaticResource KaRadiusCard}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource VelaGlassCardOuterHairlineBrush}" />
+            <Setter Property="Background" Value="{DynamicResource KugouGlassFrostedSidebarSurfaceBrush}" />
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="BoxShadow" Value="{DynamicResource VelaShadowRaised}" />
+        </Style>
+        <Style Selector="Border#WindowHost.custom-bg vela|VelaNavigationView#AppNav vela|VelaNavItem:not(:selected) /template/ Border#PART_RowBorder:pointerover">
+            <Setter Property="Background" Value="{DynamicResource KugouGlassNavHoverPillBrush}" />
+        </Style>
+        <Style Selector="Border#WindowHost.custom-bg vela|VelaNavigationView#AppNav /template/ Border#PART_ActiveIndicator">
+            <Setter Property="Background" Value="{DynamicResource KugouGlassNavSelectedPillBrush}" />
+        </Style>
+        <Style Selector="Border#WindowHost.custom-bg vela|VelaNavigationView#AppNav /template/ Border#PART_FooterSection">
+            <Setter Property="BorderBrush" Value="{DynamicResource VelaGlassDividerBrush}" />
+        </Style>
+        <Style Selector="Border#WindowHost.custom-bg ListBox.SidebarPlaylistList ListBoxItem:pointerover /template/ Border#PART_Row">
+            <Setter Property="Background" Value="{DynamicResource KugouGlassNavHoverPillBrush}" />
+        </Style>
+        <Style Selector="Border#WindowHost.custom-bg ListBox.SidebarPlaylistList ListBoxItem:selected /template/ Border#PART_Row">
+            <Setter Property="Background" Value="{DynamicResource KugouGlassNavSelectedPillBrush}" />
+        </Style>
+
+        <!-- 自定义背景模式：顶栏胶囊与搜索框玻璃化 -->
+        <Style Selector="Border.TopBarGlassPill">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="{StaticResource VelaRadiusPill}" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="Border#WindowHost.custom-bg Border.TopBarGlassPill">
+            <Setter Property="Background" Value="{DynamicResource KugouGlassPillSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource VelaGlassCardOuterHairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="4,2" />
+            <Setter Property="BoxShadow" Value="{DynamicResource VelaShadowResting}" />
+        </Style>
+        <Style Selector="Border#WindowHost.custom-bg Border.TopBarGlassPill.SingleButton">
+            <Setter Property="Padding" Value="2" />
+        </Style>
+        <Style Selector="Border#WindowHost.custom-bg Border.TopBarGlassPill Button.WindowControlsButton">
+            <Setter Property="CornerRadius" Value="{StaticResource VelaRadiusPill}" />
+            <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+        </Style>
+        <Style Selector="Border#WindowHost.custom-bg Border.TopBarGlassPill Button.WindowControlsButton PathIcon">
+            <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+        </Style>
+        <Style Selector="Button#TopBarSearchButton">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Width" Value="248" />
+            <Setter Property="Padding" Value="12,0,8,0" />
+            <Setter Property="CornerRadius" Value="{StaticResource VelaRadiusPill}" />
+            <Setter Property="Background" Value="{DynamicResource KugouAmbientPillSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource KugouAmbientBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button#TopBarSearchButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource KugouAmbientInteractiveHoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource KugouAmbientBorderBrush}" />
+        </Style>
+        <Style Selector="Button#TopBarSearchButton TextBlock.SearchPlaceholder">
+            <Setter Property="Foreground" Value="{DynamicResource VelaTextMutedBrush}" />
+        </Style>
+        <Style Selector="Button#TopBarSearchButton TextBlock.SearchPlaceholder.has-keyword">
+            <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+        </Style>
+        <Style Selector="Border#WindowHost.custom-bg Button#TopBarSearchButton">
+            <Setter Property="Background" Value="{DynamicResource KugouGlassPillSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource VelaGlassCardOuterHairlineBrush}" />
+        </Style>
+        <Style Selector="Border#WindowHost.custom-bg Button#TopBarSearchButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource KugouGlassInteractiveHoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource VelaGlassCardOuterHairlineBrush}" />
+        </Style>
+
+        <!-- Prevent Tab navigation from escaping into obscured chrome while NowPlaying or SearchPalette overlay is active -->
+        <Style Selector="Grid#MainGrid.now-playing-open vela|VelaNavigationView#AppNav">
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />
+        </Style>
+        <Style Selector="Grid#MainGrid.now-playing-open localControls|BottomPlaybackControl">
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />
+        </Style>
+        <Style Selector="Grid#MainGrid.search-open">
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />
+        </Style>
+    </localControls:KugouWindow.Styles>
+
+    <!-- 缩放挂在不裁剪的 Panel 上：Avalonia 计算有效视口时，会先按变换元素自身的 ClipToBounds
+         以未缩放的尺寸裁剪，若直接缩放外层裁剪容器，虚拟化列表会少生成行。 -->
+    <LayoutTransformControl Name="UiScaleHost">
+    <Panel>
+    <Border Name="WindowHost"
+            Classes.custom-bg="{Binding HasCustomBackgroundImage}"
+            Classes.custom-bg-clear="{Binding IsCustomBackgroundClear}"
+            Classes.custom-bg-mist="{Binding IsCustomBackgroundMist}"
+            Classes.custom-bg-frosted="{Binding IsCustomBackgroundFrosted}"
+            ClipToBounds="True"
+            Background="{DynamicResource VelaBackgroundBrush}">
+        <Grid>
+        <vela:VelaDialogHost x:Name="DialogHost">
+            <vela:VelaCommandPalette x:Name="SearchPalette"
+                                     IsOpen="{Binding Search.IsOpen, Mode=TwoWay}"
+                                     SearchText="{Binding Search.SearchKeyword, Mode=TwoWay}"
+                                     SearchCommand="{Binding Search.SearchCommand}"
+                                     PlaceholderText="输入歌曲、歌手、歌单或专辑..."
+                                     ClearSearchOnOpen="False"
+                                     ShowClearButton="True"
+                                     EnableGlobalShortcut="True"
+                                     PanelWidth="800"
+                                     PanelMaxHeight="600"
+                                     PanelMargin="24,56,24,24">
+                <vela:VelaCommandPalette.SearchRightContent>
+                    <Button Classes="Basic"
+                            Command="{Binding Search.SearchCommand}"
+                            Padding="8,4"
+                            CornerRadius="{StaticResource KaRadiusSm}"
+                            Cursor="Hand"
+                            ToolTip.Tip="开始搜索 (Enter)">
+                        <TextBlock Text="搜索"
+                                   FontSize="{StaticResource VelaTextXs}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VelaAccentBrush}" />
+                    </Button>
+                </vela:VelaCommandPalette.SearchRightContent>
+
+                <vela:VelaCommandPalette.HeaderContent>
+                    <Grid ColumnDefinitions="Auto,*"
+                          Margin="14,8">
+                        <vela:VelaSegmentedControl Grid.Column="0"
+                                                   HorizontalAlignment="Left"
+                                                   SelectedIndex="{Binding Search.SelectedSearchTypeIndex, Mode=TwoWay}">
+                            <vela:VelaSegmentedItem Content="单曲" />
+                            <vela:VelaSegmentedItem Content="歌单" />
+                            <vela:VelaSegmentedItem Content="专辑" />
+                            <vela:VelaSegmentedItem Content="歌手" />
+                        </vela:VelaSegmentedControl>
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding Search.ResultSummary}"
+                                   FontSize="{StaticResource VelaTextXs}"
+                                   VerticalAlignment="Center"
+                                   HorizontalAlignment="Right"
+                                   Margin="12,0,2,0"
+                                   Foreground="{DynamicResource VelaTextMutedBrush}" />
+                    </Grid>
+                </vela:VelaCommandPalette.HeaderContent>
+
+                <vela:VelaCommandPalette.ResultsContent>
+                    <localControls:SearchOverlayContent DataContext="{Binding Search}" />
+                </vela:VelaCommandPalette.ResultsContent>
+
+            <vela:VelaDrawerHost x:Name="DrawerHost">
+            <Grid Name="MainGrid"
+                  Classes.now-playing-open="{Binding NowPlaying.IsOpen}"
+                  Classes.search-open="{Binding Search.IsOpen}">
+
+                <vela:VelaNavigationView x:Name="AppNav"
+                                         DisplayMode="Left"
+                                         PaneVariant="{Binding NavigationPaneVariant}"
+                                         FrostedBlurRadius="{Binding NavigationPaneFrostedBlurRadius}"
+                                         OpenPaneLength="244"
+                                         CompactPaneLength="60"
+                                         IsPaneToggleVisible="True"
+                                         ShowTopBar="True"
+                                         ShowTopBarDivider="False"
+                                         ShowTopBarBreadcrumb="False"
+                                         TopBarHeight="48"
+                                         TopBarBackground="Transparent"
+                                         IsBottomBarVisible="False"
+                                         PageCacheMode="KeepAlive"
+                                         PageTransitionMode="CompositorFade"
+                                         Content="{Binding ActivePage}">
+                    <vela:VelaNavigationView.PageTemplate>
+                        <local:ViewLocator />
+                    </vela:VelaNavigationView.PageTemplate>
+
+                    <vela:VelaNavigationView.BackgroundContent>
+                        <Panel ClipToBounds="True">
+                            <vela:VelaShaderBackground ShaderFile="SukiAmbientBubble.sksl"
+                                                       PrimaryColor="#0A59F7"
+                                                       SecondaryColor="#F7A80A"
+                                                       IsAnimated="False"
+                                                       TransitionDuration="0.55"
+                                                       Margin="-150" />
+                            <vela:VelaBackgroundLayer ImageSource="{Binding CustomBackgroundImage}"
+                                                      ContentOpacity="{Binding CustomBackgroundOpacity}"
+                                                      BlurRadius="{Binding CustomBackgroundBlurRadius}"
+                                                      OverlayBrush="{DynamicResource KugouCustomBackgroundOverlayBrush}"
+                                                      OverlayOpacity="{Binding CustomBackgroundOverlayOpacity}"
+                                                      IsVisible="{Binding HasCustomBackgroundImage}" />
+                        </Panel>
+                    </vela:VelaNavigationView.BackgroundContent>
+
+                    <!-- Expanded Sidebar Profile Header -->
+                    <vela:VelaNavigationView.Header>
+                        <Panel VerticalAlignment="Center">
+                            <Button Classes="Basic"
+                                    Cursor="Hand"
+                                    Command="{Binding ShowLoginDialogCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Padding="8,6"
+                                    IsVisible="{Binding !IsLoggedIn}">
+                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <Border Width="30" Height="30" CornerRadius="{StaticResource VelaRadiusPill}"
+                                            Background="{DynamicResource VelaAccentSubtleBrush}">
+                                        <PathIcon Width="14" Height="14"
+                                                  Data="{x:Static localControls:KugouIcons.NavMusic}"
+                                                  Foreground="{DynamicResource VelaAccentBrush}" />
+                                    </Border>
+                                    <TextBlock Text="点击登录"
+                                               FontSize="{StaticResource KaTextBodySm}"
+                                               FontWeight="Medium"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                                </StackPanel>
+                            </Button>
+
+                            <Grid ColumnDefinitions="Auto,*"
+                                  ColumnSpacing="10"
+                                  Margin="4,0"
+                                  IsVisible="{Binding IsLoggedIn}">
+                                <Border Width="34"
+                                        Height="34"
+                                        CornerRadius="{StaticResource VelaRadiusPill}"
+                                        ClipToBounds="True"
+                                        Background="{DynamicResource VelaSurfaceMutedBrush}">
+                                    <Image asyncImageLoader:ImageLoader.Source="{Binding UserAvatar, Converter={StaticResource CoverThumbnailConverter}, ConverterParameter=96}"
+                                           Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                    <TextBlock Text="{Binding UserName}"
+                                               FontSize="{StaticResource KaTextBodySm}"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource VelaForegroundBrush}" />
+                                    <TextBlock Text="KA Music"
+                                               FontSize="{StaticResource VelaTextXs}"
+                                               Foreground="{DynamicResource VelaTextMutedBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Panel>
+                    </vela:VelaNavigationView.Header>
+
+                    <!-- Compact Rail Profile Avatar -->
+                    <vela:VelaNavigationView.CompactHeader>
+                        <Panel>
+                            <Button Classes="Basic"
+                                    Width="34"
+                                    Height="34"
+                                    Padding="0"
+                                    CornerRadius="{StaticResource VelaRadiusPill}"
+                                    ToolTip.Tip="点击登录"
+                                    AutomationProperties.Name="登录账号"
+                                    Command="{Binding ShowLoginDialogCommand}"
+                                    IsVisible="{Binding !IsLoggedIn}">
+                                <PathIcon Width="15" Height="15"
+                                          Data="{x:Static localControls:KugouIcons.NavMusic}"
+                                          Foreground="{DynamicResource VelaAccentBrush}" />
+                            </Button>
+                            <Border Width="34"
+                                    Height="34"
+                                    CornerRadius="{StaticResource VelaRadiusPill}"
+                                    ClipToBounds="True"
+                                    ToolTip.Tip="{Binding UserName}"
+                                    Background="{DynamicResource VelaSurfaceMutedBrush}"
+                                    IsVisible="{Binding IsLoggedIn}">
+                                <Image asyncImageLoader:ImageLoader.Source="{Binding UserAvatar, Converter={StaticResource CoverThumbnailConverter}, ConverterParameter=96}"
+                                       Stretch="UniformToFill" />
+                            </Border>
+                        </Panel>
+                    </vela:VelaNavigationView.CompactHeader>
+
+                    <!-- Custom TopBar: Sidebar Toggle + Drag Region + Search + Window Controls -->
+                    <vela:VelaNavigationView.TopBarCustomContent>
+                        <Grid Name="TitleBar"
+                              ColumnDefinitions="Auto,*,Auto"
+                              Background="Transparent"
+                              IsVisible="{Binding !NowPlaying.IsOpen}"
+                              chrome:WindowDecorationProperties.ElementRole="TitleBar">
+                            <StackPanel Grid.Column="0"
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        VerticalAlignment="Center"
+                                        chrome:WindowDecorationProperties.ElementRole="User">
+                                <Border Classes="TopBarGlassPill SingleButton"
+                                        chrome:WindowDecorationProperties.ElementRole="User">
+                                    <Button Name="SidebarToggleButton"
+                                            Classes="WindowControlsButton"
+                                            Width="30"
+                                            Height="30"
+                                            ToolTip.Tip="展开/折叠导航栏"
+                                            AutomationProperties.Name="展开或折叠导航栏"
+                                            Click="OnSidebarToggleClick"
+                                            chrome:WindowDecorationProperties.ElementRole="User">
+                                        <PathIcon Width="15"
+                                                  Height="15"
+                                                  Data="{DynamicResource VelaIconSidebar}"
+                                                  Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                                    </Button>
+                                </Border>
+                                <Border Classes="TopBarGlassPill SingleButton"
+                                        chrome:WindowDecorationProperties.ElementRole="User">
+                                    <Button Name="AudioMatchButton"
+                                            Classes="WindowControlsButton"
+                                            Width="30"
+                                            Height="30"
+                                            ToolTip.Tip="听歌识曲"
+                                            AutomationProperties.Name="听歌识曲"
+                                            Command="{Binding OpenAudioMatchCommand}"
+                                            chrome:WindowDecorationProperties.ElementRole="User">
+                                        <PathIcon Width="15"
+                                                  Height="15"
+                                                  Data="{x:Static localControls:KugouIcons.Microphone}"
+                                                  Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                                    </Button>
+                                </Border>
+                            </StackPanel>
+
+                            <Border Grid.Column="1"
+                                    Background="Transparent"
+                                    chrome:WindowDecorationProperties.ElementRole="TitleBar" />
+
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center"
+                                        chrome:WindowDecorationProperties.ElementRole="User">
+                                <Button x:Name="TopBarSearchButton"
+                                        Command="{Binding OpenSearchCommand}"
+                                        VerticalAlignment="Center"
+                                        ToolTip.Tip="打开悬浮搜索"
+                                        AutomationProperties.Name="打开搜索"
+                                        chrome:WindowDecorationProperties.ElementRole="User">
+                                    <Grid ColumnDefinitions="Auto,*,Auto"
+                                          ColumnSpacing="8"
+                                          VerticalAlignment="Center">
+                                        <PathIcon Grid.Column="0"
+                                                  Width="13"
+                                                  Height="13"
+                                                  Data="{x:Static localControls:KugouIcons.Search}"
+                                                  Foreground="{DynamicResource VelaTextMutedBrush}"
+                                                  VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1"
+                                                   Classes="SearchPlaceholder"
+                                                   Classes.has-keyword="{Binding Search.HasSearchKeyword}"
+                                                   Text="{Binding Search.TopBarDisplayText}"
+                                                   FontSize="{StaticResource VelaTextXs}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center" />
+                                        <Border Grid.Column="2"
+                                                Padding="5,1"
+                                                CornerRadius="5"
+                                                BorderThickness="1"
+                                                VerticalAlignment="Center"
+                                                Background="{DynamicResource KugouAmbientControlSurfaceBrush}"
+                                                BorderBrush="{DynamicResource VelaGlassCardOuterHairlineBrush}">
+                                            <TextBlock Text="{Binding SearchShortcutHint}"
+                                                       FontSize="10"
+                                                       FontWeight="Medium"
+                                                       Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                                        </Border>
+                                    </Grid>
+                                </Button>
+                                <Border Classes="TopBarGlassPill"
+                                        VerticalAlignment="Center"
+                                        chrome:WindowDecorationProperties.ElementRole="User">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="2"
+                                                VerticalAlignment="Center"
+                                                chrome:WindowDecorationProperties.ElementRole="User">
+                                        <Button Classes="WindowControlsButton"
+                                                Command="{Binding NavigateToUserCommand}"
+                                                ToolTip.Tip="设置"
+                                                AutomationProperties.Name="打开设置"
+                                                chrome:WindowDecorationProperties.ElementRole="User">
+                                            <localControls:KugouIcon Classes="ThemeSvgIcon"
+                                                 Path="/Assets/gear-svgrepo-com.svg"
+                                                 Width="18"
+                                                 Height="18"
+                                                 VerticalAlignment="Center" />
+                                        </Button>
+                                        <Button Classes="WindowControlsButton"
+                                                Command="{Binding RequestWindowToggleFullScreenCommand}"
+                                                ToolTip.Tip="全屏"
+                                                AutomationProperties.Name="切换全屏"
+                                                chrome:WindowDecorationProperties.ElementRole="User">
+                                            <PathIcon Name="FullScreenIcon"
+                                                      Width="12"
+                                                      Height="12" />
+                                        </Button>
+                                        <Button Classes="WindowControlsButton"
+                                                Command="{Binding RequestWindowMinimizeCommand}"
+                                                ToolTip.Tip="最小化"
+                                                AutomationProperties.Name="最小化窗口"
+                                                chrome:WindowDecorationProperties.ElementRole="User">
+                                            <PathIcon Data="{x:Static localControls:KugouIcons.WindowMinimize}"
+                                                      Width="12"
+                                                      Height="12" />
+                                        </Button>
+                                        <Button Name="MaximizeButton"
+                                                Classes="WindowControlsButton"
+                                                Command="{Binding RequestWindowToggleMaximizeCommand}"
+                                                ToolTip.Tip="最大化/还原"
+                                                AutomationProperties.Name="最大化或还原窗口"
+                                                chrome:WindowDecorationProperties.ElementRole="User">
+                                            <PathIcon Name="MaximizeIcon"
+                                                      Width="12"
+                                                      Height="12" />
+                                        </Button>
+                                        <Button Classes="WindowControlsButton Close"
+                                                Command="{Binding RequestWindowCloseCommand}"
+                                                ToolTip.Tip="关闭"
+                                                AutomationProperties.Name="关闭窗口"
+                                                chrome:WindowDecorationProperties.ElementRole="User">
+                                            <PathIcon Data="{x:Static localControls:KugouIcons.WindowClose}"
+                                                      Width="12"
+                                                      Height="12" />
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </vela:VelaNavigationView.TopBarCustomContent>
+
+                    <!-- Compact Rail Quick Favorite Footer -->
+                    <vela:VelaNavigationView.CompactFooter>
+                        <Button Width="36"
+                                Height="36"
+                                Padding="8"
+                                HorizontalAlignment="Center"
+                                Classes="Basic"
+                                Command="{Binding OpenSidebarPlaylistCommand}"
+                                CommandParameter="{Binding QuickLikePlaylist}"
+                                Cursor="Hand"
+                                IsVisible="{Binding QuickLikePlaylist, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                ToolTip.Tip="我喜欢"
+                                AutomationProperties.Name="我喜欢的音乐">
+                            <localControls:KugouIcon Path="/Assets/Favorite.svg"
+                                                     Classes="ThemeSvgIcon"
+                                                     Width="18"
+                                                     Height="18"
+                                                     HorizontalAlignment="Center"
+                                                     VerticalAlignment="Center" />
+                        </Button>
+                    </vela:VelaNavigationView.CompactFooter>
+
+                    <!-- Dynamic VelaNavItems are inserted ahead of this playlists block in MainWindow.axaml.cs -->
+                    <StackPanel x:Name="PlaylistsSectionPanel"
+                                Margin="2,8,2,100"
+                                Spacing="8"
+                                IsVisible="{Binding #AppNav.IsPaneOpen}">
+                        <Border Height="1"
+                                Margin="8,2,8,2"
+                                Background="{DynamicResource VelaBorderSubtleBrush}" />
+
+                        <vela:VelaAccordion Classes="SidebarAccordion"
+                                            AllowMultiple="False"
+                                            BorderThickness="0">
+                            <vela:VelaAccordionItem Header="创建的歌单"
+                                                    IsExpanded="{Binding IsCreatedPlaylistsExpanded, Mode=TwoWay}">
+                                <ListBox Classes="SidebarPlaylistList"
+                                         assist:VelaListAssist.Variant="Plain"
+                                         assist:VelaListAssist.ShowSelectionIndicator="True"
+                                         MaxHeight="300"
+                                         IsVisible="{Binding IsCreatedPlaylistsExpanded}"
+                                         assist:VelaListAssist.EmptyContent="暂无歌单"
+                                         ItemsSource="{Binding SidebarCreatedPlaylists}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="vm:PlaylistItem">
+                                            <localControls:SidebarPlaylistItemControl
+                                                OpenCommand="{Binding #RootWindow.((vm:MainWindowViewModel)DataContext).OpenSidebarPlaylistCommand}"
+                                                DeleteOnlinePlaylistCommand="{Binding #RootWindow.((vm:MainWindowViewModel)DataContext).PlaylistsViewModel.DeleteOnlinePlaylistCommand}" />
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </vela:VelaAccordionItem>
+
+                            <vela:VelaAccordionItem Header="收藏的歌单"
+                                                    IsExpanded="{Binding IsCollectedPlaylistsExpanded, Mode=TwoWay}">
+                                <ListBox Classes="SidebarPlaylistList"
+                                         assist:VelaListAssist.Variant="Plain"
+                                         assist:VelaListAssist.ShowSelectionIndicator="True"
+                                         MaxHeight="300"
+                                         IsVisible="{Binding IsCollectedPlaylistsExpanded}"
+                                         assist:VelaListAssist.EmptyContent="暂无收藏歌单"
+                                         ItemsSource="{Binding SidebarCollectedPlaylists}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="vm:PlaylistItem">
+                                            <localControls:SidebarPlaylistItemControl
+                                                OpenCommand="{Binding #RootWindow.((vm:MainWindowViewModel)DataContext).OpenSidebarPlaylistCommand}"
+                                                DeleteOnlinePlaylistCommand="{Binding #RootWindow.((vm:MainWindowViewModel)DataContext).PlaylistsViewModel.DeleteOnlinePlaylistCommand}" />
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </vela:VelaAccordionItem>
+
+                            <vela:VelaAccordionItem Header="收藏的专辑"
+                                                    IsExpanded="{Binding IsAlbumPlaylistsExpanded, Mode=TwoWay}">
+                                <ListBox Classes="SidebarPlaylistList"
+                                         assist:VelaListAssist.Variant="Plain"
+                                         assist:VelaListAssist.ShowSelectionIndicator="True"
+                                         MaxHeight="300"
+                                         IsVisible="{Binding IsAlbumPlaylistsExpanded}"
+                                         assist:VelaListAssist.EmptyContent="暂无收藏专辑"
+                                         ItemsSource="{Binding SidebarAlbumPlaylists}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="vm:PlaylistItem">
+                                            <localControls:SidebarPlaylistItemControl
+                                                OpenCommand="{Binding #RootWindow.((vm:MainWindowViewModel)DataContext).OpenSidebarPlaylistCommand}"
+                                                DeleteOnlinePlaylistCommand="{Binding #RootWindow.((vm:MainWindowViewModel)DataContext).PlaylistsViewModel.DeleteOnlinePlaylistCommand}" />
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </vela:VelaAccordionItem>
+                        </vela:VelaAccordion>
+
+                        <Button Height="36"
+                                Classes="Basic"
+                                Cursor="Hand"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Click="OnNewPlaylistMenuClick">
+                            <Grid ColumnDefinitions="28,*" VerticalAlignment="Center">
+                                <Border Grid.Column="0"
+                                        Width="22"
+                                        Height="22"
+                                        CornerRadius="{StaticResource KaRadiusSm}"
+                                        VerticalAlignment="Center"
+                                        Background="{DynamicResource VelaAccentSubtleBrush}" />
+                                <localControls:KugouIcon Grid.Column="0"
+                                     Classes="ThemeSvgIcon"
+                                     Path="/Assets/music-folder-8-svgrepo-com.svg"
+                                     Width="13"
+                                     Height="13"
+                                     HorizontalAlignment="Center"
+                                     VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1"
+                                           Margin="10,0,0,0"
+                                           Text="新建歌单"
+                                           FontSize="{StaticResource KaTextBodySm}"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+                </vela:VelaNavigationView>
+
+                <localControls:BottomPlaybackControl />
+                <views:NowPlayingView DataContext="{Binding NowPlaying}"
+                                      ZIndex="300" />
+            </Grid>
+            </vela:VelaDrawerHost>
+            </vela:VelaCommandPalette>
+        </vela:VelaDialogHost>
+        <vela:VelaToastHost x:Name="ToastHost" />
+        </Grid>
+    </Border>
+    </Panel>
+    </LayoutTransformControl>
+</localControls:KugouWindow>

@@ -1,0 +1,613 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:Vela.Avalonia.Controls"
+             xmlns:views="using:KaMusic.Mobile.Views"
+             xmlns:local="using:KaMusic.Mobile.Views.Player"
+             xmlns:asyncImageLoader="using:AsyncImageLoader"
+             xmlns:core="using:KaMusic.Mobile.Controls.Core"
+             xmlns:icons="using:KaMusic.Mobile.Controls"
+             xmlns:player="using:KaMusic.Mobile.Controls.Player"
+             xmlns:vm="using:KugouAvaloniaPlayer.ViewModels"
+             Background="Transparent"
+             x:Class="KaMusic.Mobile.Views.Player.MobilePersonalFmView" x:DataType="vm:DailyRecommendViewModel">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <LinearGradientBrush x:Key="CrateStageBgBrush" StartPoint="0%,0%" EndPoint="85%,100%">
+            <GradientStop Color="#F6F7F9" Offset="0" />
+            <GradientStop Color="#EFF1F5" Offset="0.58" />
+            <GradientStop Color="#E9ECF1" Offset="1" />
+          </LinearGradientBrush>
+          <RadialGradientBrush x:Key="CrateWarmGlowBrush" Center="50%,0%" GradientOrigin="50%,0%" RadiusX="72%" RadiusY="68%">
+            <GradientStop Color="#1CE59A2C" Offset="0.38" />
+            <GradientStop Color="#00EFF1F5" Offset="1" />
+          </RadialGradientBrush>
+          <LinearGradientBrush x:Key="CrateScrimBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Color="#24FFFFFF" Offset="0" />
+            <GradientStop Color="#44F6F7F9" Offset="0.6" />
+            <GradientStop Color="#CCEFEFF4" Offset="1" />
+          </LinearGradientBrush>
+          <SolidColorBrush x:Key="CrateStageBorderBrush" Color="#180F172A" />
+          <SolidColorBrush x:Key="CratePrimaryTextBrush" Color="#171923" />
+          <SolidColorBrush x:Key="CrateSecondaryTextBrush" Color="#646A78" />
+          <SolidColorBrush x:Key="CrateGoldInkBrush" Color="#B66F0A" />
+          <SolidColorBrush x:Key="CratePillBgBrush" Color="#B8FFFFFF" />
+          <SolidColorBrush x:Key="CratePillBorderBrush" Color="#1A0F172A" />
+          <SolidColorBrush x:Key="CrateActionBgBrush" Color="#CCFFFFFF" />
+          <SolidColorBrush x:Key="CrateActionBorderBrush" Color="#180F172A" />
+          <SolidColorBrush x:Key="CrateGhostOrbBgBrush" Color="#0D0F172A" />
+          <SolidColorBrush x:Key="CrateShelfFloorBrush" Color="#160F172A" />
+          <SolidColorBrush x:Key="CrateSleeveBgBrush" Color="#FFECEEF2" />
+          <SolidColorBrush x:Key="CrateSignalIdleBrush" Color="#520F172A" />
+          <SolidColorBrush x:Key="RoamRailBgBrush" Color="#120F172A" />
+          <SolidColorBrush x:Key="RoamRailBorderBrush" Color="#160F172A" />
+          <SolidColorBrush x:Key="RoamRailThumbBrush" Color="#FAFFFFFF" />
+          <SolidColorBrush x:Key="RoamRailActiveInkBrush" Color="#171923" />
+          <LinearGradientBrush x:Key="SleeveReflectionBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Color="#200F172A" Offset="0" />
+            <GradientStop Color="#000F172A" Offset="1" />
+          </LinearGradientBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <LinearGradientBrush x:Key="CrateStageBgBrush" StartPoint="0%,0%" EndPoint="85%,100%">
+            <GradientStop Color="#151924" Offset="0" />
+            <GradientStop Color="#0E111A" Offset="0.56" />
+            <GradientStop Color="#0A0C12" Offset="1" />
+          </LinearGradientBrush>
+          <RadialGradientBrush x:Key="CrateWarmGlowBrush" Center="50%,0%" GradientOrigin="50%,0%" RadiusX="70%" RadiusY="66%">
+            <GradientStop Color="#40D9A45E" Offset="0" />
+            <GradientStop Color="#000A0C12" Offset="1" />
+          </RadialGradientBrush>
+          <LinearGradientBrush x:Key="CrateScrimBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Color="#1E0A0C12" Offset="0" />
+            <GradientStop Color="#540C0F18" Offset="0.62" />
+            <GradientStop Color="#D60A0C12" Offset="1" />
+          </LinearGradientBrush>
+          <SolidColorBrush x:Key="CrateStageBorderBrush" Color="#22FFFFFF" />
+          <SolidColorBrush x:Key="CratePrimaryTextBrush" Color="#F7F8FC" />
+          <SolidColorBrush x:Key="CrateSecondaryTextBrush" Color="#B4B8C4" />
+          <SolidColorBrush x:Key="CrateGoldInkBrush" Color="#E6BA72" />
+          <SolidColorBrush x:Key="CratePillBgBrush" Color="#18FFFFFF" />
+          <SolidColorBrush x:Key="CratePillBorderBrush" Color="#26FFFFFF" />
+          <SolidColorBrush x:Key="CrateActionBgBrush" Color="#18FFFFFF" />
+          <SolidColorBrush x:Key="CrateActionBorderBrush" Color="#26FFFFFF" />
+          <SolidColorBrush x:Key="CrateGhostOrbBgBrush" Color="#10FFFFFF" />
+          <SolidColorBrush x:Key="CrateShelfFloorBrush" Color="#1CFFFFFF" />
+          <SolidColorBrush x:Key="CrateSleeveBgBrush" Color="#FF1B1F2A" />
+          <SolidColorBrush x:Key="CrateSignalIdleBrush" Color="#66FFFFFF" />
+          <SolidColorBrush x:Key="RoamRailBgBrush" Color="#16FFFFFF" />
+          <SolidColorBrush x:Key="RoamRailBorderBrush" Color="#22FFFFFF" />
+          <SolidColorBrush x:Key="RoamRailThumbBrush" Color="#2CFFFFFF" />
+          <SolidColorBrush x:Key="RoamRailActiveInkBrush" Color="#F9FAFF" />
+          <LinearGradientBrush x:Key="SleeveReflectionBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Color="#38D9A45E" Offset="0" />
+            <GradientStop Color="#000A0C12" Offset="1" />
+          </LinearGradientBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <StreamGeometry x:Key="RefreshIcon">M18 6A8 8 0 1 0 19.75 14H17.65A6 6 0 1 1 16.3 7.7L13 11H20V4Z</StreamGeometry>
+      <StreamGeometry x:Key="SkipBanIcon">M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2ZM12 4.2A7.8 7.8 0 0 1 18.2 7.3L7.3 18.2A7.8 7.8 0 0 1 12 4.2ZM12 19.8A7.8 7.8 0 0 1 5.8 16.7L16.7 5.8A7.8 7.8 0 0 1 12 19.8Z</StreamGeometry>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <StyleInclude Source="avares://KaMusic.Mobile/Controls/Player/PlayerStyles.axaml" />
+    <StyleInclude Source="avares://KaMusic.Mobile/Controls/Core/CoreStyles.axaml" />
+    <Style Selector="Button.crate-pill">
+      <Setter Property="MinWidth" Value="{DynamicResource VelaMobileTouchTargetMin}" />
+      <Setter Property="MinHeight" Value="{DynamicResource VelaMobileTouchTargetMin}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource VelaRadiusPill}" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="Background" Value="{DynamicResource CratePillBgBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource CratePillBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource CratePrimaryTextBrush}" />
+      <Setter Property="FontSize" Value="{DynamicResource VelaTextXs}" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Button.crate-orb">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="MinWidth" Value="{DynamicResource VelaMobileTouchTargetMin}" />
+      <Setter Property="MinHeight" Value="{DynamicResource VelaMobileTouchTargetMin}" />
+      <Setter Property="CornerRadius" Value="22" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="{DynamicResource CrateActionBgBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource CrateActionBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource CratePrimaryTextBrush}" />
+    </Style>
+    <Style Selector="Button.crate-orb.subtle">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="MinWidth" Value="{DynamicResource VelaMobileTouchTargetMin}" />
+      <Setter Property="MinHeight" Value="{DynamicResource VelaMobileTouchTargetMin}" />
+      <Setter Property="CornerRadius" Value="22" />
+      <Setter Property="Background" Value="{DynamicResource CrateGhostOrbBgBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource CrateSecondaryTextBrush}" />
+    </Style>
+    <Style Selector="Button.crate-orb.liked PathIcon">
+      <Setter Property="Foreground" Value="#FF6888" />
+    </Style>
+    <Style Selector="Button.crate-play">
+      <Setter Property="Width" Value="54" />
+      <Setter Property="Height" Value="54" />
+      <Setter Property="MinWidth" Value="54" />
+      <Setter Property="CornerRadius" Value="27" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Border.signal">
+      <Setter Property="Background" Value="{DynamicResource CrateSignalIdleBrush}" />
+    </Style>
+    <Style Selector="Border.signal.live">
+      <Setter Property="Background" Value="#4CE6B0" />
+    </Style>
+    <!-- Frosted sliding segmented capsule rail -->
+    <Style Selector="v|VelaSegmentedControl.roam-rail">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="{DynamicResource RoamRailBgBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource RoamRailBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="22" />
+      <Setter Property="Padding" Value="4" />
+    </Style>
+    <Style Selector="v|VelaSegmentedControl.roam-rail /template/ Border#PART_Indicator">
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Background" Value="{DynamicResource RoamRailThumbBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VelaControlOnSubtleBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="v|VelaSegmentedControl.roam-rail v|VelaSegmentedItem">
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Padding" Value="14,4" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondaryBrush}" />
+    </Style>
+    <Style Selector="v|VelaSegmentedControl.roam-rail v|VelaSegmentedItem:selected">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource RoamRailActiveInkBrush}" />
+    </Style>
+    <Style Selector="Button.sleeve-hit">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Content="{TemplateBinding Content}" Background="Transparent" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+  </UserControl.Styles>
+  <Grid>
+    <v:VelaNavigationBar x:Name="Header" ZIndex="1" Title="漫游" DisplayMode="LargeTitle" CollapseLayoutHeight="False"
+                         UseGlassChrome="True" SurfaceMaterial="LiquidGlass" ScrollEdgeStyle="SoftBlur"
+                         ScrollOffset="{Binding #TabScroll.(v:VelaMobileChrome.ScrollOffset)}">
+      <v:VelaNavigationBar.TrailingContent>
+        <Button Theme="{DynamicResource VelaIconButtonTheme}" Width="44" Height="44" CornerRadius="22"
+                AutomationProperties.Name="均衡器" Command="{Binding $parent[views:MobileMainView].Shell.Profile.OpenEqualizerCommand}">
+          <PathIcon Width="20" Height="20" Data="{DynamicResource VelaIconSliders}" />
+        </Button>
+      </v:VelaNavigationBar.TrailingContent>
+    </v:VelaNavigationBar>
+
+    <v:VelaPullToRefresh x:Name="RoamingRefresh"
+                         RefreshCommand="{Binding $parent[views:MobileMainView].Shell.RefreshRoamingCommand}"
+                         IsRefreshing="{Binding $parent[views:MobileMainView].Shell.RefreshRoamingCommand.IsRunning, Mode=OneWay}">
+      <ScrollViewer x:Name="TabScroll" Classes="tab-scroll" v:VelaMobileChrome.TrackScroll="True">
+        <StackPanel Spacing="14">
+          <Border Height="{Binding #Header.Bounds.Height}" Margin="0,0,0,-6" />
+
+          <!-- 1. Pure Symmetric Sleeve Carousel Stage Card (no peeking vinyl disc) -->
+          <Border x:Name="CrateStageCard" CornerRadius="28" ClipToBounds="True"
+                  Background="{DynamicResource CrateStageBgBrush}"
+                  BorderBrush="{DynamicResource CrateStageBorderBrush}" BorderThickness="1">
+            <Grid>
+              <!-- Clamped Canvas keeps AmbientCover bitmap size out of scroll extent -->
+              <Canvas IsHitTestVisible="False">
+                <player:AmbientCover x:Name="CrateBackdrop" Artwork="{Binding #FmArtwork.Source}"
+                                     IsVisible="{Binding #FmArtwork.IsVisible}" Opacity="0.34"
+                                     Width="{Binding $parent[Canvas].Bounds.Width}" Height="{Binding $parent[Canvas].Bounds.Height}" />
+                <player:AmbientCover x:Name="ChannelCrateBackdrop" Artwork="{Binding #ChannelCrateArtwork.Source}"
+                                     IsVisible="{Binding #ChannelCrateArtwork.IsVisible}" Opacity="0.34"
+                                     Width="{Binding $parent[Canvas].Bounds.Width}" Height="{Binding $parent[Canvas].Bounds.Height}" />
+              </Canvas>
+              <Border x:Name="CrateAccentSpotlight" Background="{DynamicResource VelaAccentBrush}"
+                      Opacity="0.22" IsHitTestVisible="False">
+                <Border.OpacityMask>
+                  <RadialGradientBrush Center="50%,0%" GradientOrigin="50%,0%" RadiusX="72%" RadiusY="68%">
+                    <GradientStop Color="#FFFFFFFF" Offset="0" />
+                    <GradientStop Color="#44FFFFFF" Offset="0.48" />
+                    <GradientStop Color="#00FFFFFF" Offset="1" />
+                  </RadialGradientBrush>
+                </Border.OpacityMask>
+              </Border>
+              <Border Background="{DynamicResource CrateWarmGlowBrush}" IsHitTestVisible="False" />
+              <Border Background="{DynamicResource CrateScrimBrush}" IsHitTestVisible="False" />
+
+              <StackPanel Margin="14,12,14,16" Spacing="10">
+                <!-- Stage Top Bar: Live Status + Mode/Pool Pills -->
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                  <Border CornerRadius="14" Background="{DynamicResource CratePillBgBrush}"
+                          BorderBrush="{DynamicResource CratePillBorderBrush}" BorderThickness="1"
+                          Padding="10,6" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Border Classes="signal" Classes.live="{Binding IsFmPlaying}" Width="7" Height="7" CornerRadius="4" />
+                      <TextBlock x:Name="CrateBadgeText" Text="私人漫游" FontSize="12" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource CratePrimaryTextBrush}" />
+                    </StackPanel>
+                  </Border>
+
+                  <!-- Mode & Pool pills (wrapped so container toggles cleanly without overriding XAML bindings) -->
+                  <Grid x:Name="FmModeControlsHost" Grid.Column="2">
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding CanUsePersonalFm}"
+                                IsEnabled="{Binding CanEditFmConfiguration}">
+                      <Button Classes="ghost crate-pill" Content="{Binding FmModeShortLabel}" Command="{Binding CyclePersonalFmModeCommand}"
+                              AutomationProperties.Name="{Binding FmModeShortLabel, StringFormat='切换模式，当前{0}'}" />
+                      <Button Classes="ghost crate-pill" Content="{Binding FmSongPoolButtonText}" Command="{Binding TogglePersonalFmSongPoolCommand}"
+                              AutomationProperties.Name="{Binding FmSongPoolButtonText, StringFormat='切换歌池，当前{0}'}" />
+                    </StackPanel>
+                  </Grid>
+                </Grid>
+
+                <!-- Subtle status caption & approaching cue -->
+                <Grid ColumnDefinitions="*,Auto" Margin="2,-4,2,-8" MinHeight="28">
+                  <Grid>
+                    <TextBlock x:Name="FmStatusText" Classes="track" Text="{Binding FmStatusCaption}" FontSize="11.5"
+                               Foreground="{DynamicResource CrateSecondaryTextBrush}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="ChannelStatusText" Classes="track" FontSize="11.5" IsVisible="False"
+                               Foreground="{DynamicResource CrateSecondaryTextBrush}" VerticalAlignment="Center" />
+                  </Grid>
+                  <Button x:Name="NextApproachingCue" Grid.Column="1" Classes="ghost track-action" Padding="8,0"
+                          MinHeight="{DynamicResource VelaMobileTouchTargetMin}" MinWidth="{DynamicResource VelaMobileTouchTargetMin}"
+                          VerticalAlignment="Center" Click="OnNextCrateTrack" IsVisible="False"
+                          AutomationProperties.Name="切到下一首">
+                    <TextBlock Text="下一首正在靠近  ›" FontSize="11.5" FontWeight="Medium"
+                               Foreground="{DynamicResource CrateGoldInkBrush}" />
+                  </Button>
+                </Grid>
+
+                <!-- Symmetric 3D Cover-Flow Carousel (Swipeable + Tappable, clean square sleeves only) -->
+                <Grid x:Name="CrateCarousel" Height="222" ClipToBounds="True" Background="Transparent">
+                  <!-- Soft gallery shelf floor line -->
+                  <Border Height="1" VerticalAlignment="Bottom" Margin="18,0,18,14"
+                          Background="{DynamicResource CrateShelfFloorBrush}" IsHitTestVisible="False" />
+
+                  <!-- Left Receding Previous Sleeve (wrapper owns transform so Button PressScale stays intact) -->
+                  <Border HorizontalAlignment="Center" VerticalAlignment="Center"
+                          IsVisible="{Binding #PrevSleeveButton.IsVisible}" RenderTransformOrigin="50%,50%">
+                    <Border.RenderTransform>
+                      <TransformGroup>
+                        <ScaleTransform ScaleX="0.78" ScaleY="0.78" />
+                        <RotateTransform Angle="-6" />
+                        <TranslateTransform X="-108" Y="4" />
+                      </TransformGroup>
+                    </Border.RenderTransform>
+                    <Button x:Name="PrevSleeveButton" Classes="sleeve-hit"
+                            IsVisible="False" Click="OnPrevCrateTrack" AutomationProperties.Name="上一首封面">
+                      <Border Width="148" Height="148" CornerRadius="15" ClipToBounds="True" Opacity="0.64"
+                              Background="{DynamicResource CrateSleeveBgBrush}" BorderBrush="#30FFFFFF" BorderThickness="1"
+                              BoxShadow="0 8 20 0 #44000000">
+                        <Image x:Name="PrevSleeveImage" Stretch="UniformToFill" />
+                      </Border>
+                    </Button>
+                  </Border>
+
+                  <!-- Right Receding Upcoming Sleeve #3 (Deepest) -->
+                  <Border x:Name="UpcomingSleeve2Frame" Width="136" Height="136" CornerRadius="14" ClipToBounds="True"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.26" IsVisible="False"
+                          Background="#18FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1" IsHitTestVisible="False"
+                          RenderTransformOrigin="50%,50%">
+                    <Border.RenderTransform>
+                      <TransformGroup>
+                        <ScaleTransform ScaleX="0.64" ScaleY="0.64" />
+                        <RotateTransform Angle="10" />
+                        <TranslateTransform X="144" Y="8" />
+                      </TransformGroup>
+                    </Border.RenderTransform>
+                    <Image x:Name="UpcomingSleeve2Image" Stretch="UniformToFill" />
+                  </Border>
+
+                  <!-- Right Receding Upcoming Sleeve #2 (Mid) -->
+                  <Border x:Name="UpcomingSleeve1Frame" Width="142" Height="142" CornerRadius="14" ClipToBounds="True"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.50" IsVisible="False"
+                          Background="#1CFFFFFF" BorderBrush="#28FFFFFF" BorderThickness="1" IsHitTestVisible="False"
+                          RenderTransformOrigin="50%,50%">
+                    <Border.RenderTransform>
+                      <TransformGroup>
+                        <ScaleTransform ScaleX="0.72" ScaleY="0.72" />
+                        <RotateTransform Angle="8" />
+                        <TranslateTransform X="126" Y="6" />
+                      </TransformGroup>
+                    </Border.RenderTransform>
+                    <Image x:Name="UpcomingSleeve1Image" Stretch="UniformToFill" />
+                  </Border>
+
+                  <!-- Right Receding Upcoming Sleeve #1 (Nearest — Tappable to Jump!) -->
+                  <Border HorizontalAlignment="Center" VerticalAlignment="Center"
+                          IsVisible="{Binding #UpcomingSleeve0Button.IsVisible}" RenderTransformOrigin="50%,50%">
+                    <Border.RenderTransform>
+                      <TransformGroup>
+                        <ScaleTransform ScaleX="0.82" ScaleY="0.82" />
+                        <RotateTransform Angle="5" />
+                        <TranslateTransform X="104" Y="3" />
+                      </TransformGroup>
+                    </Border.RenderTransform>
+                    <Button x:Name="UpcomingSleeve0Button" Classes="sleeve-hit"
+                            IsVisible="False" Click="OnNextCrateTrack" AutomationProperties.Name="播放下一首">
+                      <Border Width="148" Height="148" CornerRadius="15" ClipToBounds="True" Opacity="0.86"
+                              Background="{DynamicResource CrateSleeveBgBrush}" BorderBrush="#34FFFFFF" BorderThickness="1"
+                              BoxShadow="0 8 20 0 #50000000">
+                        <Image x:Name="UpcomingSleeve0Image" Stretch="UniformToFill" />
+                      </Border>
+                    </Button>
+                  </Border>
+
+                  <!-- Center Spotlight 1:1 Album Sleeve (Pure & Centered, zero peeking vinyl disc) -->
+                  <Grid x:Name="CenterCrateAssembly" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <!-- Subtle centered floor reflection -->
+                    <Border Width="162" Height="16" CornerRadius="8" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                            Margin="0,0,0,-10" Background="{DynamicResource SleeveReflectionBrush}" IsHitTestVisible="False" />
+
+                    <Button x:Name="CenterSleeveButton" Classes="sleeve-hit" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Click="OnCenterSleeveClick" AutomationProperties.Name="播放或暂停当前曲目">
+                      <Border x:Name="FmArtworkFrame" Width="184" Height="184" CornerRadius="18"
+                              BoxShadow="0 14 32 0 #64000000" Background="{DynamicResource CrateSleeveBgBrush}">
+                        <Grid ClipToBounds="True">
+                          <Border CornerRadius="18" ClipToBounds="True">
+                            <Grid>
+                              <PathIcon Width="52" Height="52" Data="{x:Static icons:MobileIcons.Radio}"
+                                        Foreground="{DynamicResource CrateSecondaryTextBrush}" Opacity="0.65" />
+                              <Image x:Name="FmArtwork" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"
+                                     asyncImageLoader:ImageLoader.Source="{Binding CurrentFmPreviewSong?.Cover, Converter={x:Static views:MobileMainView.PlaybackCover}}" />
+                              <Image x:Name="ChannelCrateArtwork" Stretch="UniformToFill" IsVisible="False"
+                                     RenderOptions.BitmapInterpolationMode="HighQuality" />
+                            </Grid>
+                          </Border>
+                          <Border CornerRadius="18" BorderBrush="#38FFFFFF" BorderThickness="1" IsHitTestVisible="False" />
+                        </Grid>
+                      </Border>
+                    </Button>
+                  </Grid>
+                </Grid>
+
+                <!-- Full-Width Centered Track Title, Artist & Single-Line Lyric (never squeezed by buttons) -->
+                <Grid Margin="10,4,10,2">
+                  <StackPanel x:Name="FmTextBlock" HorizontalAlignment="Stretch" Spacing="4">
+                    <TextBlock x:Name="FmTitle" Text="{Binding CurrentFmPreviewSong?.DisplayTitle}" FontSize="20" FontWeight="Bold"
+                               Foreground="{DynamicResource CratePrimaryTextBrush}" TextAlignment="Center"
+                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding CurrentFmPreviewSong, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Classes="track" Text="{Binding FmCardTitle}" FontSize="20" FontWeight="Bold"
+                               Foreground="{DynamicResource CratePrimaryTextBrush}" TextAlignment="Center"
+                               IsVisible="{Binding CurrentFmPreviewSong, Converter={x:Static ObjectConverters.IsNull}}" />
+                    <TextBlock Classes="track" Text="{Binding CurrentFmPreviewSong?.Singer}" FontSize="13.5"
+                               Foreground="{DynamicResource CrateSecondaryTextBrush}" TextAlignment="Center"
+                               IsVisible="{Binding CurrentFmPreviewSong, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Text="{Binding FmCardSubtitle}" FontSize="13"
+                               Foreground="{DynamicResource CrateSecondaryTextBrush}" TextAlignment="Center"
+                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding CurrentFmPreviewSong, Converter={x:Static ObjectConverters.IsNull}}" />
+                    <Border IsVisible="{Binding Player.CurrentLyricLine?.Content, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                      <TextBlock x:Name="FmLyric" Classes="track" Text="{Binding Player.CurrentLyricLine?.Content}" FontSize="13"
+                                 Margin="0,3,0,0" TextAlignment="Center" IsVisible="{Binding IsFmActive}"
+                                 Foreground="{DynamicResource VelaAccentStrongBrush}" />
+                    </Border>
+                  </StackPanel>
+
+                  <StackPanel x:Name="ChannelTextBlock" HorizontalAlignment="Stretch" Spacing="4" IsVisible="False">
+                    <TextBlock x:Name="ChannelTrackTitle" FontSize="20" FontWeight="Bold"
+                               Foreground="{DynamicResource CratePrimaryTextBrush}" TextAlignment="Center"
+                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ChannelTrackArtist" Classes="track" FontSize="13.5"
+                               Foreground="{DynamicResource CrateSecondaryTextBrush}" TextAlignment="Center" />
+                    <TextBlock x:Name="ChannelTrackHint" Classes="track" FontSize="12.5" Margin="0,2,0,0"
+                               Foreground="{DynamicResource VelaAccentStrongBrush}" TextAlignment="Center" />
+                  </StackPanel>
+                </Grid>
+
+                <!-- Unified Single-Row Symmetric Transport Bar -->
+                <Grid x:Name="FmStateBar" Margin="0,6,0,2">
+                  <Button Classes="primary" Content="登录并开启漫游" Height="44" CornerRadius="22" HorizontalAlignment="Stretch"
+                          IsVisible="{Binding ShowFmLoginState}"
+                          Command="{Binding $parent[views:MobileMainView].Shell.Profile.OpenLoginCommand}" />
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10" Height="44">
+                    <StackPanel.IsVisible>
+                      <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="IsFmLoading" />
+                        <Binding Path="!PersonalFmSongs.Count" />
+                      </MultiBinding>
+                    </StackPanel.IsVisible>
+                    <v:VelaSpinnerRing Width="18" Height="18" Foreground="{DynamicResource CratePrimaryTextBrush}" IsActive="{Binding IsFmLoading}" />
+                    <TextBlock Text="正在准备你的漫游列表…" Foreground="{DynamicResource CratePrimaryTextBrush}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding ShowFmEmptyState}">
+                    <TextBlock Text="{Binding FmEmptyText}" Foreground="{DynamicResource CrateSecondaryTextBrush}"
+                               FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="ghost crate-pill" Content="重新获取" Command="{Binding RefreshPersonalFmCommand}" />
+                  </Grid>
+                  <Grid IsEnabled="{Binding !IsFmLoading}">
+                    <Grid.IsVisible>
+                      <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="CanUsePersonalFm" />
+                        <Binding Path="!!PersonalFmSongs.Count" />
+                      </MultiBinding>
+                    </Grid.IsVisible>
+                    <Button Classes="primary" Height="44" CornerRadius="22" HorizontalAlignment="Stretch"
+                            IsVisible="{Binding !IsFmActive}" Command="{Binding PlayPersonalFmCommand}" Content="开启漫游" />
+                    <!-- Classic 5-Button Centered Symmetric Transport: Dislike · Prev · (Play/Pause) · Next · Like -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Spacing="12" IsVisible="{Binding IsFmActive}">
+                      <Button Classes="ghost crate-orb subtle" Command="{Binding DislikePersonalFmCommand}"
+                              AutomationProperties.Name="不喜欢并跳过">
+                        <PathIcon Data="{StaticResource SkipBanIcon}" Width="19" Height="19" />
+                      </Button>
+                      <Button Classes="ghost crate-orb" Command="{Binding Player.PlayPreviousCommand}"
+                              AutomationProperties.Name="上一首私人 FM">
+                        <PathIcon Data="{x:Static player:PlayerIcons.Previous}" Width="17" Height="17" />
+                      </Button>
+                      <Button x:Name="FmPlayPauseButton" Classes="primary crate-play"
+                              Command="{Binding PlayPersonalFmCommand}" AutomationProperties.Name="播放或暂停私人 FM">
+                        <PathIcon Data="{Binding IsFmPlaying, Converter={x:Static player:PlayerIcons.PlayPause}}" Width="17" Height="19"
+                                  Foreground="{DynamicResource VelaAccentForegroundBrush}" />
+                      </Button>
+                      <Button x:Name="FmNextButton" Classes="ghost crate-orb"
+                              Command="{Binding Player.PlayNextCommand}" AutomationProperties.Name="下一首私人 FM">
+                        <PathIcon Data="{x:Static player:PlayerIcons.Next}" Width="17" Height="17" />
+                      </Button>
+                      <Button x:Name="FmLikeButton" Classes="ghost crate-orb subtle" Classes.liked="{Binding Player.IsLiked}"
+                              Command="{Binding Player.ToggleLikeCommand}" AutomationProperties.Name="喜欢或取消喜欢">
+                        <PathIcon Data="{Binding Player.IsLiked, Converter={x:Static player:PlayerIcons.Favorite}}" Width="20" Height="18" />
+                      </Button>
+                    </StackPanel>
+                  </Grid>
+                </Grid>
+
+                <!-- Symmetric 3-Button Channel Transport: Prev · (Play) · Next -->
+                <StackPanel x:Name="ChannelCrateBar" Orientation="Horizontal" HorizontalAlignment="Center"
+                            VerticalAlignment="Center" Spacing="18" Margin="0,6,0,2" IsVisible="False">
+                  <Button x:Name="ChannelPrevOrb" Classes="ghost crate-orb" Click="OnPrevCrateTrack"
+                          AutomationProperties.Name="上一首频道歌曲">
+                    <PathIcon Data="{x:Static player:PlayerIcons.Previous}" Width="17" Height="17" />
+                  </Button>
+                  <Button Classes="primary crate-play" Click="OnCenterSleeveClick" AutomationProperties.Name="播放选中曲目">
+                    <PathIcon Data="{x:Static player:PlayerIcons.Play}" Width="17" Height="19" Margin="2,0,0,0"
+                              Foreground="{DynamicResource VelaAccentForegroundBrush}" />
+                  </Button>
+                  <Button Classes="ghost crate-orb" Click="OnNextCrateTrack" AutomationProperties.Name="下一首频道歌曲">
+                    <PathIcon Data="{x:Static player:PlayerIcons.Next}" Width="17" Height="17" />
+                  </Button>
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <!-- 2. Frosted Sliding Segmented Capsule Rail + Unified Single Track Stream -->
+          <StackPanel x:Name="ChannelsSection" Spacing="12"
+                      DataContext="{Binding $parent[views:MobileMainView].Shell.Discover}" x:DataType="vm:DiscoverViewModel">
+            <!-- Sliding Liquid-Frosted Channel Capsule Rail (supports tap & touch-scrub) -->
+            <v:VelaSegmentedControl x:Name="RoamingChannelRail" Classes="roam-rail" AutoScrollToSelectedItem="False"
+                                    SelectionChanged="OnChannelRailSelectionChanged">
+              <v:VelaSegmentedControl.ItemTemplate>
+                <DataTemplate x:DataType="local:RoamChannelOption">
+                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                </DataTemplate>
+              </v:VelaSegmentedControl.ItemTemplate>
+            </v:VelaSegmentedControl>
+
+            <!-- Loading & Retry states for channel feed -->
+            <v:VelaSkeleton Height="196" CornerRadius="24" IsLoading="{Binding $self.IsVisible}">
+              <v:VelaSkeleton.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="IsTopCardsLoading" />
+                  <Binding Path="!TopCards.Count" />
+                </MultiBinding>
+              </v:VelaSkeleton.IsVisible>
+            </v:VelaSkeleton>
+            <Button Classes="secondary touch" HorizontalAlignment="Stretch" Content="重新加载推荐频道"
+                    IsVisible="{Binding ShowTopCardsEmpty}" Command="{Binding RetryTopCardsCommand}" />
+
+            <!-- Unified Single Track Stream Card (morphs cleanly between Personal Roam Queue & Selected Channel) -->
+            <Border x:Name="UnifiedStreamCard" CornerRadius="24" ClipToBounds="True"
+                    Background="{DynamicResource MobileAmbientCardBrush}"
+                    BorderBrush="{DynamicResource MobileAmbientCardBorderBrush}" BorderThickness="1">
+              <Grid>
+                <!-- Mode A: Personal Roam Upcoming Queue -->
+                <StackPanel x:Name="PersonalStreamSection" Margin="14,12,12,10" Spacing="6"
+                            DataContext="{Binding $parent[views:MobileMainView].Shell.DailyRecommend}"
+                            x:DataType="vm:DailyRecommendViewModel">
+                  <Grid ColumnDefinitions="*,Auto" Margin="2,0,2,2">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                      <TextBlock Classes="section" Text="即将播放" FontSize="17" />
+                      <TextBlock Classes="byline" FontSize="11.5" Text="根据漫游口味持续推荐 · 点选即播" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="ghost crate-pill" Content="换一批"
+                            IsVisible="{Binding CanUsePersonalFm}" IsEnabled="{Binding !IsFmLoading}"
+                            Command="{Binding RefreshPersonalFmCommand}" AutomationProperties.Name="换一批待播曲目" />
+                  </Grid>
+
+                  <ItemsControl x:Name="UpcomingCrateList">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:SongItem">
+                        <Grid ColumnDefinitions="*,44">
+                          <Button Classes="ghost tile" Padding="4,5" CommandParameter="{Binding}" AutomationProperties.Name="{Binding DisplayTitle}"
+                                  Command="{Binding $parent[views:MobileMainView].Shell.DailyRecommend.SelectPersonalFmSongCommand}">
+                            <core:MobileMediaInfo Classes="compact" Classes.playing="{Binding IsPlaying}"
+                                                  Artwork="{Binding Cover}" Title="{Binding DisplayTitle}" Subtitle="{Binding Singer}" />
+                          </Button>
+                          <Button Grid.Column="1" Classes="ghost player-icon" AutomationProperties.Name="歌曲操作"
+                                  Command="{Binding $parent[views:MobileMainView].Shell.ShowSongActionsCommand}" CommandParameter="{Binding}">
+                            <PathIcon Width="4" Height="18" Data="{x:Static icons:MobileIcons.MoreVertical}" Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                          </Button>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <!-- Compact prompt when personal queue is empty (never leaves an empty box) -->
+                  <Grid x:Name="PersonalEmptyPrompt" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="2,6,2,6" IsVisible="False">
+                    <TextBlock x:Name="PersonalEmptyHint" Classes="byline" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Text="登录后查看私人漫游待播流，或先听精选频道" />
+                    <Button x:Name="JumpFirstChannelButton" Grid.Column="1" Classes="ghost crate-pill" Content="去听精选 ›"
+                            Click="OnJumpToFirstChannel" IsVisible="False" AutomationProperties.Name="切换到第一个精选频道" />
+                  </Grid>
+                </StackPanel>
+
+                <!-- Mode B: Active Curated Channel Stream -->
+                <StackPanel x:Name="ChannelStreamSection" IsVisible="False">
+                  <Grid Height="86">
+                    <player:AmbientCover Artwork="{Binding #ChannelArtwork.Source}" Opacity="0.18">
+                      <player:AmbientCover.OpacityMask>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                          <GradientStop Offset="0" Color="White" />
+                          <GradientStop Offset="1" Color="Transparent" />
+                        </LinearGradientBrush>
+                      </player:AmbientCover.OpacityMask>
+                    </player:AmbientCover>
+                    <Grid ColumnDefinitions="64,*,Auto,44" Margin="12,11,12,11" ColumnSpacing="10">
+                      <Border Classes="artwork" Height="64" Width="64">
+                        <Image x:Name="ChannelArtwork" Stretch="UniformToFill"
+                               asyncImageLoader:ImageLoader.Source="{Binding ActiveTopCard?.Cover, Converter={x:Static views:MobileMainView.ThumbnailCover}}" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                        <TextBlock Classes="track" Text="{Binding ActiveTopCard?.Title}" FontSize="16.5" FontWeight="Bold" />
+                        <TextBlock Classes="byline track" Text="{Binding ActiveTopCard, Converter={x:Static local:MobilePersonalFmView.ChannelCaption}}" />
+                      </StackPanel>
+                      <Button Grid.Column="2" Classes="ghost more" Content="全部 ›" Padding="8,0"
+                              Command="{Binding OpenActiveTopCardCommand}" IsVisible="{Binding HasActiveTopCard}"
+                              AutomationProperties.Name="查看全部频道歌曲" />
+                      <Button Grid.Column="3" Classes="primary player-icon" AutomationProperties.Name="播放当前频道"
+                              Command="{Binding PlayActiveTopCardCommand}">
+                        <PathIcon Data="{x:Static player:PlayerIcons.Play}" Width="16" Height="18" Margin="2,0,0,0"
+                                  Foreground="{DynamicResource VelaAccentForegroundBrush}" />
+                      </Button>
+                    </Grid>
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding ActiveTopCard?.PreviewSongs}" Margin="8,0,8,8">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:SongItem">
+                        <Grid ColumnDefinitions="*,44">
+                          <Button Classes="ghost tile" Padding="4,5" AutomationProperties.Name="{Binding DisplayTitle}"
+                                  Command="{Binding $parent[ItemsControl].((vm:DiscoverViewModel)DataContext).PlayTopCardSongCommand}"
+                                  CommandParameter="{Binding}">
+                            <core:MobileMediaInfo Classes="compact" Classes.playing="{Binding IsPlaying}"
+                                                  Artwork="{Binding Cover}" Title="{Binding DisplayTitle}" Subtitle="{Binding Singer}" />
+                          </Button>
+                          <Button Grid.Column="1" Classes="ghost player-icon" AutomationProperties.Name="歌曲操作"
+                                  Command="{Binding $parent[views:MobileMainView].Shell.ShowSongActionsCommand}" CommandParameter="{Binding}">
+                            <PathIcon Width="4" Height="18" Data="{x:Static icons:MobileIcons.MoreVertical}" Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                          </Button>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </v:VelaPullToRefresh>
+  </Grid>
+</UserControl>

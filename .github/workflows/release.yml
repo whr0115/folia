@@ -1,0 +1,948 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version without leading v (e.g. 4.3.6-preview.1); leave blank for auto dry-run version'
+        required: false
+        default: ''
+      publish_release:
+        description: 'Publish a draft GitHub Release (keep false for dry-run artifact verification)'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  VPK_VERSION: '1.2.161'
+  GTK4_LAYER_SHELL_VERSION: '1.3.0'
+  AVALONIA_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  test:
+    name: Core & CLI regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-test-nuget-${{ hashFiles('**/Directory.Packages.props', '**/Directory.Build.props', '**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-test-nuget-
+
+      - name: Test CLI services
+        run: dotnet test src/Tests/KaMusic.Cli.Tests/KaMusic.Cli.Tests.csproj -c Release
+
+      - name: Test core player & effects logic
+        run: dotnet test src/Tests/KaMusic.Tests/KaMusic.Tests.csproj -c Release
+
+      - name: Test audio engine
+        run: dotnet test src/Tests/SimpleAudio.Tests/SimpleAudio.Tests.csproj -c Release
+
+      - name: Test listening history
+        run: dotnet test src/Tests/ListeningHistory.Tests/ListeningHistory.Tests.csproj -c Release
+
+      - name: Test WebAPI security & contracts
+        run: dotnet test src/Tests/KgWebApi.Tests/KgWebApi.Tests.csproj -c Release
+
+      - name: Test mobile UI & services
+        run: dotnet test src/Tests/KaMusic.Mobile.Tests/KaMusic.Mobile.Tests.csproj -c Release
+
+      - name: Run CLI self-test
+        run: dotnet run --project src/Apps/KaMusic.Cli/KaMusic.Cli.csproj -c Release --no-build -- --self-test
+
+  resolve-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      android_version_code: ${{ steps.android.outputs.android_version_code }}
+    steps:
+      - name: Resolve build version
+        id: meta
+        env:
+          RAW: ${{ inputs.version }}
+        shell: bash
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+          else
+            if [[ -n "$RAW" ]]; then
+              VERSION="${RAW#v}"
+            else
+              VERSION="0.0.0-manual.${GITHUB_RUN_NUMBER}"
+            fi
+            TAG="v${VERSION}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release version=${VERSION}, tag=${TAG}"
+
+      # Only prereleases need the tag list. Ranking the actual tags avoids collisions
+      # between e.g. beta.20, beta.21 and rc.1 without imposing stage-name limits.
+      - name: Fetch prerelease tags
+        if: contains(steps.meta.outputs.version, '-') && !startsWith(steps.meta.outputs.version, '0.0.0-manual.')
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Resolve Android version code
+        id: android
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        shell: bash
+        run: |
+          python3 - <<'PYTHON' >> "$GITHUB_OUTPUT"
+          import os, re, subprocess
+
+          version = os.environ["VERSION"]
+          code = max(1, min(int(os.environ["GITHUB_RUN_NUMBER"]), 2_099_999_999))
+          number = r"(?:0|[1-9][0-9]*)"
+          identifier = rf"(?:{number}|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
+          semver = re.compile(rf"({number})\.({number})\.({number})(?:-({identifier}(?:\.{identifier})*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?")
+          match = semver.fullmatch(version)
+          if match and not version.startswith("0.0.0-manual."):
+              major, minor, patch = map(int, match.groups()[:3])
+              if major >= 2100 or minor >= 100 or patch >= 100:
+                  raise SystemExit("Version exceeds Android versionCode limits (2099.99.99)")
+              offset = 99  # Stable v5.0.4 = 5000499.
+              if match[4]:
+                  # SemVer compares numeric identifiers numerically and before text.
+                  def order(suffix):
+                      return tuple((0, int(p)) if p.isdigit() else (1, p) for p in suffix.split("."))
+
+                  tags = subprocess.check_output(
+                      ["git", "tag", "--list", f"v{major}.{minor}.{patch}-*"], text=True)
+                  earlier = {m[4] for tag in tags.splitlines() if (m := semver.fullmatch(tag[1:]))
+                             and m[4] and order(m[4]) < order(match[4])}
+                  offset = len(earlier) + 1
+                  if offset >= 99:
+                      raise SystemExit("Too many prereleases for one Android versionCode range")
+              code = major * 1_000_000 + minor * 10_000 + patch * 100 + offset
+          print(f"android_version_code={code}")
+          PYTHON
+
+  build-windows:
+    name: ${{ matrix.rid }} + ${{ matrix.android_rid }}
+    permissions:
+      contents: read
+    needs: resolve-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+            framework: net10.0-windows10.0.19041.0
+            rust_target: x86_64-pc-windows-msvc
+            msvc_arch: x64
+            android_rid: android-arm
+            abi: armeabi-v7a
+          - os: windows-latest
+            rid: win-arm64
+            framework: net10.0-windows10.0.19041.0
+            rust_target: aarch64-pc-windows-msvc
+            msvc_arch: amd64_arm64
+            android_rid: android-arm64
+            abi: arm64-v8a
+
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-${{ matrix.rid }}-nuget-${{ matrix.android_rid }}-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.rid }}-nuget-
+            ${{ runner.os }}-nuget-
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Cache Cargo registry and taskbar native build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            src/Native/KugouTaskbarNative/target
+          key: ${{ runner.os }}-${{ matrix.rid }}-taskbar-cargo-${{ hashFiles('src/Native/KugouTaskbarNative/Cargo.lock', 'src/Native/KugouTaskbarNative/.cargo/config.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.rid }}-taskbar-cargo-
+
+      - name: Setup MSVC developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.msvc_arch }}
+
+      - name: Build Windows taskbar native components (${{ matrix.rid }})
+        shell: pwsh
+        run: ./.github/scripts/build-windows-native.ps1 -Rid ${{ matrix.rid }}
+
+      - name: Install Velopack CLI
+        shell: bash
+        run: dotnet tool install -g vpk --version "$VPK_VERSION"
+
+      - name: Publish App
+        shell: bash
+        env:
+          BUILD_VERSION: ${{ needs.resolve-version.outputs.version }}
+        run: |
+          dotnet publish ./src/Apps/KugouAvaloniaPlayer/KugouAvaloniaPlayer.csproj \
+            -c Release \
+            -f ${{ matrix.framework }} \
+            "-p:BUILD_VERSION=$BUILD_VERSION" \
+            -r ${{ matrix.rid }} \
+            --self-contained true \
+            -p:PublishAot=true \
+            -p:IlcSingleThreaded=true \
+            -o ./publish
+
+      - name: Verify publish output and strip debug symbols
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path ./publish -Recurse -Include '*.pdb','*.dbg' -File -ErrorAction SilentlyContinue | Remove-Item -Force
+
+          $requiredFiles = @('KugouAvaloniaPlayer.exe', 'KugouTaskbarNative.dll', 'KugouTaskbarLyrics.exe')
+          if ('${{ matrix.rid }}' -eq 'win-x64') {
+            $requiredFiles += @('bassasio.dll', 'bassmix.dll')
+          }
+
+          foreach ($required in $requiredFiles) {
+            $path = Join-Path './publish' $required
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Missing required Windows publish file: $path"
+            }
+          }
+
+          if ('${{ matrix.rid }}' -ne 'win-x64') {
+            foreach ($forbidden in @('bassasio.dll', 'bassmix.dll')) {
+              $path = Join-Path './publish' $forbidden
+              if (Test-Path -LiteralPath $path) {
+                throw "Unexpected x64-only ASIO library in ${{ matrix.rid }} publish output: $path"
+              }
+            }
+          }
+
+      - name: Pack with Velopack (full only, no delta)
+        shell: bash
+        env:
+          VERSION: ${{ needs.resolve-version.outputs.version }}
+        run: |
+          EXE_NAME="KugouAvaloniaPlayer.exe"
+          ICON_PATH="./src/Apps/KugouAvaloniaPlayer/Assets/ka-music.ico"
+
+          # Generate Windows installer and MSI without delta patches.
+          # The MSI is patched below to allow selecting the installation directory.
+          vpk pack \
+            -u KugouAvaloniaPlayer \
+            -v "$VERSION" \
+            -p ./publish \
+            -e "$EXE_NAME" \
+            -i "$ICON_PATH" \
+            -c "${{ matrix.rid }}" \
+            -r "${{ matrix.rid }}" \
+            -o ./releases \
+            --delta None \
+            --msi true \
+            --instLocation PerMachine
+
+      - name: Add install directory selection to MSI
+        shell: pwsh
+        run: |
+          Get-ChildItem ./releases/*.msi | ForEach-Object {
+            ./.github/scripts/customize-velopack-msi.ps1 -Path $_.FullName
+          }
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: releases-${{ matrix.rid }}
+          path: ./releases/*
+
+      - name: Setup Java 17 for Android
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install .NET Android workload
+        shell: pwsh
+        run: dotnet workload install android
+
+      - name: Fetch and verify Android BASS libraries
+        shell: bash
+        run: ./tools/fetch-bass-android.sh --check || ./tools/fetch-bass-android.sh
+
+      - name: Build signed slim APK
+        shell: bash
+        env:
+          BUILD_VERSION: ${{ needs.resolve-version.outputs.version }}
+          VERSION_CODE: ${{ needs.resolve-version.outputs.android_version_code }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # ilammy/msvc-dev-cmd exports Platform=x64|arm64 into the Windows job environment,
+          # which shifts MSBuild output to bin/<Platform>/Release and breaks APK staging.
+          unset Platform PLATFORM
+          signing=()
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" ]]; then
+            : "${ANDROID_KEY_ALIAS:?Missing Android key alias}" "${ANDROID_KEY_PASSWORD:?Missing Android key password}" "${ANDROID_KEYSTORE_PASSWORD:?Missing Android keystore password}"
+            keystore="$(cygpath -m "$RUNNER_TEMP")/kamusic.keystore"
+            (umask 077; printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore")
+            unset ANDROID_KEYSTORE_BASE64
+            signing=(
+              -p:AndroidKeyStore=true
+              "-p:AndroidSigningKeyStore=$keystore"
+              "-p:AndroidSigningKeyAlias=$ANDROID_KEY_ALIAS"
+              -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD
+              -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD
+            )
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not configured; APK is signed with an ephemeral keystore and cannot perform in-place upgrades across CI runs."
+          fi
+
+          dotnet build src/Apps/KaMusic.Android/KaMusic.Android.csproj -c Release -f net10.0-android \
+            -p:Platform=AnyCPU \
+            "-p:AndroidSdkDirectory=$ANDROID_HOME" \
+            "-p:JavaSdkDirectory=$JAVA_HOME" \
+            -p:RuntimeIdentifiers=${{ matrix.android_rid }} \
+            "-p:BUILD_VERSION=$BUILD_VERSION" \
+            "-p:ApplicationDisplayVersion=$BUILD_VERSION" \
+            "-p:ApplicationVersion=$VERSION_CODE" \
+            "${signing[@]}"
+
+      - name: Remove signing keystore
+        if: always()
+        shell: pwsh
+        run: |
+          $keystore = Join-Path $env:RUNNER_TEMP 'kamusic.keystore'
+          if (Test-Path -LiteralPath $keystore) {
+            Remove-Item -LiteralPath $keystore -Force
+          }
+
+      - name: Verify single ABI and stage APK
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $apk = Get-ChildItem -Path 'src/Apps/KaMusic.Android/bin/Release/net10.0-android' -Recurse -Filter '*-Signed.apk' -File |
+            Select-Object -First 1
+          if (-not $apk -or $apk.Length -le 0) {
+            throw 'Missing signed Android APK under src/Apps/KaMusic.Android/bin/Release/net10.0-android'
+          }
+
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($apk.FullName)
+          try {
+            $abis = @(
+              $zip.Entries |
+                ForEach-Object { $_.FullName -replace '\\', '/' } |
+                Where-Object { $_ -like 'lib/*/*' } |
+                ForEach-Object { ($_ -split '/')[1] } |
+                Sort-Object -Unique
+            )
+          }
+          finally {
+            $zip.Dispose()
+          }
+
+          if ($abis.Count -ne 1 -or $abis[0] -ne '${{ matrix.abi }}') {
+            $found = $abis -join ', '
+            Write-Host "::error::Expected only ${{ matrix.abi }}, found: $found"
+            exit 1
+          }
+
+          New-Item -ItemType Directory -Path './releases' -Force | Out-Null
+          $dest = './releases/KaMusic-android-${{ matrix.abi }}.apk'
+          Copy-Item -LiteralPath $apk.FullName -Destination $dest -Force
+          $staged = Get-Item -LiteralPath $dest
+          $hash = (Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "Staged $($staged.Name): $($staged.Length) bytes, sha256=$hash"
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: releases-android-${{ matrix.abi }}
+          path: ./releases/KaMusic-android-${{ matrix.abi }}.apk
+          if-no-files-found: error
+
+  build-linux:
+    needs: resolve-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            rid: linux-x64
+            framework: net10.0
+            name: linux-x64
+          - os: ubuntu-24.04-arm
+            rid: linux-arm64
+            framework: net10.0
+            name: linux-arm64
+
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    container:
+      image: ubuntu:22.04
+
+    steps:
+      - name: Install Linux build prerequisites
+        shell: bash
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates \
+            curl \
+            git \
+            build-essential \
+            clang \
+            zlib1g-dev \
+            libicu-dev \
+            libssl-dev \
+            libgtk-4-dev \
+            libwayland-dev \
+            wayland-protocols \
+            meson \
+            ninja-build \
+            pkg-config \
+            squashfs-tools \
+            zstd
+
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: linux-${{ matrix.rid }}-nuget-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: |
+            linux-${{ matrix.rid }}-nuget-
+
+      - name: Install Velopack CLI
+        shell: bash
+        run: |
+          dotnet tool install -g vpk --version "$VPK_VERSION"
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Setup Rust for Wayland lyrics
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache gtk4-layer-shell and Wayland Cargo build
+        id: wayland-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            src/Native/KugouWaylandLyrics/target
+            ~/.cache/gtk4-layer-shell
+          key: linux-${{ matrix.rid }}-wayland-v${{ env.GTK4_LAYER_SHELL_VERSION }}-${{ hashFiles('src/Native/KugouWaylandLyrics/Cargo.lock') }}
+          restore-keys: |
+            linux-${{ matrix.rid }}-wayland-v${{ env.GTK4_LAYER_SHELL_VERSION }}-
+
+      - name: Build native Wayland lyrics
+        shell: bash
+        run: |
+          LAYER_CACHE="$HOME/.cache/gtk4-layer-shell/${GTK4_LAYER_SHELL_VERSION}"
+          if [[ ! -f "$LAYER_CACHE/lib/libgtk4-layer-shell.so.0" ]]; then
+            rm -rf "$LAYER_CACHE"
+            mkdir -p "$LAYER_CACHE"
+            curl --fail --location "https://github.com/wmww/gtk4-layer-shell/archive/refs/tags/v${GTK4_LAYER_SHELL_VERSION}.tar.gz" \
+              -o "$RUNNER_TEMP/gtk4-layer-shell.tar.gz"
+            tar -xzf "$RUNNER_TEMP/gtk4-layer-shell.tar.gz" -C "$RUNNER_TEMP"
+            meson setup "$RUNNER_TEMP/layer-build" "$RUNNER_TEMP/gtk4-layer-shell-${GTK4_LAYER_SHELL_VERSION}" \
+              --prefix="$LAYER_CACHE" --libdir=lib \
+              -Dintrospection=false -Dvapi=false -Dexamples=false -Dtests=false
+            meson install -C "$RUNNER_TEMP/layer-build"
+            cp "$RUNNER_TEMP/gtk4-layer-shell-${GTK4_LAYER_SHELL_VERSION}/LICENSE" "$LAYER_CACHE/LICENSE"
+          fi
+
+          export PKG_CONFIG_PATH="$LAYER_CACHE/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+          export LD_LIBRARY_PATH="$LAYER_CACHE/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export GTK4_LAYER_SHELL_LICENSE="$LAYER_CACHE/LICENSE"
+          bash src/Native/KugouWaylandLyrics/build.sh
+
+      - name: Publish App
+        shell: bash
+        env:
+          BUILD_VERSION: ${{ needs.resolve-version.outputs.version }}
+        # Avoid linking the ARM64 executable against the runner's newer glibc.
+        # Use the portable self-contained .NET runtime for older Linux systems.
+        run: |
+          dotnet publish ./src/Apps/KugouAvaloniaPlayer/KugouAvaloniaPlayer.csproj \
+            -c Release \
+            -f ${{ matrix.framework }} \
+            "-p:BUILD_VERSION=$BUILD_VERSION" \
+            -r ${{ matrix.rid }} \
+            --self-contained true \
+            -p:DebugType=None \
+            -p:DebugSymbols=false \
+            -p:PublishAot=${{ matrix.rid != 'linux-arm64' }} \
+            -p:IlcSingleThreaded=true \
+            -o ./publish
+
+      - name: Remove debug symbol files
+        shell: bash
+        run: |
+          find ./publish -type d -name '*.dSYM' -prune -exec rm -rf {} +
+          find ./publish -type f \( -name '*.pdb' -o -name '*.dbg' \) -delete
+
+      - name: Pack with Velopack (full only, no delta)
+        shell: bash
+        env:
+          VERSION: ${{ needs.resolve-version.outputs.version }}
+        run: |
+          EXE_NAME="KugouAvaloniaPlayer"
+          ICON_PATH="./src/Apps/KugouAvaloniaPlayer/Assets/ka-logo.png"
+
+          vpk pack \
+            -u KugouAvaloniaPlayer \
+            -v "$VERSION" \
+            -p ./publish \
+            -e "$EXE_NAME" \
+            -i "$ICON_PATH" \
+            -c "${{ matrix.rid }}" \
+            -r "${{ matrix.rid }}" \
+            -o ./releases \
+            --delta None
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: releases-${{ matrix.name }}
+          path: ./releases/*
+
+  build-macos:
+    name: ${{ matrix.name }}
+    permissions:
+      contents: read
+    needs: resolve-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            rid: osx-arm64
+            name: osx-arm64 + ios-arm64
+          - os: macos-15-intel
+            rid: osx-x64
+            name: osx-x64
+
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.rid == 'osx-arm64' && 105 || 45 }}
+
+    env:
+      APP_NAME: KugouAvaloniaPlayer
+      DISPLAY_NAME: KA Music
+      BUNDLE_ID: com.KugouAvaloniaPlayer.KugouAvaloniaPlayer
+      RID: ${{ matrix.rid }}
+      VERSION: ${{ needs.resolve-version.outputs.version }}
+      IOS_SDK_VERSION: '10.0.202'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-${{ matrix.rid }}-nuget-${{ matrix.rid == 'osx-arm64' && 'ios-' || '' }}${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.rid }}-nuget-
+            ${{ runner.os }}-nuget-
+
+      - name: Install Velopack CLI
+        shell: bash
+        run: dotnet tool install -g vpk --version "$VPK_VERSION"
+
+      - name: Build macOS icon (.icns)
+        shell: bash
+        run: |
+          ICONSET_DIR="./dist/AppIcon.iconset"
+          SOURCE_PNG="./src/Apps/KugouAvaloniaPlayer/Assets/ka-logo.png"
+          ICNS_PATH="./dist/KugouAvaloniaPlayer.icns"
+
+          mkdir -p "$ICONSET_DIR"
+
+          sips -z 16 16 "$SOURCE_PNG" --out "$ICONSET_DIR/icon_16x16.png"
+          sips -z 32 32 "$SOURCE_PNG" --out "$ICONSET_DIR/icon_16x16@2x.png"
+          sips -z 32 32 "$SOURCE_PNG" --out "$ICONSET_DIR/icon_32x32.png"
+          sips -z 64 64 "$SOURCE_PNG" --out "$ICONSET_DIR/icon_32x32@2x.png"
+          sips -z 128 128 "$SOURCE_PNG" --out "$ICONSET_DIR/icon_128x128.png"
+          sips -z 256 256 "$SOURCE_PNG" --out "$ICONSET_DIR/icon_128x128@2x.png"
+          sips -z 256 256 "$SOURCE_PNG" --out "$ICONSET_DIR/icon_256x256.png"
+          sips -z 512 512 "$SOURCE_PNG" --out "$ICONSET_DIR/icon_256x256@2x.png"
+          sips -z 512 512 "$SOURCE_PNG" --out "$ICONSET_DIR/icon_512x512.png"
+          sips -z 1024 1024 "$SOURCE_PNG" --out "$ICONSET_DIR/icon_512x512@2x.png"
+
+          iconutil -c icns "$ICONSET_DIR" -o "$ICNS_PATH"
+
+      - name: Publish macOS files
+        shell: bash
+        run: |
+          dotnet publish ./src/Apps/KugouAvaloniaPlayer/KugouAvaloniaPlayer.csproj \
+            -c Release \
+            -f net10.0 \
+            "-p:BUILD_VERSION=$VERSION" \
+            -r "$RID" \
+            --self-contained true \
+            -p:PublishAot=true \
+            -p:IlcSingleThreaded=true \
+            -o ./publish/macos
+
+      - name: Remove debug symbol files
+        shell: bash
+        run: |
+          find ./publish/macos -type d -name '*.dSYM' -prune -exec rm -rf {} +
+          find ./publish/macos -type f \( -name '*.pdb' -o -name '*.dbg' \) -delete
+
+      - name: Create .app bundle
+        shell: bash
+        run: |
+          APP="./dist/${APP_NAME}.app"
+
+          mkdir -p "$APP/Contents/MacOS"
+          mkdir -p "$APP/Contents/Resources"
+
+          cp -R ./publish/macos/* "$APP/Contents/MacOS/"
+          cp ./dist/KugouAvaloniaPlayer.icns "$APP/Contents/Resources/KugouAvaloniaPlayer.icns"
+
+          cat > "$APP/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDevelopmentRegion</key>
+            <string>en</string>
+            <key>CFBundleDisplayName</key>
+            <string>${DISPLAY_NAME}</string>
+            <key>CFBundleExecutable</key>
+            <string>${APP_NAME}</string>
+            <key>CFBundleIconFile</key>
+            <string>KugouAvaloniaPlayer</string>
+            <key>CFBundleIdentifier</key>
+            <string>${BUNDLE_ID}</string>
+            <key>CFBundleInfoDictionaryVersion</key>
+            <string>6.0</string>
+            <key>CFBundleName</key>
+            <string>${DISPLAY_NAME}</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleShortVersionString</key>
+            <string>${VERSION}</string>
+            <key>CFBundleVersion</key>
+            <string>${VERSION}</string>
+            <key>LSMinimumSystemVersion</key>
+            <string>12.0</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+            <key>NSPrincipalClass</key>
+            <string>NSApplication</string>
+            <key>NSAudioCaptureUsageDescription</key>
+            <string>KA Music 需要采集系统正在播放的音频，用于听歌识曲。</string>
+            <key>NSMicrophoneUsageDescription</key>
+            <string>KA Music 需要访问音频输入设备，用于听歌识曲。</string>
+          </dict>
+          </plist>
+          EOF
+
+          chmod +x "$APP/Contents/MacOS/${APP_NAME}"
+          codesign --force --deep --sign - "$APP"
+
+      - name: Show app structure
+        shell: bash
+        run: |
+          find "./dist/${APP_NAME}.app" -maxdepth 3 | sort
+
+      - name: Smoke run app binary
+        shell: bash
+        run: |
+          APP_BIN="./dist/${APP_NAME}.app/Contents/MacOS/${APP_NAME}"
+
+          "$APP_BIN" > smoke.log 2>&1 &
+          APP_PID=$!
+
+          sleep 8
+
+          if ps -p "$APP_PID" > /dev/null; then
+            echo "App is still running after 8s, smoke test passed"
+            kill "$APP_PID" || true
+            wait "$APP_PID" || true
+          else
+            wait "$APP_PID" || EXIT_CODE=$?
+            echo "ERROR: App exited before 8s (exit code: ${EXIT_CODE:-0})"
+            cat smoke.log || true
+            exit 1
+          fi
+
+          cat smoke.log || true
+
+      - name: Zip app bundle
+        shell: bash
+        run: |
+          mkdir -p ./releases
+          ditto -c -k --sequesterRsrc --keepParent \
+            "./dist/${APP_NAME}.app" \
+            "./releases/${APP_NAME}-${RID}.app.zip"
+
+      - name: Pack with Velopack (macOS, full only, no delta)
+        shell: bash
+        run: |
+          # 直接使用上面构建好的 .app（含自定义 Info.plist 与系统录音权限说明），
+          # 否则 vpk 会自动生成缺少 NSAudioCaptureUsageDescription 的 Info.plist，导致听歌识曲无法申请录音权限。
+          vpk pack \
+            -u KugouAvaloniaPlayer \
+            -v "$VERSION" \
+            -p "./dist/${APP_NAME}.app" \
+            -e "$APP_NAME" \
+            -i ./dist/KugouAvaloniaPlayer.icns \
+            -c "$RID" \
+            -r "$RID" \
+            -o ./releases \
+            --delta None
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: releases-${{ matrix.rid }}
+          path: ./releases/*
+
+      # macos-15 provides Xcode 26.3. Isolate the matching SDK from the desktop build
+      # and the repository's latestFeature SDK selection.
+      - name: Setup .NET SDK for iOS
+        if: matrix.rid == 'osx-arm64'
+        uses: actions/setup-dotnet@v4
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet-ios
+        with:
+          dotnet-version: ${{ env.IOS_SDK_VERSION }}
+
+      - name: Install .NET iOS workload and select Xcode 26.3
+        if: matrix.rid == 'osx-arm64'
+        shell: bash
+        run: |
+          test "$(dotnet --version)" = "$IOS_SDK_VERSION"
+          export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version
+          dotnet workload install ios --version "$IOS_SDK_VERSION"
+
+      - name: Verify or fetch iOS BASS frameworks
+        if: matrix.rid == 'osx-arm64'
+        run: ./tools/fetch-bass-ios.sh --check || ./tools/fetch-bass-ios.sh
+
+      - name: Build and verify unsigned IPA
+        if: matrix.rid == 'osx-arm64'
+        env:
+          BUILD_VERSION: ${{ needs.resolve-version.outputs.version }}
+        run: ./tools/package-ios-ipa.sh ./releases/KaMusic-ios-arm64-unsigned.ipa
+
+      - name: Upload iOS IPA
+        if: matrix.rid == 'osx-arm64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: releases-ios-arm64
+          path: ./releases/KaMusic-ios-arm64-unsigned.ipa
+          if-no-files-found: error
+
+  release:
+    needs:
+      - test
+      - resolve-version
+      - build-windows
+      - build-linux
+      - build-macos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    env:
+      VERSION: ${{ needs.resolve-version.outputs.version }}
+      RELEASE_TAG: ${{ needs.resolve-version.outputs.tag }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download All Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ./all_artifacts
+
+      - name: Prepare Clean Release
+        shell: bash
+        run: |
+          mkdir -p ./release_files
+
+          cp ./all_artifacts/releases-win-x64/*-Setup.exe ./release_files/KugouAvaloniaPlayer-win-x64.exe 2>/dev/null || true
+          cp ./all_artifacts/releases-win-x64/*-Portable.zip ./release_files/KugouAvaloniaPlayer-win-x64.zip 2>/dev/null || true
+          cp ./all_artifacts/releases-win-x64/*.msi ./release_files/KugouAvaloniaPlayer-win-x64.msi 2>/dev/null || true
+          cp ./all_artifacts/releases-win-arm64/*-Setup.exe ./release_files/KugouAvaloniaPlayer-win-arm64.exe 2>/dev/null || true
+          cp ./all_artifacts/releases-win-arm64/*-Portable.zip ./release_files/KugouAvaloniaPlayer-win-arm64.zip 2>/dev/null || true
+          cp ./all_artifacts/releases-win-arm64/*.msi ./release_files/KugouAvaloniaPlayer-win-arm64.msi 2>/dev/null || true
+          cp ./all_artifacts/releases-linux-x64/*.AppImage ./release_files/KugouAvaloniaPlayer-linux-x64.AppImage 2>/dev/null || true
+          cp ./all_artifacts/releases-linux-arm64/*.AppImage ./release_files/KugouAvaloniaPlayer-linux-arm64.AppImage 2>/dev/null || true
+
+          cp ./all_artifacts/releases-osx-arm64/*osx-arm64.app.zip ./release_files/KugouAvaloniaPlayer-mac-arm64.app.zip 2>/dev/null || true
+          cp ./all_artifacts/releases-osx-x64/*osx-x64.app.zip ./release_files/KugouAvaloniaPlayer-mac-x64.app.zip 2>/dev/null || true
+          cp ./all_artifacts/releases-osx-arm64/*-Setup.pkg ./release_files/KugouAvaloniaPlayer-mac-arm64-Setup.pkg 2>/dev/null || true
+          cp ./all_artifacts/releases-osx-x64/*-Setup.pkg ./release_files/KugouAvaloniaPlayer-mac-x64-Setup.pkg 2>/dev/null || true
+
+          cp ./all_artifacts/releases-android-arm64-v8a/KaMusic-android-arm64-v8a.apk ./release_files/
+          cp ./all_artifacts/releases-android-armeabi-v7a/KaMusic-android-armeabi-v7a.apk ./release_files/
+          cp ./all_artifacts/releases-ios-arm64/KaMusic-ios-arm64-unsigned.ipa ./release_files/
+          for rid in win-x64 win-arm64 linux-x64 linux-arm64 osx-x64 osx-arm64; do
+            source_dir="./all_artifacts/releases-${rid}"
+            for package in "$source_dir"/*.nupkg; do
+              [[ -f "$package" ]] || continue
+              base=$(basename "$package")
+              cp "$package" "./release_files/${rid}-${base}"
+            done
+            for index in "$source_dir"/releases.*.json; do
+              [[ -f "$index" ]] || continue
+              base=$(basename "$index")
+              cp "$index" "./release_files/$base"
+              sed -E -i "s#([\"/:])KugouAvaloniaPlayer-#\1${rid}-KugouAvaloniaPlayer-#g" "./release_files/$base"
+            done
+          done
+
+          cp ./release_files/releases.win-x64.json ./release_files/releases.win.json
+          cp ./release_files/releases.linux-x64.json ./release_files/releases.linux.json
+          cp ./release_files/releases.osx-arm64.json ./release_files/releases.osx.json
+
+          ls -lah ./release_files
+
+      - name: Prepare Gitee update package
+        shell: bash
+        run: |
+          mkdir -p ./gitee_release_files
+
+          copy_required() {
+            local source_file="$1"
+            local target_dir="$2"
+
+            if [[ ! -f "$source_file" ]]; then
+              echo "Missing required Gitee update file: $source_file"
+              exit 1
+            fi
+
+            cp "$source_file" "$target_dir/"
+          }
+
+          for channel in win-x64 win-arm64 linux-x64 linux-arm64 osx-x64 osx-arm64 win linux osx; do
+            copy_required "./release_files/releases.${channel}.json" ./gitee_release_files
+          done
+          shopt -s nullglob
+          update_packages=(./release_files/*-KugouAvaloniaPlayer-"${VERSION}"-*.nupkg)
+          if [[ ${#update_packages[@]} -eq 0 ]]; then
+            echo "Missing required Gitee update packages for version: ${VERSION}"
+            exit 1
+          fi
+
+          cp "${update_packages[@]}" ./gitee_release_files/
+
+          ls -lah ./gitee_release_files
+
+      - name: Upload Gitee update package
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitee-update-files
+          path: ./gitee_release_files/*
+
+      - name: Generate release notes
+        shell: bash
+        run: |
+          python3 ./.github/scripts/generate-release-notes.py \
+            --tag "${RELEASE_TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --output RELEASE_NOTES.md
+
+          echo "==== RELEASE_NOTES.md ===="
+          cat RELEASE_NOTES.md
+
+      - name: Publish to GitHub Releases
+        if: ${{ github.event_name == 'push' || inputs.publish_release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.resolve-version.outputs.tag }}
+          name: ${{ needs.resolve-version.outputs.tag }}
+          draft: true
+          prerelease: ${{ contains(needs.resolve-version.outputs.version, '-') }}
+          preserve_order: true
+          files: |
+            ./release_files/KugouAvaloniaPlayer-win-x64.exe
+            ./release_files/KugouAvaloniaPlayer-win-x64.msi
+            ./release_files/KugouAvaloniaPlayer-win-x64.zip
+            ./release_files/KugouAvaloniaPlayer-win-arm64.exe
+            ./release_files/KugouAvaloniaPlayer-win-arm64.msi
+            ./release_files/KugouAvaloniaPlayer-win-arm64.zip
+            ./release_files/KugouAvaloniaPlayer-linux-x64.AppImage
+            ./release_files/KugouAvaloniaPlayer-linux-arm64.AppImage
+            ./release_files/KugouAvaloniaPlayer-mac-arm64.app.zip
+            ./release_files/KugouAvaloniaPlayer-mac-x64.app.zip
+            ./release_files/KugouAvaloniaPlayer-mac-arm64-Setup.pkg
+            ./release_files/KugouAvaloniaPlayer-mac-x64-Setup.pkg
+            ./release_files/KaMusic-android-arm64-v8a.apk
+            ./release_files/KaMusic-android-armeabi-v7a.apk
+            ./release_files/KaMusic-ios-arm64-unsigned.ipa
+            ./release_files/*.nupkg
+            ./release_files/releases.*.json
+          body_path: RELEASE_NOTES.md
+          token: ${{ secrets.GITHUB_TOKEN }}

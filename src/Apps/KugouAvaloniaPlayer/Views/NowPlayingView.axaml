@@ -1,0 +1,448 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:vela="using:Vela.Avalonia.Controls"
+             xmlns:kc="clr-namespace:KugouAvaloniaPlayer.Controls"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chrome="clr-namespace:Avalonia.Controls.Chrome;assembly=Avalonia.Controls"
+             xmlns:behaviors="using:KugouAvaloniaPlayer.Behaviors"
+             xmlns:controls="using:KugouAvaloniaPlayer.Controls"
+             xmlns:vm="using:KugouAvaloniaPlayer.ViewModels"
+             x:Class="KugouAvaloniaPlayer.Views.NowPlayingView"
+             x:DataType="vm:NowPlayingViewModel"
+             Focusable="True"
+             IsTabStop="False"
+             FocusAdorner="{x:Null}"
+             KeyboardNavigation.TabNavigation="Cycle">
+
+    <UserControl.Styles>
+        <Style Selector="Grid#Root">
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.32" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Grid#Root.open">
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="Cycle" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Grid#NowPlayingForeground">
+            <Setter Property="RenderTransform" Value="translateY(72px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.48" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Grid#NowPlayingForeground.open">
+            <Setter Property="RenderTransform" Value="translateY(0)" />
+        </Style>
+
+        <Style Selector="Image.NowPlayingBackgroundLayer">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.7" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+
+        <Style Selector="Button.NowPlayingHudCircle">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="19" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusAdorner">
+                <FocusAdornerTemplate>
+                    <Border BorderThickness="2"
+                            BorderBrush="{DynamicResource VelaAccentBrush}"
+                            CornerRadius="999"
+                            Margin="-3"
+                            Padding="1"
+                            IsHitTestVisible="False">
+                        <Border BorderThickness="1"
+                                BorderBrush="{DynamicResource VelaBackgroundBrush}"
+                                CornerRadius="999"
+                                IsHitTestVisible="False" />
+                    </Border>
+                </FocusAdornerTemplate>
+            </Setter>
+            <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+            <Setter Property="RenderTransform" Value="scale(1)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.NowPlayingHudCircle /template/ Border#PART_StateLayer">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Button.NowPlayingHudCircle:pointerover">
+            <Setter Property="RenderTransform" Value="scale(1.06)" />
+        </Style>
+        <Style Selector="Button.NowPlayingHudCircle:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.95)" />
+        </Style>
+
+        <Style Selector="Button.NowPlayingWinBtn">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.NowPlayingWinBtn /template/ Border#PART_StateLayer">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Button.NowPlayingWinBtn:pointerover,
+                         Button.NowPlayingWinBtn.snap-hover">
+            <Setter Property="Background" Value="#24FFFFFF" />
+        </Style>
+        <Style Selector="Button.NowPlayingWinBtn.Close:pointerover">
+            <Setter Property="Background" Value="{DynamicResource VelaDangerBrush}" />
+        </Style>
+
+        <!-- High-contrast charcoal ink pills when Koma theme uses PaperWhite ("纸白版画") mode -->
+        <Style Selector="Grid#NowPlayingForeground.paper-light vela|VelaGlassCard.NowPlayingChromeGlass">
+            <Setter Property="TintLevel" Value="HighContrast" />
+            <Setter Property="CardShadow" Value="0 6 20 0 #30000000" />
+        </Style>
+        <Style Selector="Grid#NowPlayingForeground.paper-light vela|VelaGlassCard.NowPlayingChromeGlass /template/ Border#PART_BlurBackdrop">
+            <Setter Property="Background" Value="#DC14171F" />
+        </Style>
+        <Style Selector="controls|NowPlayingThemePicker.paper-light vela|VelaGlassMenu">
+            <Setter Property="TintLevel" Value="HighContrast" />
+        </Style>
+        <Style Selector="controls|NowPlayingThemePicker.paper-light vela|VelaGlassMenu /template/ Border#PART_BlurBackdrop">
+            <Setter Property="Background" Value="#DC14171F" />
+        </Style>
+
+        <!-- Keep NowPlaying theme Flyouts transparent so their inner VelaGlassCard does not get a double box -->
+        <Style Selector="FlyoutPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="ClipToBounds" Value="False" />
+        </Style>
+        <Style Selector="FlyoutPresenter /template/ Border">
+            <Setter Property="BoxShadow" Value="0 0 0 0 Transparent" />
+        </Style>
+
+        <Style Selector="Border#TitleBarDragRegion">
+            <Setter Property="Height" Value="72" />
+        </Style>
+        <Style Selector="Border#TitleBarDragRegion.immersive">
+            <Setter Property="Height" Value="48" />
+        </Style>
+
+        <Style Selector="Grid#TopChromeBar">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="IsEnabled" Value="True" />
+            <Setter Property="RenderTransform" Value="translateY(0)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.22" Easing="CubicEaseOut" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.24" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Grid#TopChromeBar.immersive">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="IsEnabled" Value="False" />
+            <Setter Property="RenderTransform" Value="translateY(-14px)" />
+        </Style>
+
+        <Style Selector="controls|NowPlayingThemePicker#ThemePicker">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="RenderTransform" Value="translateY(0)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.22" Easing="CubicEaseOut" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.24" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="controls|NowPlayingThemePicker#ThemePicker.immersive">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="RenderTransform" Value="translateY(-14px)" />
+        </Style>
+
+        <Style Selector="vela|VelaGlassCard#ImmersiveHintPill">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="RenderTransform" Value="translateY(-10px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.24" Easing="CubicEaseOut" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.26" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="vela|VelaGlassCard#ImmersiveHintPill.visible">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="RenderTransform" Value="translateY(0)" />
+        </Style>
+
+    </UserControl.Styles>
+
+    <Grid Name="Root"
+          Classes.open="{Binding IsOpen}"
+          HorizontalAlignment="Stretch"
+          VerticalAlignment="Stretch"
+          ClipToBounds="True">
+        <Panel>
+            <Image behaviors:LocalArtworkImageBehavior.IsEnabled="{Binding IsOpen}"
+                                 behaviors:LocalArtworkImageBehavior.DecodePixelWidth="320"
+                                 behaviors:LocalArtworkImageBehavior.UseDefaultFallback="False"
+                                 behaviors:LocalArtworkImageBehavior.Source="{Binding Player.PreparedNextCover}"
+                                 behaviors:NowPlayingRemoteImageBehavior.IsEnabled="{Binding IsOpen}"
+                                 behaviors:NowPlayingRemoteImageBehavior.Source="{Binding Player.PreparedNextCover, Converter={StaticResource RemoteImageSourceConverter}}"
+                                 Width="1"
+                                 Height="1"
+                                 Opacity="0"
+                                 IsHitTestVisible="False"
+                                 HorizontalAlignment="Left"
+                                 VerticalAlignment="Top" />
+            <Border Background="#FF000000" />
+            <Panel x:Name="SharedBackgroundFrame"
+                   HorizontalAlignment="Left"
+                   VerticalAlignment="Top"
+                   ClipToBounds="False"
+                   IsHitTestVisible="False">
+                <Image x:Name="BackgroundSourceImage"
+                       behaviors:LocalArtworkImageBehavior.IsEnabled="{Binding IsOpen}"
+                       behaviors:LocalArtworkImageBehavior.DecodePixelWidth="960"
+                       behaviors:LocalArtworkImageBehavior.DecodeInterpolationMode="HighQuality"
+                       behaviors:LocalArtworkImageBehavior.Source="{Binding NowPlayingBackgroundImageSource}"
+                       behaviors:NowPlayingRemoteImageBehavior.IsEnabled="{Binding IsOpen}"
+                       behaviors:NowPlayingRemoteImageBehavior.Source="{Binding NowPlayingBackgroundImageSource, Converter={StaticResource RemoteImageSourceConverter}}"
+                       Width="1"
+                       Height="1"
+                       Opacity="0"
+                       IsHitTestVisible="False"
+                       HorizontalAlignment="Left"
+                       VerticalAlignment="Top" />
+                <Image x:Name="CachedBackgroundImage"
+                       RenderOptions.BitmapInterpolationMode="HighQuality"
+                       Stretch="UniformToFill"
+                       Margin="-96"
+                       Opacity="{Binding BackgroundImageOpacity}"
+                       Classes="NowPlayingBackgroundLayer" />
+                <Image behaviors:NowPlayingRemoteImageBehavior.IsEnabled="{Binding IsOpen}"
+                       behaviors:NowPlayingRemoteImageBehavior.UsePortraitPipeline="True"
+                       behaviors:NowPlayingRemoteImageBehavior.DecodePixelWidth="0"
+                       behaviors:NowPlayingRemoteImageBehavior.Source="{Binding PortraitBackgroundA, Converter={StaticResource RemoteImageSourceConverter}}"
+                       Stretch="UniformToFill"
+                       Opacity="{Binding PortraitLayerAOpacity}"
+                       Classes="NowPlayingBackgroundLayer" />
+                <Image behaviors:NowPlayingRemoteImageBehavior.IsEnabled="{Binding IsOpen}"
+                       behaviors:NowPlayingRemoteImageBehavior.UsePortraitPipeline="True"
+                       behaviors:NowPlayingRemoteImageBehavior.DecodePixelWidth="0"
+                       behaviors:NowPlayingRemoteImageBehavior.Source="{Binding PortraitBackgroundB, Converter={StaticResource RemoteImageSourceConverter}}"
+                       Stretch="UniformToFill"
+                       Opacity="{Binding PortraitLayerBOpacity}"
+                       Classes="NowPlayingBackgroundLayer" />
+            </Panel>
+
+            <Border Background="#33000000" />
+            <Border>
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                        <GradientStop Color="#24000000" Offset="0" />
+                        <GradientStop Color="#64000000" Offset="0.48" />
+                        <GradientStop Color="#90000000" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+        </Panel>
+
+        <Image x:Name="FoliaCoverImage"
+               Width="1" Height="1" Opacity="0" IsHitTestVisible="False"
+               behaviors:LocalArtworkImageBehavior.IsEnabled="{Binding IsExternalLatentBackdropActive}"
+               behaviors:LocalArtworkImageBehavior.DecodePixelWidth="50"
+               behaviors:LocalArtworkImageBehavior.UseDefaultFallback="False"
+               behaviors:LocalArtworkImageBehavior.Source="{Binding Player.DisplayedPlayingSong?.Cover}"
+               behaviors:NowPlayingRemoteImageBehavior.IsEnabled="{Binding IsExternalLatentBackdropActive}"
+               behaviors:NowPlayingRemoteImageBehavior.Source="{Binding Player.DisplayedPlayingSong?.Cover, Converter={StaticResource RemoteImageSourceConverter}}" />
+        <controls:NativeResolutionHost IsHitTestVisible="False">
+            <controls:LatentBackgroundControl x:Name="FoliaBackground"
+                   Player="{Binding Player}"
+                   Cover="{Binding #FoliaCoverImage.Source}"
+                   IsSonnet="{Binding IsSonnetTheme}"
+                   IsActive="{Binding IsExternalLatentBackdropActive}"
+                   IsVisible="{Binding IsExternalLatentBackdropActive}" />
+        </controls:NativeResolutionHost>
+        <Grid x:Name="ThemeContentHost" />
+
+        <Border x:Name="TitleBarDragRegion"
+                Classes.immersive="{Binding IsImmersiveModeEnabled}"
+                VerticalAlignment="Top"
+                Background="Transparent"
+                chrome:WindowDecorationProperties.ElementRole="TitleBar" />
+        <ThemeVariantScope RequestedThemeVariant="Dark">
+            <Panel>
+                <Grid x:Name="NowPlayingForeground"
+                      Classes.open="{Binding IsOpen}"
+                      RowDefinitions="Auto, *"
+                      Margin="40">
+                    <Grid x:Name="TopChromeBar"
+                          Classes.immersive="{Binding IsImmersiveModeEnabled}"
+                          Grid.Row="0"
+                          ColumnDefinitions="Auto,*"
+                          Margin="0,10,0,0">
+                        <!-- 38x38 GPU 毛玻璃收起按钮，与右侧 VelaGlassMenu 主题选择器同高对齐 -->
+                        <Button x:Name="CloseNowPlayingButton"
+                                Command="{Binding CloseCommand}"
+                                Classes="NowPlayingHudCircle"
+                                ToolTip.Tip="收起播放页"
+                                AutomationProperties.Name="收起播放页"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                chrome:WindowDecorationProperties.ElementRole="User">
+                            <vela:VelaGlassCard Classes="NowPlayingChromeGlass"
+                                                Width="38"
+                                                Height="38"
+                                                CornerRadius="19"
+                                                Padding="0"
+                                                BlurRadius="36"
+                                                TintLevel="Standard"
+                                                chrome:WindowDecorationProperties.ElementRole="User">
+                                <PathIcon Data="{x:Static kc:KugouIcons.ChevronDown}"
+                                          Foreground="White"
+                                          Width="15"
+                                          Height="15"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                            </vela:VelaGlassCard>
+                        </Button>
+
+                        <!-- 右上角毛玻璃窗口控制胶囊 -->
+                        <vela:VelaGlassCard Grid.Column="1"
+                                            Classes="NowPlayingChromeGlass"
+                                            CornerRadius="18"
+                                            Height="36"
+                                            Padding="0"
+                                            BlurRadius="32"
+                                            TintLevel="Standard"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Top"
+                                            Margin="0,-32,-24,0"
+                                            chrome:WindowDecorationProperties.ElementRole="User">
+                            <Border Background="Transparent"
+                                    CornerRadius="18"
+                                    Padding="4,0"
+                                    chrome:WindowDecorationProperties.ElementRole="User">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="2"
+                                            VerticalAlignment="Center"
+                                            chrome:WindowDecorationProperties.ElementRole="User">
+                                    <Button x:Name="NowPlayingFullScreenButton"
+                                            Classes="NowPlayingWinBtn"
+                                            ToolTip.Tip="全屏"
+                                            AutomationProperties.Name="切换全屏"
+                                            Command="{Binding RequestWindowToggleFullScreenCommand}"
+                                            chrome:WindowDecorationProperties.ElementRole="User">
+                                        <PathIcon x:Name="NowPlayingFullScreenIcon"
+                                                  Data="{x:Static kc:KugouIcons.WindowFullScreen}"
+                                                  Foreground="White"
+                                                  Width="12"
+                                                  Height="12" />
+                                    </Button>
+                                    <Button x:Name="NowPlayingMinimizeButton"
+                                            Classes="NowPlayingWinBtn"
+                                            ToolTip.Tip="最小化"
+                                            AutomationProperties.Name="最小化窗口"
+                                            Command="{Binding RequestWindowMinimizeCommand}"
+                                            chrome:WindowDecorationProperties.ElementRole="User">
+                                        <PathIcon Data="{x:Static kc:KugouIcons.WindowMinimize}"
+                                                  Foreground="White"
+                                                  Width="12"
+                                                  Height="12" />
+                                    </Button>
+                                    <Button x:Name="NowPlayingMaximizeButton"
+                                            Classes="NowPlayingWinBtn"
+                                            ToolTip.Tip="最大化"
+                                            AutomationProperties.Name="最大化窗口"
+                                            Command="{Binding RequestWindowToggleMaximizeCommand}"
+                                            chrome:WindowDecorationProperties.ElementRole="User">
+                                        <PathIcon x:Name="NowPlayingMaximizeIcon"
+                                                  Data="{x:Static kc:KugouIcons.WindowMaximize}"
+                                                  Foreground="White"
+                                                  Width="12"
+                                                  Height="12" />
+                                    </Button>
+                                    <Button x:Name="NowPlayingCloseWindowButton"
+                                            Classes="NowPlayingWinBtn Close"
+                                            ToolTip.Tip="关闭"
+                                            AutomationProperties.Name="关闭窗口"
+                                            Command="{Binding RequestWindowCloseCommand}"
+                                            chrome:WindowDecorationProperties.ElementRole="User">
+                                        <PathIcon Data="{x:Static kc:KugouIcons.WindowClose}"
+                                                  Foreground="White"
+                                                  Width="12"
+                                                  Height="12" />
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                        </vela:VelaGlassCard>
+                    </Grid>
+
+                    <!-- 顶栏 VelaGlassMenu 主题选择器（直接原位弹簧展开，无布局抖动） -->
+                    <controls:NowPlayingThemePicker x:Name="ThemePicker"
+                                                    Classes.immersive="{Binding IsImmersiveModeEnabled}"
+                                                    Grid.RowSpan="2"
+                                                    HorizontalAlignment="Left"
+                                                    VerticalAlignment="Top"
+                                                    Margin="50,10,0,0"
+                                                    IsEnabled="{Binding IsThemePickerEnabled}"
+                                                    SelectedPreset="{Binding SelectedThemePreset, Mode=TwoWay}"
+                                                    chrome:WindowDecorationProperties.ElementRole="User" />
+                </Grid>
+
+                <!-- 沉浸模式轻提示胶囊：约 2 秒自动淡出，不拦截交互 -->
+                <vela:VelaGlassCard x:Name="ImmersiveHintPill"
+                                    Classes.visible="{Binding IsImmersiveHintVisible}"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Top"
+                                    Margin="0,22,0,0"
+                                    CornerRadius="18"
+                                    Padding="16,8"
+                                    BlurRadius="32"
+                                    TintLevel="HighContrast"
+                                    IsHitTestVisible="False">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center">
+                        <PathIcon Data="{x:Static kc:KugouIcons.Immersive}"
+                                  Foreground="#E6FFFFFF"
+                                  Width="14"
+                                  Height="14"
+                                  VerticalAlignment="Center" />
+                        <TextBlock Text="沉浸模式 · 按 i 退出 · Esc 返回"
+                                   FontSize="12.5"
+                                   FontWeight="Medium"
+                                   Foreground="#F0FFFFFF"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </vela:VelaGlassCard>
+            </Panel>
+        </ThemeVariantScope>
+    </Grid>
+</UserControl>

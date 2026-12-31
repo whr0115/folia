@@ -1,0 +1,183 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:vela="using:Vela.Avalonia.Controls"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:behaviors="using:KugouAvaloniaPlayer.Behaviors"
+             xmlns:controls="using:KugouAvaloniaPlayer.Controls"
+             xmlns:effects="using:AvaloniaSilkEffects"
+             xmlns:vm="using:KugouAvaloniaPlayer.ViewModels"
+             x:Class="KugouAvaloniaPlayer.Views.NowPlayingThemes.SilkNowPlayingThemeShell"
+             x:DataType="vm:NowPlayingViewModel"
+             ClipToBounds="True">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.SilkThemeSettingsLabel">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Foreground" Value="#DDE8ECF3" />
+        </Style>
+        <Style Selector="Button.ThemeGearTrigger">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="22" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="IsEnabled" Value="True" />
+            <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+            <Setter Property="RenderTransform" Value="scale(1)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.22" Easing="CubicEaseOut" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.ThemeGearTrigger.immersive">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="IsEnabled" Value="False" />
+        </Style>
+        <Style Selector="Button.ThemeGearTrigger /template/ Border#PART_StateLayer">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Button.ThemeGearTrigger:pointerover">
+            <Setter Property="RenderTransform" Value="scale(1.06)" />
+        </Style>
+        <Style Selector="Button.ThemeGearTrigger:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.95)" />
+        </Style>
+
+        <Style Selector="controls|FloatingPlayerBar#ControlBar">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="IsEnabled" Value="True" />
+            <Setter Property="RenderTransform" Value="translateY(0)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.22" Easing="CubicEaseOut" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.24" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="controls|FloatingPlayerBar#ControlBar.immersive">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="IsEnabled" Value="False" />
+            <Setter Property="RenderTransform" Value="translateY(18px)" />
+        </Style>
+    </UserControl.Styles>
+
+    <ThemeVariantScope RequestedThemeVariant="Dark">
+        <Grid x:Name="EffectViewport" ClipToBounds="True">
+            <!-- 单上下文内联动态背景的轻量化封面采样节点（仅在当前主题使用内置动态材质背景时激活） -->
+            <Image x:Name="BackdropCoverProbe"
+                   Width="1" Height="1" Opacity="0" IsHitTestVisible="False"
+                   behaviors:LocalArtworkImageBehavior.IsEnabled="{Binding IsFoliaLatentMaterialActive}"
+                   behaviors:LocalArtworkImageBehavior.DecodePixelWidth="50"
+                   behaviors:LocalArtworkImageBehavior.UseDefaultFallback="False"
+                   behaviors:LocalArtworkImageBehavior.Source="{Binding Player.DisplayedPlayingSong?.Cover}"
+                   behaviors:NowPlayingRemoteImageBehavior.IsEnabled="{Binding IsFoliaLatentMaterialActive}"
+                   behaviors:NowPlayingRemoteImageBehavior.Source="{Binding Player.DisplayedPlayingSong?.Cover, Converter={StaticResource RemoteImageSourceConverter}}" />
+            <controls:NativeResolutionHost>
+                <effects:SilkEffectControl x:Name="EffectSurface"
+                                           HorizontalAlignment="Stretch"
+                                           VerticalAlignment="Stretch"
+                                           ClipToBounds="True"
+                                           ClearColor="#00000000"
+                                           RenderMode="Continuous"
+                                           TargetFrameRate="60" />
+            </controls:NativeResolutionHost>
+
+            <Border x:Name="DiagnosticOverlayControl"
+                    Margin="40"
+                    Padding="18,14"
+                    MaxWidth="440"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Background="#D9141720"
+                    BorderBrush="#55FFFFFF"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    IsHitTestVisible="False">
+                <TextBlock x:Name="DiagnosticTextControl"
+                           Text="正在初始化"
+                           Foreground="White"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap" />
+            </Border>
+
+            <controls:FloatingPlayerBar x:Name="ControlBar"
+                                        Classes.immersive="{Binding IsImmersiveModeEnabled}"
+                                        Margin="0,0,0,26"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Bottom" />
+
+            <Button x:Name="SettingsButton"
+                    Classes="ThemeGearTrigger"
+                    Classes.immersive="{Binding IsImmersiveModeEnabled}"
+                    Margin="0,0,28,26"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    ToolTip.Tip="绘光 设置">
+                <Button.Flyout>
+                    <Flyout Placement="TopEdgeAlignedRight"
+                            VerticalOffset="-10">
+                        <ThemeVariantScope RequestedThemeVariant="Dark">
+                            <vela:VelaGlassCard Width="304"
+                                                CornerRadius="20"
+                                                Padding="18"
+                                                BlurRadius="44"
+                                                TintLevel="HighContrast">
+                                <StackPanel Spacing="14">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock x:Name="SettingsTitle"
+                                                   Text="主题 设置"
+                                                   FontSize="15.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#FFE8ECF3" />
+                                        <TextBlock x:Name="SettingsSubtitle"
+                                                   Text="背景材质与沉浸模式"
+                                                   FontSize="11.5"
+                                                   Foreground="#8FE8ECF3" />
+                                    </StackPanel>
+
+                                    <StackPanel x:Name="ThemeOptionsHost" Spacing="12" />
+
+                                    <Border Height="1" Background="{DynamicResource VelaGlassDividerBrush}" Margin="0,2" />
+
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Classes="SilkThemeSettingsLabel" Text="沉浸模式" />
+                                            <TextBlock Text="隐藏播放页界面，按 i 快速切换"
+                                                       FontSize="11"
+                                                       Foreground="#8FE8ECF3" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="1"
+                                                      VerticalAlignment="Center"
+                                                      IsChecked="{Binding IsImmersiveModeEnabled, Mode=TwoWay}" />
+                                    </Grid>
+                                </StackPanel>
+                            </vela:VelaGlassCard>
+                        </ThemeVariantScope>
+                    </Flyout>
+                </Button.Flyout>
+
+                <vela:VelaGlassCard Width="44"
+                                    Height="44"
+                                    CornerRadius="22"
+                                    Padding="0"
+                                    BlurRadius="36"
+                                    TintLevel="Standard">
+                    <PathIcon Data="{DynamicResource VelaIconSliders}"
+                              Foreground="#E8ECF3"
+                              Width="17"
+                              Height="17"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+                </vela:VelaGlassCard>
+            </Button>
+        </Grid>
+    </ThemeVariantScope>
+</UserControl>

@@ -1,0 +1,121 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="using:Vela.Avalonia.Controls"
+        xmlns:views="using:KaMusic.Mobile.Views">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <LinearGradientBrush x:Key="MobileAmbientTintBrush" StartPoint="0%,0%" EndPoint="80%,100%">
+            <GradientStop Offset="0" Color="#100A59F7" />
+            <GradientStop Offset="0.56" Color="#0564748B" />
+            <GradientStop Offset="1" Color="#0CF7A80A" />
+          </LinearGradientBrush>
+          <SolidColorBrush x:Key="MobileAmbientCardBrush" Color="#B3FFFFFF" />
+          <SolidColorBrush x:Key="MobileAmbientCardBorderBrush" Color="#140F172A" />
+          <SolidColorBrush x:Key="MobileAmbientPillBrush" Color="#90FFFFFF" />
+          <SolidColorBrush x:Key="MobileDetailBrush" Color="#F7F7FA" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="MobileAmbientTintBrush" Color="#1010131A" />
+          <SolidColorBrush x:Key="MobileAmbientCardBrush" Color="#14FFFFFF" />
+          <SolidColorBrush x:Key="MobileAmbientCardBorderBrush" Color="#1FFFFFFF" />
+          <SolidColorBrush x:Key="MobileAmbientPillBrush" Color="#1AFFFFFF" />
+          <SolidColorBrush x:Key="MobileDetailBrush" Color="#18191E" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <LinearGradientBrush x:Key="LikedGradient" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#FF9688" Offset="0" />
+        <GradientStop Color="#F54573" Offset="0.65" />
+        <GradientStop Color="#DB356A" Offset="1" />
+      </LinearGradientBrush>
+      <ControlTheme x:Key="{x:Type AdornerLayer}" TargetType="AdornerLayer">
+        <Setter Property="DefaultFocusAdorner">
+          <FocusAdornerTemplate>
+            <Border BorderThickness="2"
+                    BorderBrush="{DynamicResource VelaAccentBrush}"
+                    CornerRadius="10"
+                    Margin="-3"
+                    Padding="1"
+                    IsHitTestVisible="False">
+              <Border BorderThickness="1"
+                      BorderBrush="{DynamicResource VelaBackgroundBrush}"
+                      CornerRadius="8"
+                      IsHitTestVisible="False" />
+            </Border>
+          </FocusAdornerTemplate>
+        </Setter>
+      </ControlTheme>
+    </ResourceDictionary>
+  </Styles.Resources>
+  <!-- The front layer slides over a still-visible page during interactive navigation. -->
+  <Style Selector="DockPanel.mobile-detail">
+    <Setter Property="Background" Value="{DynamicResource MobileDetailBrush}" />
+  </Style>
+  <Style Selector="views|MobileMainView.playing v|VelaSafeArea.detail">
+    <Setter Property="Margin" Value="0,0,0,82" />
+  </Style>
+  <Style Selector="ScrollViewer.tab-scroll">
+    <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="VerticalScrollBarVisibility" Value="Hidden" />
+  </Style>
+  <Style Selector="StackPanel.mobile-page">
+    <Setter Property="Margin" Value="16,8,16,24" />
+    <Setter Property="Spacing" Value="14" />
+  </Style>
+  <Style Selector="StackPanel.tracks">
+    <Setter Property="Margin" Value="12,0,12,24" />
+  </Style>
+  <Style Selector="ScrollViewer.tab-scroll > StackPanel">
+    <Setter Property="Margin" Value="{DynamicResource TabContentMargin}" />
+  </Style>
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontSize" Value="{DynamicResource VelaText2xl}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.caption">
+    <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondaryBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="Border.feature">
+    <Setter Property="CornerRadius" Value="{DynamicResource VelaRadiusPanel}" />
+    <Setter Property="Padding" Value="20" />
+    <Setter Property="Background" Value="{DynamicResource VelaAccentSubtleBrush}" />
+  </Style>
+  <Style Selector="Border.sheet-header">
+    <Setter Property="CornerRadius" Value="{DynamicResource VelaMobileSheetRadius}" />
+    <Setter Property="Background" Value="{DynamicResource VelaSurfaceBrush}" />
+  </Style>
+  <Style Selector="Button.row">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="MinHeight" Value="48" />
+  </Style>
+  <Style Selector="Button.touch-min">
+    <Setter Property="MinHeight" Value="{DynamicResource VelaMobileTouchTargetMin}" />
+    <Setter Property="MinWidth" Value="{DynamicResource VelaMobileTouchTargetMin}" />
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource VelaAccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource VelaAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource VelaAccentForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ Border#PART_Border">
+    <Setter Property="Background" Value="{DynamicResource VelaAccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource VelaAccentBrush}" />
+    <Setter Property="Opacity" Value="0.91" />
+    <Setter Property="BoxShadow" Value="{DynamicResource VelaShadowResting}" />
+  </Style>
+  <Style Selector="Button.primary PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource VelaAccentForegroundBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:focus-visible /template/ Border#PART_Row">
+    <Setter Property="BorderBrush" Value="{DynamicResource VelaAccentBrush}" />
+  </Style>
+  <Style Selector="v|VelaDialogHost /template/ Grid > Grid">
+    <Setter Property="KeyboardNavigation.TabNavigation" Value="Cycle" />
+  </Style>
+  <Style Selector="v|VelaDrawerHost /template/ Grid > Grid">
+    <Setter Property="KeyboardNavigation.TabNavigation" Value="Cycle" />
+  </Style>
+</Styles>

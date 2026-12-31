@@ -1,0 +1,287 @@
+<Styles xmlns="https://github.com/avaloniaui"
+             xmlns:views="using:KugouAvaloniaPlayer.Views"
+             xmlns:vela="using:Vela.Avalonia.Controls"
+             xmlns:kc="clr-namespace:KugouAvaloniaPlayer.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:KugouAvaloniaPlayer.Controls">
+    <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="MinHeight" Value="{StaticResource VelaControlHeightSm}" /><Setter Property="MinWidth" Value="150" /><Setter Property="MaxWidth" Value="280" /></Style>
+    <Style Selector="ComboBox.FontPicker">
+        <Setter Property="ItemTemplate">
+            <DataTemplate DataType="x:String">
+                <TextBlock Text="{Binding .}" TextWrapping="Wrap"
+                           FontFamily="{Binding ., Converter={x:Static views:SettingView.FontPreview}}" />
+            </DataTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="local|SettingsRow"><Setter Property="Margin" Value="16,11" /><Setter Property="RowSpacing" Value="10" /><Setter Property="ColumnSpacing" Value="16" /><Setter Property="MinHeight" Value="38" /></Style>
+
+    <!-- Grouped cards: translucent surface over ambient shader & 16px radius. -->
+    <Style Selector="local|SettingsCard">
+        <Setter Property="CardBackground" Value="{DynamicResource KugouAmbientCardSurfaceBrush}" />
+        <Setter Property="CardBorderBrush" Value="{DynamicResource KugouAmbientCardBorderBrush}" />
+        <Setter Property="DividerBrush" Value="{DynamicResource KugouAmbientDividerBrush}" />
+        <Setter Property="Margin" Value="0,0,0,22" />
+    </Style>
+    <!-- Vertical settings rail: rounded rectangle matching SettingsCard (16px outer / 10px concentric indicator). -->
+    <Style Selector="vela|VelaDockBar#CategoryDock">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel x:Name="PART_RootStack"
+                            Orientation="Vertical"
+                            Spacing="10"
+                            VerticalAlignment="Center"
+                            ClipToBounds="False">
+                    <Border x:Name="PART_TabsShell"
+                            CornerRadius="{StaticResource KaRadiusCard}"
+                            BorderThickness="1"
+                            ClipToBounds="False">
+                        <Border CornerRadius="15" ClipToBounds="True">
+                            <Grid>
+                                <Border x:Name="PART_TabsBackdrop"
+                                        CornerRadius="15"
+                                        IsHitTestVisible="False" />
+                                <Border x:Name="PART_TabsSurface"
+                                        CornerRadius="15"
+                                        IsHitTestVisible="False" />
+                                <Grid x:Name="PART_TabsTrack" Margin="5">
+                                    <Canvas IsHitTestVisible="False">
+                                        <Border x:Name="PART_Indicator"
+                                                CornerRadius="{StaticResource KaRadiusCompact}"
+                                                Background="{DynamicResource VelaSurfaceMutedBrush}"
+                                                Opacity="0"
+                                                IsHitTestVisible="False" />
+                                    </Canvas>
+                                    <StackPanel x:Name="PART_TabsHost"
+                                                Orientation="Vertical"
+                                                Spacing="2"
+                                                VerticalAlignment="Top" />
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Border>
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="vela|VelaDockBar#CategoryDock:solid /template/ Border#PART_TabsShell">
+        <Setter Property="BorderBrush" Value="{DynamicResource KugouAmbientCardBorderBrush}" />
+    </Style>
+    <Style Selector="vela|VelaDockBar#CategoryDock:solid /template/ Border#PART_TabsSurface">
+        <Setter Property="Background" Value="{DynamicResource KugouAmbientCardSurfaceBrush}" />
+    </Style>
+    <Style Selector="vela|VelaDockBar#CategoryDock:solid /template/ Border#PART_Indicator">
+        <Setter Property="Background" Value="{DynamicResource KugouAmbientNavSelectedPillBrush}" />
+    </Style>
+    <Style Selector="TextBlock.GroupHeader">
+        <Setter Property="FontSize" Value="{StaticResource KaTextBodySm}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondaryBrush}" />
+        <Setter Property="Margin" Value="4,0,0,8" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="Grid.GroupHeader">
+        <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style Selector="Grid.GroupHeader > Button">
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="FontSize" Value="{StaticResource VelaTextXs}" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Margin" Value="0,0,0,2" />
+    </Style>
+    <Style Selector="TextBlock.RowTitle">
+        <Setter Property="FontSize" Value="{StaticResource VelaTextSm}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.RowHint">
+        <Setter Property="FontSize" Value="{StaticResource VelaTextXs}" />
+        <Setter Property="Margin" Value="0,3,0,0" />
+        <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.RowValue">
+        <Setter Property="FontSize" Value="{StaticResource KaTextBodySm}" />
+        <Setter Property="MinWidth" Value="48" />
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondaryBrush}" />
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+    <Style Selector="TextBlock.RowError">
+        <Setter Property="FontSize" Value="{StaticResource VelaTextXs}" />
+        <Setter Property="Margin" Value="16,0,16,12" />
+        <Setter Property="Foreground" Value="{DynamicResource VelaDangerBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="StackPanel.RowSlider">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="10" />
+    </Style>
+    <Style Selector="StackPanel.RowSlider > Slider, StackPanel.RowSlider > vela|VelaElasticSlider">
+        <Setter Property="Width" Value="210" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Align right-hand VelaColorPicker popups cleanly with the card's right edge. -->
+    <Style Selector="local|SettingsRow vela|VelaColorPicker[HorizontalAlignment=Right] /template/ Popup#PART_Popup[IsLightDismissEnabled=True]">
+        <Setter Property="Placement" Value="BottomEdgeAlignedRight" />
+    </Style>
+
+    <!-- Page header. -->
+    <Style Selector="Border.HeaderIconTile">
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="CornerRadius" Value="{StaticResource VelaRadiusItem}" />
+        <Setter Property="Background" Value="{DynamicResource VelaAccentSubtleBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.HeaderIconTile > PathIcon">
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Foreground" Value="{DynamicResource VelaAccentBrush}" />
+    </Style>
+
+    <!-- Keyboard shortcut chip. -->
+    <Style Selector="Button.Keycap">
+        <Setter Property="MinWidth" Value="148" />
+        <Setter Property="Padding" Value="12,5" />
+        <Setter Property="CornerRadius" Value="{StaticResource KaRadiusCompact}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource VelaGlassCardOuterHairlineBrush}" />
+        <Setter Property="Background" Value="{DynamicResource KugouAmbientControlSurfaceBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.Keycap TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource KaTextBodySm}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.Keycap:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource VelaAccentBrush}" />
+    </Style>
+
+    <!-- Small rounded label, e.g. version or membership. -->
+    <Style Selector="Border.Pill">
+        <Setter Property="CornerRadius" Value="{StaticResource VelaRadiusPill}" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="Background" Value="{DynamicResource VelaAccentSubtleBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.Pill > TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource VelaTextXs}" />
+        <Setter Property="Foreground" Value="{DynamicResource VelaAccentBrush}" />
+    </Style>
+
+    <!-- Release timeline visual language -->
+    <Style Selector="Ellipse.ReleaseTimelineDot">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="Margin" Value="0,7,0,0" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Fill" Value="{DynamicResource VelaBorderStrongBrush}" />
+    </Style>
+    <Style Selector="Ellipse.ReleaseTimelineDot.active">
+        <Setter Property="Width" Value="9" />
+        <Setter Property="Height" Value="9" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+        <Setter Property="Fill" Value="{DynamicResource VelaAccentBrush}" />
+    </Style>
+
+    <Style Selector="Border.ReleaseBadge">
+        <Setter Property="CornerRadius" Value="{StaticResource VelaRadiusPill}" />
+        <Setter Property="Padding" Value="7,2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource VelaSurfaceMutedBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseBadge > TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseBadge.latest">
+        <Setter Property="Background" Value="{DynamicResource VelaSuccessSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseBadge.latest > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource VelaSuccessBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseBadge.current">
+        <Setter Property="Background" Value="{DynamicResource VelaAccentSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseBadge.current > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource VelaAccentBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseBadge.prerelease">
+        <Setter Property="Background" Value="{DynamicResource VelaWarningSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseBadge.prerelease > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource VelaWarningBrush}" />
+    </Style>
+
+    <Style Selector="Border.ReleaseGroupTag">
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="7,2" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Background" Value="{DynamicResource VelaSurfaceMutedBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseGroupTag > TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseGroupTag.highlight">
+        <Setter Property="Background" Value="{DynamicResource VelaAccentSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseGroupTag.highlight > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource VelaAccentBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseGroupTag.breaking">
+        <Setter Property="Background" Value="{DynamicResource VelaDangerSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseGroupTag.breaking > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource VelaDangerBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseGroupTag.feature">
+        <Setter Property="Background" Value="{DynamicResource VelaSuccessSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseGroupTag.feature > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource VelaSuccessBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseGroupTag.fix">
+        <Setter Property="Background" Value="{DynamicResource VelaWarningSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseGroupTag.fix > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource VelaWarningBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseGroupTag.improvement">
+        <Setter Property="Background" Value="{DynamicResource VelaInfoSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.ReleaseGroupTag.improvement > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource VelaInfoBrush}" />
+    </Style>
+
+    <Style Selector="Button.ReleaseLink">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="6,3" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{DynamicResource VelaAccentBrush}" />
+        <Setter Property="FontSize" Value="{StaticResource VelaTextXs}" />
+    </Style>
+    <Style Selector="Button.ReleaseLink:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource VelaAccentSubtleBrush}" />
+    </Style>
+    <Style Selector="Button.ReleaseLink.subtle">
+        <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.ReleaseLink.subtle:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource VelaSurfaceMutedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+    </Style>
+
+    <Style Selector="ComboBox.SettingsCategoryPicker">
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+</Styles>

@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:kc="clr-namespace:KugouAvaloniaPlayer.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="KugouAvaloniaPlayer.Views.Settings.SettingsConfirmation" KeyboardNavigation.TabNavigation="Cycle">
+    <StackPanel Width="400" Spacing="16">
+        <TextBlock x:Name="Heading" FontSize="{StaticResource VelaTextXl}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock x:Name="Description" FontSize="{StaticResource VelaTextSm}" TextWrapping="Wrap" LineHeight="22" Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+        <Border Height="1" Background="{DynamicResource VelaBorderSubtleBrush}" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
+            <Button x:Name="CancelButton" Classes="Basic EscapeDialogCancelButton" Content="取消" MinWidth="80" />
+            <Button x:Name="ConfirmButton" Classes="Basic" MinWidth="112" Foreground="{DynamicResource VelaDangerBrush}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,161 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:assist="using:Vela.Avalonia.Primitives"
+             xmlns:vela="using:Vela.Avalonia.Controls"
+             xmlns:kc="clr-namespace:KugouAvaloniaPlayer.Controls"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KugouAvaloniaPlayer.ViewModels"
+             xmlns:behaviors="using:KugouAvaloniaPlayer.Behaviors"
+             xmlns:asyncImageLoader="clr-namespace:AsyncImageLoader;assembly=AsyncImageLoader.Avalonia"
+             x:Class="KugouAvaloniaPlayer.Controls.MultiPlaylistSelectionDialog"
+             x:Name="DialogRoot"
+             x:DataType="vm:MultiPlaylistSelectionDialogViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="ListBox.PlaylistPickerList">
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="ScrollViewer.IsScrollChainingEnabled" Value="False" />
+        </Style>
+
+        <Style Selector="ListBox.PlaylistPickerList ListBoxItem">
+            <Setter Property="Padding" Value="14,9" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="CornerRadius" Value="{StaticResource KaRadiusCompact}" />
+        </Style>
+
+        <Style Selector="vela|VelaBadge.PlaylistTypeBadge">
+            <Setter Property="Tone" Value="Neutral" />
+        </Style>
+
+        <Style Selector="vela|VelaBadge.PlaylistTypeBadge.liked">
+            <Setter Property="Tone" Value="Accent" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Width="640"
+          RowDefinitions="Auto,Auto,*,Auto">
+        <StackPanel Spacing="4"
+                    Margin="0,0,0,16">
+            <TextBlock Text="添加到歌单"
+                       FontSize="{StaticResource VelaTextXl}"
+                       FontWeight="SemiBold" />
+            <TextBlock Text="{Binding SongCount, StringFormat='将 {0} 首歌曲添加到一个或多个在线歌单'}"
+                       FontSize="{StaticResource VelaTextSm}"
+                       Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1"
+              ColumnDefinitions="*,Auto,Auto,Auto"
+              ColumnSpacing="8"
+              Margin="0,0,0,14">
+            <TextBox PlaceholderText="搜索歌单"
+                     assist:VelaAssist.LeadingIcon="{x:Static kc:KugouIcons.Search}"
+                     assist:VelaAssist.IsClearable="True"
+                     Text="{Binding FilterText}" />
+
+            <vela:VelaBadge Grid.Column="1"
+                            Tone="Neutral"
+                            IsPill="True"
+                            Content="{Binding SelectedCount, StringFormat='已选 {0} 个'}" />
+
+            <Button Grid.Column="2"
+                    Classes="secondary sm"
+                    Command="{Binding SelectAllFilteredCommand}"
+                    Content="全选当前筛选" />
+
+            <Button Grid.Column="3"
+                    Classes="ghost sm"
+                    Command="{Binding ClearSelectionCommand}"
+                    Content="清空选择" />
+        </Grid>
+
+        <Grid Grid.Row="2">
+            <vela:VelaEmptyState IsVisible="{Binding !HasFilteredPlaylists}"
+                                 Icon="{x:Static kc:KugouIcons.NavMusic}"
+                                 Title="没有找到匹配的歌单"
+                                 Description="换个关键词试试，或者先创建一个在线歌单。" />
+
+            <ListBox x:Name="PlaylistListBox"
+                     Classes="PlaylistPickerList"
+                     IsVisible="{Binding HasFilteredPlaylists}"
+                     assist:VelaListAssist.Variant="Card"
+                     assist:VelaListAssist.ShowSelectionIndicator="True"
+                     assist:VelaListAssist.ShowCheckmarks="False"
+                     SelectionMode="Multiple,Toggle"
+                     AutoScrollToSelectedItem="False"
+                     MaxHeight="360"
+                     ItemsSource="{Binding FilteredPlaylists}"
+                     SelectionChanged="OnPlaylistSelectionChanged">
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="vm:PlaylistDialogPlaylistItemViewModel">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto"
+                              ColumnSpacing="12">
+                            <CheckBox IsChecked="{Binding IsSelected}"
+                                      IsHitTestVisible="False"
+                                      VerticalAlignment="Center" />
+
+                            <Border Grid.Column="1"
+                                    Width="48"
+                                    Height="48"
+                                    CornerRadius="{StaticResource VelaRadiusItem}"
+                                    ClipToBounds="True"
+                                    BorderBrush="{DynamicResource VelaBorderSubtleBrush}"
+                                    BorderThickness="1"
+                                    Background="{DynamicResource VelaSurfaceMutedBrush}"
+                                    VerticalAlignment="Center">
+                                <Image asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={StaticResource CoverThumbnailConverter}, ConverterParameter=96}"
+                                       behaviors:ImageRenderOptions.InterpolationSource="{Binding Cover}"
+                                       Stretch="UniformToFill" />
+                            </Border>
+
+                            <StackPanel Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        Spacing="3">
+                                <TextBlock Text="{Binding Name}"
+                                           FontSize="{StaticResource VelaTextSm}"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" />
+
+                                <TextBlock Text="{Binding Subtitle}"
+                                           FontSize="{StaticResource VelaTextXs}"
+                                           Foreground="{DynamicResource VelaTextSecondaryBrush}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+
+                            <vela:VelaBadge Grid.Column="3"
+                                            Classes="PlaylistTypeBadge"
+                                            Classes.liked="{Binding IsLikedPlaylist}"
+                                            Size="Small"
+                                            IsPill="True"
+                                            Margin="8,0,0,0"
+                                            Content="{Binding BadgeText}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+
+        <Grid Grid.Row="3"
+              ColumnDefinitions="*,Auto,Auto"
+              ColumnSpacing="10"
+              Margin="0,16,0,0">
+            <TextBlock Text="{Binding SelectedCount, StringFormat='已选择 {0} 个歌单'}"
+                       FontSize="{StaticResource VelaTextSm}"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+
+            <Button Grid.Column="1"
+                    Classes="ghost md EscapeDialogCancelButton"
+                    Command="{Binding CancelCommand}"
+                    Content="取消" />
+
+            <Button Grid.Column="2"
+                    Classes="primary md"
+                    Command="{Binding ConfirmCommand}"
+                    IsEnabled="{Binding CanConfirm}"
+                    assist:VelaAssist.IsLoading="{Binding IsSubmitting}"
+                    MinWidth="140"
+                    Content="添加到所选歌单" />
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,68 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lyrics="clr-namespace:AvaloniaLyrics;assembly=AvaloniaLyrics">
+
+    <Style Selector="lyrics|LyricView">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Preset" Value="Default" />
+        <Setter Property="ActiveAnchorRatio" Value="0.5" />
+        <Setter Property="EnableAnimation" Value="False" />
+        <Setter Property="EnableStagger" Value="False" />
+        <Setter Property="EnableScale" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                    <Grid ClipToBounds="True">
+                        <ItemsPresenter>
+                            <ItemsPresenter.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <Canvas />
+                                </ItemsPanelTemplate>
+                            </ItemsPresenter.ItemsPanel>
+                        </ItemsPresenter>
+
+                        <Canvas Name="PART_SeekIndicatorLayer"
+                                IsVisible="False"
+                                IsHitTestVisible="True">
+                            <Border Name="PART_SeekIndicatorLine" Height="1"
+                                    Background="#45FFFFFF" IsHitTestVisible="False" />
+                            <Border Name="PART_SeekIndicatorPanel">
+                                <Button Name="PART_SeekIndicatorButton"
+                                        MinWidth="0" MinHeight="36" Padding="12,0"
+                                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                        CornerRadius="18" Background="#CC14141C"
+                                        BorderBrush="#38FFFFFF" BorderThickness="1"
+                                        Cursor="Hand" ToolTip.Tip="跳转到此行" AutomationProperties.Name="跳转到此行">
+                                    <Button.Template>
+                                        <ControlTemplate>
+                                            <ContentPresenter Name="PART_ContentPresenter"
+                                                              Background="{TemplateBinding Background}"
+                                                              BorderBrush="{TemplateBinding BorderBrush}"
+                                                              BorderThickness="{TemplateBinding BorderThickness}"
+                                                              CornerRadius="{TemplateBinding CornerRadius}"
+                                                              Padding="{TemplateBinding Padding}"
+                                                              Content="{TemplateBinding Content}"
+                                                              HorizontalContentAlignment="Center"
+                                                              VerticalContentAlignment="Center" />
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                    <StackPanel Orientation="Horizontal" Spacing="8" IsHitTestVisible="False">
+                                        <TextBlock Name="PART_SeekIndicatorTime" VerticalAlignment="Center"
+                                                   Foreground="White" FontSize="13" FontWeight="SemiBold"
+                                                   FontFeatures="+tnum" Text="00:00" />
+                                        <PathIcon Data="M1,1 Q1,0 2,0.5 L12,6 Q13,6.5 12,7 L2,12.5 Q1,13 1,12 Z"
+                                                  Width="11" Height="13" VerticalAlignment="Center" Foreground="White" />
+                                    </StackPanel>
+                                </Button>
+                            </Border>
+                        </Canvas>
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

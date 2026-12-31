@@ -1,0 +1,79 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <StreamGeometry x:Key="BatchIcon">M1 4H21V6H1ZM1 11H14V13H1ZM1 18H10V20H1ZM12 18L13.5 16.5L16.5 19.5L22 13.5L23.5 15L16.5 22.5Z</StreamGeometry>
+    <LinearGradientBrush x:Key="DetailScrim" StartPoint="0%,0%" EndPoint="24%,100%">
+      <GradientStop Color="#A70F0C20" Offset="0" />
+      <GradientStop Color="#89141124" Offset="0.58" />
+      <GradientStop Color="#9B151123" Offset="1" />
+    </LinearGradientBrush>
+  </Styles.Resources>
+  <StyleInclude Source="avares://KaMusic.Mobile/Controls/Core/CoreStyles.axaml" />
+  <Style Selector="Button.tool">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="44" />
+    <Setter Property="MinWidth" Value="{DynamicResource VelaMobileTouchTargetMin}" />
+    <Setter Property="MinHeight" Value="{DynamicResource VelaMobileTouchTargetMin}" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="Button.overlay">
+    <Setter Property="Background" Value="#24FFFFFF" />
+    <Setter Property="BorderBrush" Value="#30FFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.overlay PathIcon">
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="TextBlock.overlay-title">
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="Margin" Value="8,0" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Grid.immersive-top.scrolled Button.overlay">
+    <Setter Property="Background" Value="{DynamicResource VelaMobileChromeTintBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource MobileAmbientCardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+  </Style>
+  <Style Selector="Grid.immersive-top.scrolled Button.overlay /template/ Border#PART_Border">
+    <Setter Property="BoxShadow" Value="{DynamicResource VelaShadowResting}" />
+  </Style>
+  <Style Selector="Grid.immersive-top.scrolled Button.overlay PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+  </Style>
+  <Style Selector="Grid.immersive-top.scrolled TextBlock.overlay-title">
+    <Setter Property="Foreground" Value="{DynamicResource VelaForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.pill">
+    <Setter Property="Height" Value="44" />
+    <Setter Property="MinHeight" Value="{DynamicResource VelaMobileTouchTargetMin}" />
+    <Setter Property="MinWidth" Value="{DynamicResource VelaMobileTouchTargetMin}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource VelaRadiusPill}" />
+    <Setter Property="Background" Value="#26FFFFFF" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="5,0" />
+  </Style>
+  <Style Selector="Button.pill StackPanel">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="6" />
+  </Style>
+  <Style Selector="Button.pill TextBlock">
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.pill PathIcon">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+</Styles>

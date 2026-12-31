@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:vela="using:Vela.Avalonia.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:KugouAvaloniaPlayer.ViewModels" xmlns:localControls="using:KugouAvaloniaPlayer.Controls" x:Class="KugouAvaloniaPlayer.Views.Settings.TaskbarLyricsSection" x:Name="UserRoot" x:DataType="vm:SettingViewModel">
+    <StackPanel>
+        <TextBlock Classes="GroupHeader" Text="常规" />
+        <localControls:SettingsCard>
+            <localControls:SettingsRow ColumnDefinitions="*,Auto">
+                <StackPanel>
+                    <TextBlock Classes="RowTitle" Text="显示任务栏歌词" />
+                    <TextBlock Classes="RowHint" Text="在任务栏空白处显示当前歌词。" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding EnableTaskbarLyrics, Mode=TwoWay}" />
+            </localControls:SettingsRow>
+            <localControls:SettingsRow ColumnDefinitions="*,Auto" IsEnabled="{Binding EnableTaskbarLyrics}">
+                <StackPanel>
+                    <TextBlock Classes="RowTitle" Text="显示翻译" />
+                    <TextBlock Classes="RowHint" Text="关闭后放大主歌词。" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding TaskbarLyricsShowTranslation, Mode=TwoWay}" />
+            </localControls:SettingsRow>
+            <localControls:SettingsRow ColumnDefinitions="*,Auto" IsEnabled="{Binding EnableTaskbarLyrics}">
+                <TextBlock Classes="RowTitle" Text="对齐方式" />
+                <ComboBox Classes="sm" Grid.Column="1" ItemsSource="{Binding TaskbarLyricAlignmentOptions}" SelectedItem="{Binding TaskbarSelectedLyricAlignment}" />
+            </localControls:SettingsRow>
+            <localControls:SettingsRow ColumnDefinitions="*,Auto" IsEnabled="{Binding EnableTaskbarLyrics}">
+                <StackPanel>
+                    <TextBlock Classes="RowTitle" Text="水平微调" />
+                    <TextBlock Classes="RowHint" Text="负值左移，正值右移；方向键每次调整 1 像素。" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Classes="RowSlider">
+                    <vela:VelaElasticSlider Classes="Inline" Minimum="-200" Maximum="200" Step="1" ValueSuffix=" px" Value="{Binding TaskbarLyricsHorizontalOffset, Mode=TwoWay}" />
+                    <TextBlock Classes="RowValue" Text="{Binding TaskbarLyricsHorizontalOffset, StringFormat={}{0} px}" />
+                </StackPanel>
+            </localControls:SettingsRow>
+        </localControls:SettingsCard>
+
+        <TextBlock Classes="GroupHeader" Text="文字" />
+        <localControls:SettingsCard IsEnabled="{Binding EnableTaskbarLyrics}">
+            <localControls:SettingsRow ColumnDefinitions="*,Auto">
+                <TextBlock Classes="RowTitle" Text="字体" />
+                <ComboBox Classes="sm FontPicker" Grid.Column="1" ItemsSource="{Binding LyricFontFamilyOptions}" SelectedItem="{Binding TaskbarSelectedLyricFontFamily}" />
+            </localControls:SettingsRow>
+            <localControls:SettingsRow ColumnDefinitions="*,Auto">
+                <StackPanel>
+                    <TextBlock Classes="RowTitle" Text="字号" />
+                    <TextBlock Classes="RowHint" Text="隐藏翻译时自动放大。" />
+                </StackPanel>
+                <ComboBox Classes="sm" Grid.Column="1" ItemsSource="{Binding TaskbarLyricFontSizeOptions}" SelectedItem="{Binding TaskbarLyricsFontSize}" />
+            </localControls:SettingsRow>
+        </localControls:SettingsCard>
+
+        <Grid Classes="GroupHeader" ColumnDefinitions="*,Auto">
+            <TextBlock Classes="GroupHeader" Text="颜色" />
+            <Button Grid.Column="1" Classes="Basic" Content="恢复默认" Command="{Binding ResetTaskbarLyricsAppearanceCommand}" IsEnabled="{Binding EnableTaskbarLyrics}" />
+        </Grid>
+        <localControls:SettingsCard IsEnabled="{Binding EnableTaskbarLyrics}">
+            <localControls:SettingsRow ColumnDefinitions="*,Auto">
+                <StackPanel>
+                    <TextBlock Classes="RowTitle" Text="未播放颜色" />
+                    <TextBlock Classes="RowHint" Text="同时用于翻译。" />
+                </StackPanel>
+                <vela:VelaColorPicker x:Name="UnplayedColorPicker"
+                                      Grid.Column="1"
+                                      Label="未播放"
+                                      SelectedColor="{Binding TaskbarUnplayedColor, Mode=TwoWay}"
+                                      ShowAlpha="True"
+                                      ShowContrast="False" />
+            </localControls:SettingsRow>
+            <localControls:SettingsRow ColumnDefinitions="*,Auto">
+                <TextBlock Classes="RowTitle" Text="已播放颜色" />
+                <vela:VelaColorPicker x:Name="PlayedColorPicker"
+                                      Grid.Column="1"
+                                      Label="已播放"
+                                      SelectedColor="{Binding TaskbarPlayedColor, Mode=TwoWay}"
+                                      ShowAlpha="True"
+                                      ShowContrast="False" />
+            </localControls:SettingsRow>
+        </localControls:SettingsCard>
+    </StackPanel>
+</UserControl>

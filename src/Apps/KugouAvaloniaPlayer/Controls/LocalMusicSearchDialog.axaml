@@ -1,0 +1,328 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:assist="using:Vela.Avalonia.Primitives"
+             xmlns:vela="using:Vela.Avalonia.Controls"
+             xmlns:kc="clr-namespace:KugouAvaloniaPlayer.Controls"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KugouAvaloniaPlayer.ViewModels"
+             xmlns:behaviors="using:KugouAvaloniaPlayer.Behaviors"
+             xmlns:asyncImageLoader="clr-namespace:AsyncImageLoader;assembly=AsyncImageLoader.Avalonia"
+             x:Class="KugouAvaloniaPlayer.Controls.LocalMusicSearchDialog"
+             x:Name="SearchDialogRoot"
+             x:DataType="vm:LocalMusicSearchDialogViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="ListBox.LocalMusicSearchList">
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="ScrollViewer.IsScrollChainingEnabled" Value="False" />
+        </Style>
+
+        <Style Selector="ListBox.NestedPlaylistList ListBoxItem">
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="CornerRadius" Value="{StaticResource KaRadiusSm}" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+
+        <Style Selector="Button.ExpandSongHeader">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="{StaticResource KaRadiusCompact}" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.ExpandSongHeader /template/ Border#PART_StateLayer">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Button.ExpandSongHeader:pointerover">
+            <Setter Property="Background" Value="{DynamicResource VelaSurfaceMutedBrush}" />
+        </Style>
+
+        <Style Selector="Button.ExpandSongHeader PathIcon.ExpansionIcon">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.ExpandSongHeader PathIcon.Collapsed">
+            <Setter Property="RenderTransform" Value="rotate(0deg)" />
+        </Style>
+        <!-- Expand toggle chevron rotation -->
+        <Style Selector="Button.ExpandSongHeader PathIcon.Expanded">
+            <Setter Property="RenderTransform" Value="rotate(90deg)" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Width="840"
+          MaxHeight="680"
+          RowDefinitions="Auto,Auto,*,Auto">
+        <StackPanel Spacing="4"
+                    Margin="0,0,0,16">
+            <TextBlock Text="搜索本地歌曲"
+                       FontSize="{StaticResource VelaTextXl}"
+                       FontWeight="SemiBold" />
+            <TextBlock Text="搜索已加入本地音乐库歌单的全部歌曲"
+                       FontSize="{StaticResource VelaTextSm}"
+                       Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1"
+              ColumnDefinitions="*,Auto"
+              ColumnSpacing="10"
+              Margin="0,0,0,16">
+            <TextBox x:Name="SearchBox"
+                     PlaceholderText="搜索歌曲、歌手、专辑或歌单"
+                     assist:VelaAssist.LeadingIcon="{x:Static kc:KugouIcons.Search}"
+                     assist:VelaAssist.IsClearable="True"
+                     Text="{Binding SearchText}"
+                     behaviors:InteractionBehaviors.EnterKeyCommand="{Binding SearchCommand}" />
+
+            <Button Grid.Column="1"
+                    Classes="primary md"
+                    Command="{Binding SearchCommand}"
+                    assist:VelaAssist.IsLoading="{Binding IsSearching}"
+                    MinWidth="84"
+                    Content="搜索" />
+        </Grid>
+
+        <Grid Grid.Row="2">
+            <vela:VelaEmptyState IsVisible="{Binding ShowPromptState}"
+                                 Icon="{x:Static kc:KugouIcons.Search}"
+                                 Title="搜索本地音乐库"
+                                 Description="输入关键词后按 Enter 或点击搜索按钮。" />
+
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="10"
+                        Margin="0,24"
+                        IsVisible="{Binding IsSearching}">
+                <kc:KugouLoading Width="36"
+                                 Height="36"
+                                 HorizontalAlignment="Center" />
+                <TextBlock Text="正在搜索本地音乐库..."
+                           FontSize="{StaticResource VelaTextSm}"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+            </StackPanel>
+
+            <vela:VelaEmptyState IsVisible="{Binding ShowEmptyState}"
+                                 Icon="{x:Static kc:KugouIcons.NavMusic}"
+                                 Title="没有找到匹配的歌曲"
+                                 Description="换个关键词试试。" />
+
+            <vela:VelaEmptyState IsVisible="{Binding HasError}"
+                                 Icon="{x:Static kc:KugouIcons.Search}"
+                                 Title="搜索失败"
+                                 Description="{Binding ErrorMessage}">
+                <Button Classes="secondary sm"
+                        Command="{Binding SearchCommand}"
+                        Content="重试" />
+            </vela:VelaEmptyState>
+
+            <Grid RowDefinitions="Auto,*"
+                  IsVisible="{Binding HasResults}">
+                <Border Padding="16,0,16,8">
+                    <Grid ColumnDefinitions="24,48,*,150,48"
+                          ColumnSpacing="12">
+                        <TextBlock Grid.Column="2"
+                                   Text="歌曲"
+                                   FontSize="{StaticResource VelaTextXs}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                        <TextBlock Grid.Column="3"
+                                   Text="专辑"
+                                   FontSize="{StaticResource VelaTextXs}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                        <TextBlock Grid.Column="4"
+                                   Text="时长"
+                                   HorizontalAlignment="Right"
+                                   FontSize="{StaticResource VelaTextXs}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                    </Grid>
+                </Border>
+
+                <ListBox Grid.Row="1"
+                         Classes="LocalMusicSearchList"
+                         assist:VelaListAssist.Variant="Plain"
+                         assist:VelaListAssist.ShowSelectionIndicator="False"
+                         assist:VelaListAssist.ShowCheckmarks="False"
+                         ItemsSource="{Binding Results}"
+                         MaxHeight="440">
+                    <ListBox.ItemContainerTheme>
+                        <ControlTheme TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0,0,0,8" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                            <Setter Property="Template">
+                                <ControlTemplate>
+                                    <ContentPresenter Content="{TemplateBinding Content}"
+                                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      Padding="{TemplateBinding Padding}"
+                                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                </ControlTemplate>
+                            </Setter>
+                        </ControlTheme>
+                    </ListBox.ItemContainerTheme>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="vm:GroupedSearchResultItemViewModel">
+                            <Border CornerRadius="{StaticResource KaRadiusCard}"
+                                    Padding="6"
+                                    BorderBrush="{DynamicResource VelaBorderBrush}"
+                                    BorderThickness="1"
+                                    Background="{DynamicResource VelaSurfaceBrush}">
+                                <StackPanel Spacing="0">
+                                    <!-- Row 0: Song info + expand toggle -->
+                                    <Button Classes="ExpandSongHeader"
+                                            Command="{Binding ToggleExpandCommand}">
+                                        <Grid ColumnDefinitions="24,48,*,150,48"
+                                              ColumnSpacing="12">
+                                            <PathIcon Classes.ExpansionIcon="True"
+                                                      Classes.Collapsed="{Binding !IsExpanded}"
+                                                      Classes.Expanded="{Binding IsExpanded}"
+                                                      Data="{x:Static kc:KugouIcons.ChevronRight}"
+                                                      Foreground="{DynamicResource VelaTextSecondaryBrush}"
+                                                      Width="14"
+                                                      Height="14"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center" />
+
+                                            <Border Grid.Column="1"
+                                                    Width="48"
+                                                    Height="48"
+                                                    CornerRadius="{StaticResource KaRadiusSm}"
+                                                    ClipToBounds="True"
+                                                    BorderBrush="{DynamicResource VelaBorderSubtleBrush}"
+                                                    BorderThickness="1"
+                                                    Background="{DynamicResource VelaSurfaceMutedBrush}">
+                                                <Image asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={StaticResource CoverThumbnailConverter}, ConverterParameter=96}"
+                                                       behaviors:ImageRenderOptions.InterpolationSource="{Binding Cover}"
+                                                       Stretch="UniformToFill" />
+                                            </Border>
+
+                                            <StackPanel Grid.Column="2"
+                                                        VerticalAlignment="Center"
+                                                        Spacing="3">
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontSize="{StaticResource VelaTextSm}"
+                                                           FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Artist}"
+                                                           FontSize="{StaticResource VelaTextXs}"
+                                                           Foreground="{DynamicResource VelaTextSecondaryBrush}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+
+                                            <TextBlock Grid.Column="3"
+                                                       Text="{Binding Album}"
+                                                       FontSize="{StaticResource VelaTextXs}"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource VelaTextSecondaryBrush}"
+                                                       TextTrimming="CharacterEllipsis" />
+
+                                            <TextBlock Grid.Column="4"
+                                                       Text="{Binding DurationSeconds, Converter={StaticResource SecondsToTimeConverter}}"
+                                                       FontSize="{StaticResource VelaTextXs}"
+                                                       FontFeatures="+tnum"
+                                                       HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource VelaTextMutedBrush}" />
+                                        </Grid>
+                                    </Button>
+
+                                    <!-- Row 1: Expandable playlist list -->
+                                    <Grid IsVisible="{Binding IsExpanded}"
+                                          Margin="34,6,6,4">
+                                        <StackPanel IsVisible="{Binding IsLoadingPlaylists}"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    Orientation="Horizontal"
+                                                    Spacing="8"
+                                                    Margin="8">
+                                            <kc:KugouLoading Width="18"
+                                                             Height="18"
+                                                             VerticalAlignment="Center" />
+                                            <TextBlock Text="正在加载所在歌单..."
+                                                       FontSize="{StaticResource VelaTextXs}"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                                        </StackPanel>
+
+                                        <ListBox Classes="NestedPlaylistList"
+                                                 assist:VelaListAssist.Variant="Inset"
+                                                 assist:VelaListAssist.ShowSelectionIndicator="False"
+                                                 assist:VelaListAssist.ShowCheckmarks="False"
+                                                 SelectionMode="Single"
+                                                 ItemsSource="{Binding Playlists}"
+                                                 IsVisible="{Binding !IsLoadingPlaylists}"
+                                                 Tapped="OnNestedPlaylistTapped"
+                                                 DoubleTapped="OnNestedPlaylistTapped"
+                                                 behaviors:InteractionBehaviors.EnterKeyCommand="{Binding OpenPlaylistCommand}"
+                                                 behaviors:InteractionBehaviors.EnterKeyCommandParameter="{Binding $self.SelectedItem}">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate DataType="vm:PlaylistSummaryItem">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto"
+                                                          ColumnSpacing="10">
+                                                        <Border Width="36"
+                                                                Height="36"
+                                                                CornerRadius="{StaticResource KaRadiusSm}"
+                                                                ClipToBounds="True"
+                                                                BorderBrush="{DynamicResource VelaBorderSubtleBrush}"
+                                                                BorderThickness="1"
+                                                                Background="{DynamicResource VelaSurfaceBrush}">
+                                                            <Image asyncImageLoader:ImageLoader.Source="{Binding PlaylistCover, Converter={StaticResource CoverThumbnailConverter}, ConverterParameter=96}"
+                                                                   Stretch="UniformToFill" />
+                                                        </Border>
+
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding PlaylistName}"
+                                                                   FontSize="{StaticResource VelaTextSm}"
+                                                                   FontWeight="Medium"
+                                                                   VerticalAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis" />
+
+                                                        <PathIcon Grid.Column="2"
+                                                                  Data="{x:Static kc:KugouIcons.ChevronRight}"
+                                                                  Width="14"
+                                                                  Height="14"
+                                                                  Foreground="{DynamicResource VelaTextMutedBrush}"
+                                                                  VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Grid>
+
+        <Grid Grid.Row="3"
+              ColumnDefinitions="*,Auto"
+              Margin="0,16,0,0">
+            <TextBlock Text="{Binding Results.Count, StringFormat='找到 {0} 条结果'}"
+                       FontSize="{StaticResource VelaTextSm}"
+                       IsVisible="{Binding HasResults}"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+
+            <Button Grid.Column="1"
+                    Classes="ghost md EscapeDialogCancelButton"
+                    Command="{Binding CancelCommand}"
+                    Content="关闭" />
+        </Grid>
+    </Grid>
+</UserControl>

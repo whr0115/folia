@@ -1,0 +1,172 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:assist="using:Vela.Avalonia.Primitives"
+             xmlns:vela="using:Vela.Avalonia.Controls"
+             xmlns:kc="clr-namespace:KugouAvaloniaPlayer.Controls"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KugouAvaloniaPlayer.ViewModels"
+             xmlns:behaviors="using:KugouAvaloniaPlayer.Behaviors"
+             xmlns:asyncImageLoader="clr-namespace:AsyncImageLoader;assembly=AsyncImageLoader.Avalonia"
+             x:Class="KugouAvaloniaPlayer.Controls.SongBatchActionDialog"
+             x:DataType="vm:SongBatchActionDialogViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="ListBox.BatchSelectionList">
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="ScrollViewer.IsScrollChainingEnabled" Value="False" />
+        </Style>
+
+        <Style Selector="ListBox.BatchSelectionList ListBoxItem">
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="CornerRadius" Value="{StaticResource KaRadiusCompact}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Width="840"
+          MaxHeight="680"
+          RowDefinitions="Auto,Auto,*,Auto">
+        <StackPanel Spacing="4"
+                    Margin="0,0,0,16">
+            <TextBlock Text="批量操作"
+                       FontSize="{StaticResource VelaTextXl}"
+                       FontWeight="SemiBold" />
+            <TextBlock Text="{Binding TotalSongCount, StringFormat='当前详情页已加载 {0} 首歌曲，可搜索并多选后执行操作'}"
+                       FontSize="{StaticResource VelaTextSm}"
+                       Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1"
+              ColumnDefinitions="*,Auto,Auto,Auto"
+              ColumnSpacing="8"
+              Margin="0,0,0,14">
+            <TextBox PlaceholderText="搜索歌曲、歌手或专辑"
+                     assist:VelaAssist.LeadingIcon="{x:Static kc:KugouIcons.Search}"
+                     assist:VelaAssist.IsClearable="True"
+                     Text="{Binding FilterText}" />
+
+            <vela:VelaBadge Grid.Column="1"
+                            Tone="Neutral"
+                            IsPill="True"
+                            Content="{Binding SelectedCount, StringFormat='已选 {0} 首'}" />
+
+            <Button Grid.Column="2"
+                    Classes="secondary sm"
+                    Command="{Binding SelectAllFilteredCommand}"
+                    Content="全选当前筛选" />
+
+            <Button Grid.Column="3"
+                    Classes="ghost sm"
+                    Command="{Binding ClearSelectionCommand}"
+                    Content="清空选择" />
+        </Grid>
+
+        <Grid Grid.Row="2">
+            <vela:VelaEmptyState IsVisible="{Binding !HasFilteredSongs}"
+                                 Icon="{x:Static kc:KugouIcons.NavMusic}"
+                                 Title="没有找到匹配的歌曲"
+                                 Description="换个关键词试试。" />
+
+            <ListBox x:Name="SongListBox"
+                     Classes="BatchSelectionList"
+                     IsVisible="{Binding HasFilteredSongs}"
+                     assist:VelaListAssist.Variant="Card"
+                     assist:VelaListAssist.ShowSelectionIndicator="True"
+                     assist:VelaListAssist.ShowCheckmarks="False"
+                     SelectionMode="Multiple,Toggle"
+                     AutoScrollToSelectedItem="False"
+                     ItemsSource="{Binding FilteredSongs}"
+                     MaxHeight="440"
+                     SelectionChanged="OnSongSelectionChanged">
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="vm:SelectableSongItemViewModel">
+                        <Grid ColumnDefinitions="Auto,Auto,*,160,56"
+                              ColumnSpacing="12">
+                            <CheckBox IsChecked="{Binding IsSelected}"
+                                      IsHitTestVisible="False"
+                                      VerticalAlignment="Center" />
+
+                            <Border Grid.Column="1"
+                                    Width="44"
+                                    Height="44"
+                                    CornerRadius="{StaticResource KaRadiusSm}"
+                                    ClipToBounds="True"
+                                    BorderBrush="{DynamicResource VelaBorderSubtleBrush}"
+                                    BorderThickness="1"
+                                    Background="{DynamicResource VelaSurfaceMutedBrush}"
+                                    VerticalAlignment="Center">
+                                <Image asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={StaticResource CoverThumbnailConverter}, ConverterParameter=96}"
+                                       behaviors:ImageRenderOptions.InterpolationSource="{Binding Cover}"
+                                       Stretch="UniformToFill" />
+                            </Border>
+
+                            <StackPanel Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        Spacing="3">
+                                <TextBlock Text="{Binding Name}"
+                                           FontSize="{StaticResource VelaTextSm}"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Singer}"
+                                           FontSize="{StaticResource VelaTextXs}"
+                                           Foreground="{DynamicResource VelaTextSecondaryBrush}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="3"
+                                       Text="{Binding AlbumName}"
+                                       FontSize="{StaticResource VelaTextXs}"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource VelaTextSecondaryBrush}"
+                                       TextTrimming="CharacterEllipsis" />
+
+                            <TextBlock Grid.Column="4"
+                                       Text="{Binding DurationSeconds, Converter={StaticResource SecondsToTimeConverter}}"
+                                       FontSize="{StaticResource VelaTextXs}"
+                                       FontFeatures="+tnum"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Right"
+                                       Foreground="{DynamicResource VelaTextMutedBrush}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+
+        <Grid Grid.Row="3"
+              ColumnDefinitions="*,Auto,Auto,Auto,Auto"
+              ColumnSpacing="10"
+              Margin="0,16,0,0">
+            <TextBlock Text="{Binding SelectedCount, StringFormat='已选择 {0} 首歌曲'}"
+                       FontSize="{StaticResource VelaTextSm}"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+
+            <Button Grid.Column="1"
+                    Classes="ghost md EscapeDialogCancelButton"
+                    Command="{Binding CancelCommand}"
+                    Content="取消" />
+
+            <Button Grid.Column="2"
+                    Classes="secondary md"
+                    Command="{Binding AddToQueueCommand}"
+                    IsEnabled="{Binding CanExecuteBatchActions}"
+                    Content="添加到播放列表" />
+
+            <Button Grid.Column="3"
+                    Classes="secondary md"
+                    Command="{Binding AddToPlaylistCommand}"
+                    IsVisible="{Binding AllowAddToPlaylist}"
+                    IsEnabled="{Binding CanExecuteBatchActions}"
+                    assist:VelaAssist.IsLoading="{Binding IsSubmitting}"
+                    MinWidth="108"
+                    Content="添加到歌单" />
+
+            <Button Grid.Column="4"
+                    Classes="primary md"
+                    Command="{Binding PlaySelectedCommand}"
+                    IsEnabled="{Binding CanExecuteBatchActions}"
+                    Content="直接播放" />
+        </Grid>
+    </Grid>
+</UserControl>

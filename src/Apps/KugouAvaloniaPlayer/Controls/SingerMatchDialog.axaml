@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:behaviors="using:KugouAvaloniaPlayer.Behaviors"
+             xmlns:assist="using:Vela.Avalonia.Primitives"
+             xmlns:kc="clr-namespace:KugouAvaloniaPlayer.Controls"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KugouAvaloniaPlayer.ViewModels"
+             xmlns:models="using:KuGou.Net.Abstractions.Models"
+             xmlns:asyncImageLoader="clr-namespace:AsyncImageLoader;assembly=AsyncImageLoader.Avalonia"
+             x:Class="KugouAvaloniaPlayer.Controls.SingerMatchDialog"
+             x:DataType="vm:SingerMatchDialogViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="ListBox.SingerMatch">
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="ScrollViewer.IsScrollChainingEnabled" Value="False" />
+        </Style>
+
+        <Style Selector="ListBox.SingerMatch ListBoxItem">
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="CornerRadius" Value="{StaticResource KaRadiusCompact}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto"
+          MinWidth="380"
+          MaxWidth="480">
+        <!-- 标题 -->
+        <TextBlock Text="{Binding Title}"
+                   FontSize="{StaticResource VelaTextXl}"
+                   FontWeight="SemiBold"
+                   Margin="0,0,0,14" />
+
+        <!-- 歌手列表 -->
+        <ListBox Grid.Row="1"
+                 Classes="SingerMatch"
+                 assist:VelaListAssist.Variant="Card"
+                 assist:VelaListAssist.ShowSelectionIndicator="False"
+                 assist:VelaListAssist.ShowCheckmarks="False"
+                 SelectionMode="Single"
+                 ItemsSource="{Binding Results}"
+                 MaxHeight="400"
+                 Tapped="OnSingerTapped"
+                 DoubleTapped="OnSingerTapped"
+                 behaviors:InteractionBehaviors.EnterKeyCommand="{Binding SelectCommand}"
+                 behaviors:InteractionBehaviors.EnterKeyCommandParameter="{Binding $self.SelectedItem}">
+            <ListBox.ItemTemplate>
+                <DataTemplate DataType="models:SearchAuthorItem">
+                    <Grid ColumnDefinitions="Auto,*,Auto"
+                          ColumnSpacing="12">
+                        <!-- 歌手头像（圆形裁剪） -->
+                        <Border Grid.Column="0"
+                                Width="44"
+                                Height="44"
+                                CornerRadius="{StaticResource VelaRadiusPill}"
+                                ClipToBounds="True"
+                                BorderBrush="{DynamicResource VelaBorderSubtleBrush}"
+                                BorderThickness="1"
+                                Background="{DynamicResource VelaSurfaceMutedBrush}">
+                            <Image Width="44"
+                                   Height="44"
+                                   Stretch="UniformToFill"
+                                   asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={StaticResource CoverThumbnailConverter}, ConverterParameter=96}" />
+                        </Border>
+
+                        <!-- 歌手信息 -->
+                        <StackPanel Grid.Column="1"
+                                    Spacing="2"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}"
+                                       FontSize="{StaticResource VelaTextSm}"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding AudioCount, StringFormat='{}{0} 首'}"
+                                       FontSize="{StaticResource VelaTextXs}"
+                                       Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                        </StackPanel>
+
+                        <PathIcon Grid.Column="2"
+                                  Data="{x:Static kc:KugouIcons.ChevronRight}"
+                                  Width="14"
+                                  Height="14"
+                                  Foreground="{DynamicResource VelaTextMutedBrush}"
+                                  VerticalAlignment="Center" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- 关闭按钮 -->
+        <Button Grid.Row="2"
+                Classes="ghost md EscapeDialogCancelButton"
+                Command="{Binding CancelCommand}"
+                HorizontalAlignment="Right"
+                Margin="0,14,0,0"
+                Content="关闭" />
+    </Grid>
+</UserControl>

@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KugouAvaloniaPlayer.ViewModels"
+             xmlns:core="using:KaMusic.Mobile.Controls.Core"
+             xmlns:v="using:Vela.Avalonia.Controls"
+             x:Class="KaMusic.Mobile.Views.Core.MobileRankView" x:DataType="vm:RankViewModel">
+  <UserControl.Styles>
+    <StyleInclude Source="avares://KaMusic.Mobile/Controls/Core/CoreStyles.axaml" />
+  </UserControl.Styles>
+  <Grid>
+    <Grid RowDefinitions="Auto,Auto,*" Margin="12,8,12,0">
+      <core:MobileErrorBanner x:Name="RankErrorBanner" IsVisible="{Binding HasLoadError}" Margin="4,0,4,10"
+                              Title="{Binding LoadErrorTitle}" Message="{Binding LoadErrorMessage}" RetryText="重试"
+                              RetryCommand="{Binding LoadAllRanksCommand}"
+                              RetryClicked="OnErrorBannerRetry" />
+      <ScrollViewer Grid.Row="1" Classes="shelf" Margin="4,0,4,12" IsVisible="{Binding !!RankSections.Count}">
+        <v:VelaSegmentedControl x:Name="RankCategories" ItemsSource="{Binding RankSections}"
+                                SelectionMode="AlwaysSelected" SelectedIndex="0">
+          <v:VelaSegmentedControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:RankSection">
+              <TextBlock Text="{Binding Title}" />
+            </DataTemplate>
+          </v:VelaSegmentedControl.ItemTemplate>
+        </v:VelaSegmentedControl>
+      </ScrollViewer>
+      <ScrollViewer Grid.Row="2">
+        <ItemsControl Classes="tiles" ItemsSource="{Binding #RankCategories.((vm:RankSection)SelectedItem).Items}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:RankItem">
+              <core:MobilePlaylistCard Margin="6,4,6,12" Title="{Binding Name}" Artwork="{Binding Cover}"
+                                       Command="{Binding $parent[ItemsControl].((vm:RankViewModel)DataContext).OpenRankCommand}"
+                                       CommandParameter="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+      <Grid Grid.Row="2" IsVisible="{Binding !RankSections.Count}">
+        <v:VelaSkeleton Height="152" CornerRadius="18" VerticalAlignment="Top" IsLoading="{Binding LoadAllRanksCommand.IsRunning}"
+                        IsVisible="{Binding LoadAllRanksCommand.IsRunning}" />
+        <v:VelaEmptyState Title="暂无榜单" Description="请检查网络连接后重试" IsVisible="{Binding !LoadAllRanksCommand.IsRunning}">
+          <v:VelaEmptyState.ActionContent>
+            <Button Classes="secondary touch" Content="重新加载" Command="{Binding LoadAllRanksCommand}" />
+          </v:VelaEmptyState.ActionContent>
+        </v:VelaEmptyState>
+      </Grid>
+    </Grid>
+  </Grid>
+</UserControl>

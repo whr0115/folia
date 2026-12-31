@@ -1,244 +1,394 @@
-# Folia
+<div align="center">
+  <img src="src/Apps/KugouAvaloniaPlayer/Assets/ka-logo.png" alt="KA Music Logo" width="128" />
 
-一个安卓音乐播放器，主要想把歌词做好看：逐字跟唱的歌词、会动的歌词壁纸，还有贴在状态栏那一行的歌词。
+  <h1>KA Music</h1>
 
-上游不维护了，这个分支我自己接着改。装上就能用，不用搭服务器，也不用登我的账号。网易云、QQ 音乐、酷狗扫码登录之后，搜歌、歌单、歌词、封面都是 App 自己去找官方要的，不经过别人的中转。没填 AI 的 Key 就只有「AI 生成主题」用不了，听歌不受影响。
+  <p>
+    <a href="https://dotnet.microsoft.com"><img src="https://img.shields.io/badge/.NET-10.0-blue.svg" alt=".NET 10.0" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License: MIT" /></a>
+    <a href="https://github.com/Linsxyx/KugouMusic.NET/releases"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-brightgreen.svg" alt="Platform" /></a>
+    <a href="https://github.com/Linsxyx/KugouMusic.NET/releases"><img src="https://img.shields.io/github/v/release/Linsxyx/KugouMusic.NET" alt="Release" /></a>
+    <a href="https://github.com/Linsxyx/KugouMusic.NET/releases"><img src="https://img.shields.io/github/downloads/Linsxyx/KugouMusic.NET/total?label=download" alt="Downloads" /></a>
+    <a href="https://github.com/Linsxyx/KugouMusic.NET/stargazers"><img src="https://img.shields.io/github/stars/Linsxyx/KugouMusic.NET?style=flat&color=yellow" alt="GitHub stars" /></a>
+  </p>
 
-新包发在 [Releases](https://github.com/whr0115/folia/releases)，应用里「设置 → 帮助 → 检查更新」读的也是这里。
+  <p>
+    <a href="https://github.com/Linsxyx/KugouMusic.NET/releases">下载体验</a>
+    ·
+    <a href="https://github.com/Linsxyx/KugouMusic.NET/issues">问题反馈</a>
+    ·
+    <a href="#页面展示">查看截图</a>
+    ·
+    <a href="#交流群">交流群</a>
+  </p>
+</div>
 
-老手机也照顾到了：使用 aarch64以上能正常跑，低于 100 不会再弹「版本过低」。字体市场换成了一批开源字体，不用授权，也不会下到一半卡住。
+最好用、最轻量的酷狗音乐概念版播放器。
 
-有问题去 [Issues](https://github.com/whr0115/folia/issues) 说一声就行。
+项目基于 **.NET 10 + Avalonia 12 + Vela.Avalonia** 打造，提供一致的全平台原生桌面体验，而非浏览器套壳式客户端，并通过 NativeAOT 原生编译发布。因为作者长期使用 Arch Linux 和 Windows 双系统，而 Linux 上又缺少一款体验完整的酷狗音乐播放器，这个项目就这样诞生了。
 
-<p align="center">
-  <a href="https://github.com/whr0115/folia/releases"><img alt="release" src="https://img.shields.io/github/v/release/whr0115/folia?label=release"/></a>
-  <a href="https://github.com/whr0115/folia/blob/main/LICENSE"><img alt="license" src="https://img.shields.io/github/license/whr0115/folia"/></a>
-  <a href="https://github.com/whr0115/folia/stargazers"><img alt="stars" src="https://img.shields.io/github/stars/whr0115/folia?style=social"/></a>
-</p>
+> 注：“最好用、最轻量”是项目目标与设计方向。
 
-## 目录
+## 快速开始
 
-- [这是什么](#这是什么)
-- [本仓库维护了什么](#本仓库维护了什么)
-- [功能一览](#功能一览)
-- [安装与更新](#安装与更新)
-- [需要的权限](#需要的权限)
-- [兼容性与已知边界](#兼容性与已知边界)
-- [后台为什么还是会被杀](#后台为什么还是会被杀)
-- [云缓存：可以填两个地址](#云缓存可以填两个地址)
-- [常见问题](#常见问题)
-- [从源码构建](#从源码构建)
-- [反馈与问题](#反馈与问题)
-- [来源与许可证](#来源与许可证)
-- [法律与免责声明](#法律与免责声明)
+- 下载地址：[Releases](https://github.com/Linsxyx/KugouMusic.NET/releases)
+- 问题反馈：[Issues](https://github.com/Linsxyx/KugouMusic.NET/issues)
+- 桌面客户端：`KugouAvaloniaPlayer`（Windows / Linux / macOS，前往 [Releases](https://github.com/Linsxyx/KugouMusic.NET/releases) 下载）
+- 终端播放器：`KaMusic.Cli`（npm 全局安装 `npm i -g @linsxyx/kamusic` 或 `npx @linsxyx/kamusic`）
+- 移动端推荐：Flutter 版 [kgka_Music_hl](https://github.com/umr-xiaomai/kgka_Music_hl)（本仓库 Releases 另附带由 PC 版改造的实验性 Avalonia 移动端，日常使用优先推荐 Flutter 版）
+- 开发者入口：`KuGou.Net` / `KaMusic.Core` / `KaMusic.AvaloniaCore` / `KaMusic.LocalRec` / `SimpleAudio` / `AvaloniaLyrics` / `AvaloniaSilkEffects` / `KgWebApi.Net`
 
-## 这是什么
+## 为什么值得用
 
-界面是 Web 写的（React + Capacitor），播放、登录、壁纸、悬浮歌词这些跟系统打交道的部分是 Kotlin 原生的。能听网易云、QQ 音乐、酷狗、Spotify、YouTube Music、Apple Music、Navidrome 和本地文件。
+- **轻量原生**：基于 Avalonia 原生桌面栈与 NativeAOT 编译，不走 Electron 路线，启动快、体积小、无需预装 .NET 运行时
+- **桌面体验完整**：系统托盘、全局快捷键、系统媒体控制（SMTC / MPRIS / Now Playing）、桌面歌词、Windows 任务栏歌词、关闭行为与自动更新齐全
+- **对 Linux 深度友好**：除了跨平台桌面歌词，还提供基于 Rust + GTK4 + `gtk4-layer-shell` 的原生 Wayland 桌面歌词、原生托盘菜单与 PulseAudio/PipeWire 系统音频采集
+- **酷狗生态完整**：登录、每日推荐、私人 FM、发现、榜单、歌单、云盘、搜索、听歌识曲、云端播放历史同步、歌词与 VIP 状态均已接入
+- **本地与私有媒体库**：支持导入本地音乐文件夹与 Jellyfin 媒体库，支持解析迁移网易云音乐、QQ 音乐歌单
+- **现代视觉与多套播放页主题**：基于 `Vela.Avalonia` 全面升级界面，提供液态玻璃等多种底部控制栏材质、自定义背景壁纸，以及 7 套沉浸式播放页主题（含原生 OpenGL 3D 运镜特效）
+- **高规格音频引擎**：支持 AV3A / FLAC / APE / DSD 等格式、多声道自适应与耳机双耳 3D 空间环绕、热切音质、10 段均衡器、音量平衡与智能无缝过渡
 
-不是官方客户端，跟上游那边也没关系。基线是社区版 0.7.29.2，包名 `top.izuna.foliamajor`。
+## 页面展示
 
-| 项目 | 值 |
-| --- | --- |
-| 仓库 | <https://github.com/whr0115/folia> |
-| 发布 / 更新 | [Releases](https://github.com/whr0115/folia/releases) |
-| 默认分支 | `main` |
-| 许可证 | [AGPL-3.0](LICENSE) |
-| 主要技术栈 | React + TypeScript + Vite / Capacitor / Kotlin |
+### 主界面
 
-## 本仓库维护了什么
+每日推荐、私人 FM 与现代化玻璃材质控制栏。
 
-这一版没去追新平台，主要是把已经连不上的服务清掉、把发布和说明都收回我自己的仓库，顺手修了几个老设备上打不开界面的问题。应用内「设置 → 帮助 → 版本更新」里有完整八节说明：
+![主界面](docs/images/main.png)
 
-1. **身份与发布源归位** — 首次启动的 QQ 群弹窗、第三方分发渠道、帮助页项目地址、更新检查、
-   AI 帮助与诊断反馈链接，全部指向 `whr0115/folia`；品牌名与包名保留，避免旧包装不上新包。
-2. **老 WebView 不再被拦** — 原生层不再按 Chromium 版本弹「版本过低」；前端语法目标降到 es2018，
-   补齐 `Object.entries`、`AbortController`、`Promise.finally / any`、`Intl.*`、`ResizeObserver`、
-   `randomUUID` 等老机缺失的内建 API。
-3. **启动链路可观测** — 补回被切丢的 `define` 辅助函数，启动屏 600ms 后无条件移除，
-   错误边界显示完整堆栈与「重新加载应用」，常驻诊断层在 HTML 里写死、不依赖脚本执行。
-4. **状态栏歌词换了一条干净的路** — 去掉依赖第三方 root / Xposed 模块的 Lyricon 入口；
-   新增的「状态栏歌词」用应用自己的悬浮窗贴到屏幕最顶上，开关、字号模式、自定义字号、宽度都能调。
-5. **字体市场只留能下的字体** — 换成本地 12 款 OFL 开源字体直链，不再解析第三方 HTML、
-   不再下载十几 MB 的整包 zip、不再触发「需购买 / 需授权」；列表、搜索、分页全在本地完成。
-6. **AI 生成主题清理** — 已停用的 FOLIA 官方免费渠道、机器码、额度、签到与贡献页面整块移除，
-   只留自己填 Key 的几家 AI。
-7. **登录平台重新整理** — Spotify、YouTube Music、Apple Music 恢复显示；汽水音乐上游已停，
-    从各个平台选择界面移除。老数据仍在本机，不会在启动时报错。国外平台需要外网与对应账号。
-8. **日志退到后台** — 启动后弹一次「能看见正式页面了吗」，确认后日志按钮收起；
-   错误仍持续写进 localStorage，致命错误时按钮自动回来，帮助页可随时叫出日志。
+### 桌面歌词
 
-## 功能一览
+Apple Music 风味的滚动歌词，支持在线歌词和本地歌词，横排/竖排/双行及桌面浮窗全平台体验一致；Wayland 桌面还可启用原生歌词后端（详见 [KugouWaylandLyrics 说明](src/Native/KugouWaylandLyrics/README.md)）。
 
-| 模块 | 说明 |
-| --- | --- |
-| 本地登录 | 内置接口代码 + 原生桥，扫码登录网易云 / QQ 音乐 / 酷狗，不依赖自建后端。 |
-| 在线与本地播放 | 搜索、歌单、专辑、歌词、封面、逐字歌词；本地音频与同目录 `.lrc` / `.ttml` / `.qrc` 等歌词文件。 |
-| 动态歌词壁纸 | 可作为系统动态壁纸运行，「跟随」模式下画的就是播放页那套可视化；背景支持模糊封面 / 主题色 / 自选图片与视频。 |
-| 可视化叠层 | 壁纸之上的 WebView，跑播放页同一个渲染器，画面与播放页一致。 |
-| 音乐锁屏 | 锁屏页挂同一层叠层，底部控制条含退出、封面、歌名、进度与播放控制；可设成只在锁屏出现。 |
-| 状态栏歌词 | 应用自己的悬浮窗贴在状态栏那一条，像酷狗那样显示单行歌词；**不需要 root**，字号与宽度可调。 |
-| 模组市场 | 141 项官方、社区、先行测试与 Awesome-Folia 模组的内置目录，离线可翻、按分类标签筛，下载带词直达官方站。 |
-| 原生锁屏歌词 | ColorOS 上写 `MediaMetadata["lyricInfo"]`，交给系统锁屏 / AOD 渲染，由 ROM 决定是否显示。 |
-| 安全区与挖孔 | 挖孔 / 状态栏 / 导航栏由原生算好写进 `--folia-safe-area-*`，沉浸式下不留黑边。 |
-| 前台播放 | 前台服务 + 媒体通知，通知栏 / 锁屏 / 耳机按键控制回到 App。 |
-| 原生分析模型 | 智能动感模式的拍点与分轨模型在原生侧跑 onnxruntime，熄屏与后台切歌不断。 |
-| 字体市场 | 12 款 OFL 开源字体，直链下载，可应用到 App 内歌词与桌面歌词。 |
-| 更新日记 | 设置 → 帮助 → 版本更新，八节长文说明这一版改了什么。 |
-| 运行日志 | 设置 → 帮助 → 查看日志；出错时自动展开，可复制全部日志用于排障。 |
+![歌词界面](docs/images/lyrics.gif)
 
-## 安装与更新
+## 下载与平台支持
 
-**安装**
+### 桌面客户端 (Avalonia)
 
-1. 到 [Releases](https://github.com/whr0115/folia/releases) 下载最新的 `folia-*-release.apk`；
-2. 允许「安装未知来源应用」后安装；
-3. 首次打开按提示登录音乐平台，需要浮层功能时按弹窗引导授权。
+请前往 [Releases](https://github.com/Linsxyx/KugouMusic.NET/releases) 下载最新版本：
 
-**更新**
+| 平台 | 架构 | 推荐安装包（支持自动更新） | 便携包 / 压缩包 |
+| --- | --- | --- | --- |
+| Windows | x64 | `KugouAvaloniaPlayer-win-x64.msi` / `.exe` | `KugouAvaloniaPlayer-win-x64.zip` |
+| Windows | ARM64 | `KugouAvaloniaPlayer-win-arm64.msi` / `.exe` | `KugouAvaloniaPlayer-win-arm64.zip` |
+| Linux | x64 | `KugouAvaloniaPlayer-linux-x64.AppImage` | — |
+| Linux | ARM64 | `KugouAvaloniaPlayer-linux-arm64.AppImage` | — |
+| macOS | Apple Silicon (`arm64`) | `KugouAvaloniaPlayer-mac-arm64-Setup.pkg` | `KugouAvaloniaPlayer-mac-arm64.app.zip` |
+| macOS | Intel (`x64`) | `KugouAvaloniaPlayer-mac-x64-Setup.pkg` | `KugouAvaloniaPlayer-mac-x64.app.zip` |
 
-- 应用内：**设置 → 帮助 → 检查更新**，会读本仓库 Releases 的 latest 并显示下载进度；
-- 或直接在 Releases 页下载新 APK 覆盖安装。签名一致，覆盖安装不会丢账号与设置。
+> Windows `.msi` 安装包支持自定义安装目录；桌面端除 Linux ARM64（为兼容旧版 glibc 采用便携自包含运行时）外均以 NativeAOT 发布。
 
-**注意**：包名 `top.izuna.foliamajor` 与签名保持一致，请不要混装其它来源的同名包；
-若之前装过不同签名的构建，需先卸载再安装。
+### 终端播放器 (KaMusic.Cli / npm)
 
-## 需要的权限
+无需安装 .NET SDK 或任何运行库，全平台通过 NativeAOT 原生编译并通过 npm 分发：
 
-| 权限 | 用途 | 不给会怎样 |
-| --- | --- | --- |
-| 网络 | 取歌曲、歌词、封面，检查更新 | 在线功能不可用，本地音乐仍可播。 |
-| 通知 | 前台播放服务与媒体通知 | 后台播放容易被系统回收。 |
-| 显示在其他应用上层 | 状态栏歌词、桌面悬浮歌词、可视化叠层 | 相关开关不会生效；点入口时会先弹引导，跳系统页授权后回来自动复查。 |
-| 无障碍设置 | 部分 ROM 还要求它才能让浮层稳定显示 | 引导弹窗里提供备用入口，由你决定是否开启；应用内不声明无障碍服务。 |
-| 后台弹出界面 / 锁屏显示 / 自启动 | ColorOS 等 ROM 上拉起音乐锁屏页 | 锁屏页可能被系统静默拦下；设置页有 ROM 自诊断与引导。 |
-| 读取本地音频 | 导入本地音乐 | 本地曲库为空。 |
+```bash
+# 全局安装（推荐）
+npm install -g @linsxyx/kamusic
 
-**不需要 root，也不需要装 Xposed 模块。**
+# 启动播放器
+kamusic
 
-## 兼容性与已知边界
+# 检查并更新到最新版本
+kamusic update
+```
 
-- **架构**：使用 aarch64；
-  80~86 不再报「版本过低」，但未经真机验证；61~79 能解析模块并显示启动日志；
-  **60 及以下停在诊断页**——ESM 与动态 import 是语法门槛，要真支持需另出 ES5 包，属独立工程。
-- 音乐锁屏是真正的锁屏页面（Activity），部分 ROM 会拦「后台弹出界面」，需按系统设置放行。
-- 原生锁屏歌词只在特定 ColorOS 版本上生效，别的机型是空操作。
-- Android 容器基于 Capacitor，**不承诺**本地音乐全盘扫描、Android Auto 或应用商店分发。
-- 汽水音乐上游已停用，本分支不再提供该平台的登录与播放入口。
-- 在线音乐、歌词、封面等第三方内容的版权归相应权利人所有。
+或者免安装直接运行：
 
-## 后台为什么还是会被杀
+```bash
+npx @linsxyx/kamusic
+```
 
-先说结论：**标准档会被杀，这事不装、也不骗人**。打开微信这类大内存应用、或者息屏几分钟之后，
-小米 / OPPO / vivo / 荣耀这些 ROM 可能直接把进程收掉。前台服务（`FoliaPlaybackService`）、
-`mediaPlayback` 类型、MediaSession、`START_STICKY` 都已经开着，播放期间服务还持着部分唤醒锁，
-息屏后心跳、歌词时间轴、状态栏歌词与通知栏歌词照常走——国产 ROM 的
-「后台冻结 / 一键清理」不看这些，代码绕不过去。
+支持架构：
+- Windows：`x64` / `arm64`
+- Linux：`x64` / `arm64`
+- macOS：Apple Silicon (`arm64`) / Intel (`x64`)
 
-酷狗、网易云那类能一直待着，主要不是代码更神：厂商把它们放进**按包名 + 签名证书共同校验**
-的音乐保护名单，属于商务合作，个人签名的包进不去。播放核心早已是原生 ExoPlayer，前台服务
-托管着音频与歌词时间轴，状态栏歌词跟着服务的心跳走，不再等 WebView 推送；但界面、桥和播放
-还挤在同一个进程里，ROM 一收就是一锅端。这是架构差别，不是加个开关能补的。
+### 移动端（实验性，不推荐）
 
-设置 → 连接与集成 → 系统歌词 里有两档：
+Releases 同步附带由桌面端 Avalonia 改造而来的实验性移动端构建：
 
-| 档位 | 行为 | 代价 |
-| --- | --- | --- |
-| 标准（默认） | 前台服务照跑，心跳断了按常规撤通知 | 最省电；被系统收掉就得重开 |
-| 更努力地留在后台 | 通知一直留着、划掉任务后试着把自己拉回来、歌词空转约 30 秒自动收起、被杀重建后从盘上接回歌词与设置 | 多一条常驻通知；部分 ROM 会拦后台自拉，**仍不保证** |
+- Android 64 位（`arm64-v8a`）：`KaMusic-android-arm64-v8a.apk`（支持应用内检查 Cloudflare R2 + GitHub Releases 双更新源并下载安装）
+- Android 32 位（`armeabi-v7a`）：`KaMusic-android-armeabi-v7a.apk`
+- iOS ARM64：`KaMusic-ios-arm64-unsigned.ipa`（无签名 IPA，需使用签名工具自行签名安装，详情见 [src/Apps/KaMusic.iOS/README.md](src/Apps/KaMusic.iOS/README.md)）
 
-两档共用同一个 APK、同一把签名，只是设置里那颗开关不同，不用为此多编一份包。
-播放期间服务持部分唤醒锁，息屏后心跳、歌词时间轴与状态栏歌词照常走；进程真被收掉后
-重建时先把那一行歌词收起来，等确认真在放（或宽限内再次收到播放信号）才恢复，
-并接回落盘的播放位置，不再「没声音了词还在跳」。
-不管哪一档，都建议把「允许后台运行 / 自启动」点一下，那一行有直达系统设置的按钮。
+> 当前内置移动端仅为勉强可用的实验性移植版本，**不推荐日常使用**。移动端建议使用独立开发的 Flutter 版：[kgka_Music_hl](https://github.com/umr-xiaomai/kgka_Music_hl)。
 
-## 云缓存：可以填两个地址
+### 自动更新
 
-设置 → AI 歌词配置 → 云缓存，除了开关，现在有两个地址框。第一个必填，第二个留空就是回到
-「只用一个」。填了第二个就是**双写双读**：
+桌面端通过 **Velopack** 提供自动更新能力，并内置 **Cloudflare R2 镜像 + GitHub Releases 双更新源**，自动择优并在单源不可达时自动切换。
 
-- 拉取按填的顺序问，第一台没命中或连不上再问第二台；
-- 自己生成的结果两台都上传，一台失败不影响另一台；
-- 「测试连接」逐个报结果，能看出是哪台不通。
+- **全部 6 个桌面架构**（Windows `x64`/`arm64`、Linux `x64`/`arm64`、macOS `arm64`/`x64`）只要通过正式安装包（`.msi` / `.exe` / `.AppImage` / `-Setup.pkg`）安装，均支持应用内自动检查、后台下载与重启更新。
+- 通过 Windows 便携包（`.zip`）、macOS 手动压缩包（`.app.zip`）或源码 `dotnet run` 运行时不会自动更新，需手动覆盖升级。
 
-服务器用仓库里的 `sync-server`，两台各装一份、各自一份 SQLite，数据不要求一致。开关默认关，
-没填地址时一条请求都不会发出去。
+### macOS 说明
 
-**关于第二台：别把随时断的上游写死。** 第一台填长期在线的自建服务；第二台只是可选兜底，
-常见的是上游公开服务，随时可能停用、域名失效或改接口，所以本机不预置任何上游地址，也不把它
-设成默认。当前 `api.folia-ice.cn` 连不上（域名无解析），因此没有塞进任何配置或模组清单；
-哪天它恢复、你确认 `/api` 可用，再在第二个地址框里自己填，用「测试连接」逐台核一次。
-上游断了不用改代码：拉取超时跳过、推送另一台照写，缓存永不阻塞功能；彻底不用就把第二格清空。
+当前 macOS 安装包未进行公证签名，最低系统要求为 macOS 12.0。如遇到 Gatekeeper 拦截，可执行：
 
-**不提供改包名的版本。** 把 `applicationId` 改成某个商业音乐 App 的包名，不会让你进白名单
-（签名对不上），反而会挤掉手机上的正版、让微信 / QQ 的回调和第三方登录串到别处，还得把
-provider authority、广播 action、小组件、媒体会话一堆硬编码跟着改一遍。这个仓库只出
-`top.izuna.foliamajor` 这一个包名。
+```bash
+xattr -dr com.apple.quarantine /Applications/KugouAvaloniaPlayer.app
+```
+
+- 如果 `KugouAvaloniaPlayer-mac-arm64-Setup.pkg` 或 `KugouAvaloniaPlayer-mac-x64-Setup.pkg` 无法安装，可改用对应的 `.app.zip` 解压运行。
+- 首次在 macOS 使用「听歌识曲」时，系统会请求音频采集 / 麦克风权限，允许后即可采集系统播放的音频进行识别。
+
+## 核心功能
+
+### 在线内容与多平台推荐
+
+- 手机号验证码登录、二维码扫码登录，支持会话持久化与自动恢复（Windows 使用 DPAPI 加密保护）
+- 每日推荐 + **多平台每日推荐**：支持在设置中零服务端本地绑定网易云音乐（扫码/Cookie）、QQ 音乐（微信/QQ 扫码/Cookie）、YouTube Music（请求头/cURL），自动聚合匹配至酷狗曲库播放，带 14 天冷却去重与当日缓存，失败时自动回退酷狗原生推荐
+- 私人 FM、探索发现与主题歌单、排行榜分页、歌手详情页
+- 悬浮搜索与全局搜索（歌曲、歌单、专辑、本地曲库）
+- **听歌识曲**：支持 Windows / Linux / macOS（CoreAudio Process Tap）采集系统正在播放的音频进行识曲
+- **用户云盘**：浏览与播放个人云盘歌曲
+- **播放历史与听歌统计**：支持同步酷狗云端播放历史，并提供本地听歌时长与常听统计
+- 在线歌单增删改、收藏当前歌曲、批量操作，支持解析导入网易云音乐与 QQ 音乐歌单链接
+- 用户信息与 VIP 权益状态展示
+
+### 本地音乐库与私有媒体库
+
+- 本地音乐库首页，集中管理自建本地歌单、导入文件夹与 Jellyfin 媒体库
+- 快速扫描导入大型本地音乐目录，支持一键刷新本地目录与 Jellyfin 媒体库
+- 支持为本地歌单和单曲设置封面、在线匹配歌词与歌手信息
+- 未登录状态可直接播放本地歌曲
+- 支持 `MP3`、`FLAC`、`APE`、`WAV`、`OGG`、`M4A`、`AAC`、`WEBM`、`DSF`、`DFF` 等音频格式
+- 支持本地 `KRC` / `LRC` / `VTT` / `QRC` 歌词
+
+### 外观与沉浸式播放页
+
+- 基于 **Vela.Avalonia** 升级的现代化界面，支持浅色/深色模式、界面缩放（自动适配高分屏）、自定义界面字体
+- 底部播放控制栏支持 4 种材质切换：**液态玻璃**、**玻璃卡片**、**磨砂**、**纯色**
+- 支持自定义主界面背景图片，可调透明度、模糊度及「通透 / 轻雾 / 磨砂」三种面板风格
+- 提供 **7 套沉浸式播放页主题**：经典、帧画（原生 OpenGL 平面排版与 3D 运镜）、凝彩、绘光、十四行诗、摆钟、浮名
+- 播放页支持实时音频频谱可视化、经典主题写真模式、逐字歌词以及「仅歌词 / 歌词 + 翻译 / 歌词 + 音译」切换
+
+### 播放控制与音频引擎
+
+- 播放队列管理，支持**拖拽调整播放顺序**、下一首播放、顺序 / 随机 / **单曲循环**模式
+- 热切在线音质（标准 / 高品 / 无损 / Hi-Res）
+- 支持切换输出设备，提供**多声道适配**（自动、强制立体声、原样直出、耳机双耳 3D 空间环绕）与 `AV3A` 解码支持
+- 10 段均衡器（内置预设与手绘频响曲线）、音量平衡（响度归一化）、空间音效
+- **智能无缝过渡**：自动分析曲尾与曲首特征，平滑衔接下一首歌曲
+
+### 全平台桌面体验
+
+- 跨平台桌面歌词浮窗：支持横排 / 竖排 / 双行排版、逐字高亮、翻译显示、字体颜色自定义与鼠标穿透锁定
+- **Linux 原生 Wayland 桌面歌词**：独立 Rust + GTK4 + `gtk4-layer-shell` 后端，支持真实背景模糊、穿透锁定、多显示器切换与全屏应用上显示歌词
+- **Windows 任务栏集成**：原生 C++20/DirectComposition **任务栏歌词**与 Rust 原生**任务栏缩略图播放控制条**
+- 系统媒体控制集成：Windows SMTC、Linux MPRIS、macOS Now Playing
+- 系统托盘菜单（Linux / macOS 使用原生菜单）、关闭窗口行为可配置（退出 / 最小化到托盘）
+- 可自定义录制的全局快捷键，窗口隐藏后仍可控制播放
+- 双更新源自动更新（Cloudflare R2 + GitHub Releases）
+
+## 为什么它在 Linux 上更值得用
+
+很多音乐播放器对 Linux 的支持停留在“能跑起来”，缺少日常桌面集成。`KA Music` 尽量把 Linux 桌面用户真正在意的细节补齐：
+
+- 提供 `x64` 与 `arm64` 双架构 `AppImage`，支持 Velopack 自动更新
+- 除 Avalonia 跨平台浮窗外，内置基于 Rust + GTK4 + `gtk4-layer-shell` 的**原生 Wayland 桌面歌词**（设置 → 歌词 → 桌面 → 使用原生桌面歌词），支持背景模糊、锁定穿透、多屏切换与全屏覆盖
+- 支持原生托盘菜单、MPRIS 媒体控制、PulseAudio/PipeWire 系统音频采集（听歌识曲）以及可选的系统标题栏装饰以提升不同窗口管理器下的拖动与缩放兼容性
 
 ## 常见问题
 
-**装完打开黑屏 / 一直停在启动日志屏**
-右下角若有「日志」按钮，点开复制全部日志发到 Issue；按钮被收起时可在
-**设置 → 帮助 → 查看日志** 叫回来。确认页面能正常显示后，日志会自动退到后台，不再碍事。
+### 1. 为什么我本地运行时提示无法自动更新？
 
-**状态栏歌词开关开了却什么都没有**
-检查「显示在其他应用上层」是否授权。点开关时会先弹权限引导；从系统设置页回来会自动复查。
-部分 ROM 还要额外打开「无障碍 / 后台弹出界面」，引导弹窗里有备用入口。
+自动更新依赖 Velopack 安装。若你通过 `dotnet run`、Windows 便携 `.zip` 或手动解压 `.app.zip` 运行，应用会跳过自动更新检查。请使用 Releases 中的正式安装包（`.msi` / `.exe` / `.AppImage` / `-Setup.pkg`）。
 
-**字体市场里的字体下载失败**
-字体直链由 jsDelivr 提供，需要能访问该 CDN；失败时弹窗会给出具体原因。
-清单里全部是 OFL 授权字体，没有购买 / 授权接口，也不会下载十几 MB 的整包。
+### 2. 为什么未登录时不能播放在线歌曲？
 
-**退到后台再回来，界面卡一下**
-退后台会停掉 rAF 与动画、暂停视频、诊断层停止刷新 DOM；回前台时挂起的回调分帧补跑，
-不会在第一帧一次性堆完。若仍明显卡顿，请附上机型、Android 版本与 WebView 版本。
+当前在线播放要求有效登录态。你可以先登录酷狗账号，也可以在未登录状态下直接播放本地导入的歌曲。
 
-**检查更新没反应**
-更新读的是 `api.github.com/repos/whr0115/folia/releases/latest`，国内网络可能不通；
-可直接打开 Releases 页手动下载。未认证时 GitHub API 有每 IP 每小时 60 次限流。
+### 3. 为什么应用显示名是 KA Music，但安装包名还是 KugouAvaloniaPlayer？
 
-## 从源码构建
+这是为了兼容历史版本升级链路。应用显示名可以继续优化，但安装包标识保持稳定，能避免老版本自动更新断链。
 
-完整的环境要求、命令与产物签名见 [BUILD_README.md](BUILD_README.md)。最短路径：
+### 4. 无法播放怎么办？
+
+获取不到播放链接请尝试重新登录；已获取到链接但无法播放，请检查并关闭系统代理或切换音频输出设备后重试。
+
+### 5. Windows 下自动更新失败了怎么办？
+
+检查是否手动移动过安装目录文件，或者是否安装到了 `Program Files`、`Windows`、`System` 等需要高权限写入的目录中；如需自定义安装位置，建议使用 `.msi` 安装包重新安装到非受限目录。
+
+## 更新日志
+
+完整版本历史请查看 [Releases](https://github.com/Linsxyx/KugouMusic.NET/releases)。
+
+### v5.1.3
+- 支持多平台每日推荐
+- 新增一个勉强能用的由pc版改的移动端，不推荐使用，移动端建议使用flutter版的kamusic
+- 修复部分已知问题
+
+### v5.0.0
+- UI全面升级，底部控制栏支持多种材质
+- 酷狗历史记录同步云端，全面改造历史记录页面
+- 支持听歌识曲
+- 播放列表支持拖拽更改播放顺序
+- 修复部分已知问题
+
+### v4.3.0
+- 优化导航栏相关交互
+- 支持更多音频格式，增强多声道支持
+- 修复部分页面显示效果
+- 修复部分已知问题
+
+## 开发者入口
+
+这个仓库不只包含桌面播放器本体，也拆分并维护了围绕酷狗生态与跨平台播放的多套基础库与原生组件：
+
+- `src/Apps/KugouAvaloniaPlayer`：Avalonia 桌面客户端（`KA Music`）
+- `src/Apps/KaMusic.Cli`：终端 TUI 播放器（NativeAOT / npm `@linsxyx/kamusic`）
+- `src/Apps/KgWebApi.Net`：基于 SDK 的 ASP.NET Core Web API 封装
+- `src/Apps/KaMusic.Mobile` / `KaMusic.Android` / `KaMusic.iOS` / `KaMusic.Mobile.DesktopPreview`：实验性移动端共享 UI、Android/iOS 宿主与桌面预览宿主
+- `src/Apps/AvaloniaSilkEffects.Showcase`：播放页 OpenGL 特效预览示例程序
+- `src/Libraries/KuGou.Net`：酷狗业务 SDK（登录、搜索、歌单、歌词、榜单、听歌识曲、云盘、外部歌单解析等）
+- `src/Libraries/KaMusic.Core`：零 UI 依赖的跨端纯核心层（领域模型、实例化存储、歌词引擎、推荐客户端等，供桌面/移动端/CLI 共享）
+- `src/Libraries/KaMusic.AvaloniaCore`：Avalonia 跨端共享的 ViewModel、服务适配与资源层
+- `src/Libraries/KaMusic.LocalRec`：零服务端本地多平台每日推荐引擎（网易云 / QQ 音乐 / YouTube Music）
+- `src/Libraries/KaMusic.NowPlayingThemes`：沉浸式播放页主题实现
+- `src/Libraries/AvaloniaSilkEffects`：基于 Silk.NET OpenGL 的播放页图形特效引擎
+- `src/Libraries/SimpleAudio`：基于 ManagedBass 的跨平台音频播放、多声道适配、系统音频采集与智能过渡层
+- `src/Libraries/AvaloniaLyrics`：Avalonia 歌词渲染控件库
+- `src/Libraries/KugouPlayer.ListeningHistory`：本地播放历史存储、听歌统计与云端同步模块
+- `src/Native/KugouWaylandLyrics`：Linux 原生 Wayland 桌面歌词辅助程序（Rust + GTK4 + `gtk4-layer-shell`）
+- `src/Native/KugouTaskbarNative`：Windows 任务栏缩略图工具栏原生动态库（Rust）
+- `src/Native/KugouTaskbarLyricsNative`：Windows 任务栏歌词原生组件（C++20 / DirectComposition）
+
+## 终端播放器 KaMusic.Cli
+
+`KaMusic.Cli` 是终端 TUI 音乐播放器，已发布至 npm（包名：`@linsxyx/kamusic`），全平台（Windows / macOS / Linux）基于 NativeAOT 原生编译分发。
+
+### 安装与运行
 
 ```bash
-npm ci
-npm run cap:sync:android
-cd android && ./gradlew assembleRelease
+# 全局安装（推荐）
+npm install -g @linsxyx/kamusic
+
+# 启动播放器
+kamusic
+
+# 检查并更新到最新版本
+kamusic update
 ```
 
-`cap:sync:android` 是仓库自带的正确链路（前端构建 → 模型校验 / 补齐 → `cap sync android`），
-不要拆开手写。产物在 `android/app/build/outputs/apk/release/`。
+或者免安装直接运行：
 
-## 反馈与问题
+```bash
+npx @linsxyx/kamusic
+```
 
-- 提 Issue：<https://github.com/whr0115/folia/issues> —— 请附**机型 / Android 版本 / WebView 版本 / 复现步骤**，
-  有日志的话一并贴上（复制全部日志即可，不需要 root 或 logcat）。
-- 功能建议与 PR 同样欢迎；提交前请先看一下现有 Issue，避免重复。
-- 本仓库由我个人维护，回复可能不及时，但每条都会看。
+### 核心特性
 
-## 来源与许可证
+- **多协议终端高清图片**：支持 Kitty、iTerm2、Sixel 与 UTF-8 半块字符（`▀`）降级渲染，按真实字符格像素比例缩放，在终端中直接显示登录二维码、专辑封面与歌单封面，并支持终端配色深浅自动适配。
+- **逐字歌词与动感频谱**：支持 KRC 逐字高亮歌词，自带沉浸式播放页（按 `i` 开启，封面 + 歌词 + 实时音频频谱）。
+- **完整音频与曲库功能**：每日推荐、私人 FM、探索发现、排行榜、搜索、我的歌单、**与桌面端共享本地音乐库**、单曲循环 / 随机播放、多声道适配、10 段均衡器与智能无缝过渡。
+- **键盘与鼠标双交互**：全面支持键盘快捷键，同时支持终端鼠标点击、滚轮滚动与焦点切换。
+- **独立会话持久化**：轻量独立的会话存储，Windows 端通过系统 DPAPI 加密保护登录态。
 
-本仓库基于 Folia 社区版（AGPL-3.0）的 Web / 桌面代码及其 Android 容器继续维护，
-上游与协议来源的说明见源码内的 `src/services/onlineMusic/UPSTREAMS.md` 与各模块注释。
-所有指向外部的项目地址、更新源与反馈入口都收敛到本仓库；应用内不再出现原作者的群组、
-第三方分发渠道或已停用的后台服务。
+详细功能介绍、终端图片配置与快捷键完整列表请参考 [src/Apps/KaMusic.Cli/README.md](src/Apps/KaMusic.Cli/README.md)。
 
-字体市场收录的字体均为 **OFL 1.1** 授权，原样分发，授权详情见各字体仓库的 `OFL.txt`。
+## 本地开发
 
-本项目基于 [AGPL-3.0](LICENSE) 开源。使用、修改或分发前请阅读许可证全文；
-修改后再分发时，请同样以 AGPL-3.0 提供对应源码。
+项目使用 **.NET 10 SDK**（见 `global.json`）。Windows 桌面播放器目标为 `net10.0-windows10.0.19041.0`，其余主解决方案项目及非 Windows 桌面播放器目标为 `net10.0`。
 
-## 法律与免责声明
+```bash
+git clone https://github.com/Linsxyx/KugouMusic.NET.git
+cd KugouMusic.NET
 
-本项目主要用于展示播放动效、界面设计与相关工程实现，仅供个人学习、技术交流与非营利测试使用，
-请勿用于商业盈利用途。项目在 AI 的广泛协助下开发，仍可能存在不易察觉的问题，若带来不便敬请理解。
+dotnet restore KugouMusic.NET.slnx
+dotnet build KugouMusic.NET.slnx
 
-请始终尊重数字版权，遵守所在地法律与各音乐平台的服务条款，并在条件允许时通过官方渠道支持正版内容。
+# 运行桌面客户端
+dotnet run --project src/Apps/KugouAvaloniaPlayer/KugouAvaloniaPlayer.csproj
+```
 
-## 支持我
+运行终端播放器：
 
-如果这个小工具有帮到你，可以扫下面的码随意支持一下，谢谢！
+```bash
+dotnet run --project src/Apps/KaMusic.Cli/KaMusic.Cli.csproj
+```
 
-<img src="public/sponsor/alipay.png" alt="支付宝" width="240" /> <img src="public/sponsor/wechat.png" alt="微信" width="240" />
+运行 Web API：
+
+```bash
+dotnet run --project src/Apps/KgWebApi.Net/KgWebApi.Net.csproj
+```
+
+Web API 文档（开发环境）：`http://localhost:5058/scalar/v1`
+
+运行核心测试：
+
+```bash
+dotnet test src/Tests/KaMusic.Tests/KaMusic.Tests.csproj
+dotnet test src/Tests/KaMusic.Cli.Tests/KaMusic.Cli.Tests.csproj
+dotnet test src/Tests/SimpleAudio.Tests/SimpleAudio.Tests.csproj
+dotnet test src/Tests/ListeningHistory.Tests/ListeningHistory.Tests.csproj
+```
+
+其他可选组件与移动端构建说明：
+- Linux 原生 Wayland 桌面歌词构建见 [src/Native/KugouWaylandLyrics/README.md](src/Native/KugouWaylandLyrics/README.md)
+- Windows 任务栏原生组件构建见 `.github/scripts/build-windows-native.ps1` 与 [src/Native/KugouTaskbarNative/README.md](src/Native/KugouTaskbarNative/README.md)
+- 实验性移动端（`KaMusic.Android` / `KaMusic.iOS`）未纳入主解决方案 `KugouMusic.NET.slnx`，以免桌面开发强制安装移动 workload；可在桌面快速预览 UI（`dotnet run --project src/Apps/KaMusic.Mobile.DesktopPreview/KaMusic.Mobile.DesktopPreview.csproj`），iOS 构建步骤见 [src/Apps/KaMusic.iOS/README.md](src/Apps/KaMusic.iOS/README.md)
+
+## 仓库结构
+
+```text
+KugouMusic.NET
+├─ src
+│  ├─ Apps
+│  │  ├─ KugouAvaloniaPlayer           # Avalonia 桌面客户端 (KA Music)
+│  │  ├─ KaMusic.Cli                   # 终端 TUI 播放器
+│  │  ├─ KgWebApi.Net                  # ASP.NET Core Web API
+│  │  ├─ KaMusic.Mobile                # 实验性移动端共享 UI
+│  │  ├─ KaMusic.Android               # Android 版（实验性）
+│  │  ├─ KaMusic.iOS                   # iOS 版（实验性）
+│  │  ├─ KaMusic.Mobile.DesktopPreview # 移动端桌面预览宿主
+│  │  └─ AvaloniaSilkEffects.Showcase  # OpenGL 播放页特效示例
+│  ├─ Libraries
+│  │  ├─ KuGou.Net                     # 酷狗业务 SDK
+│  │  ├─ KaMusic.Core                  # 零 UI 跨端纯核心层
+│  │  ├─ KaMusic.AvaloniaCore          # Avalonia 跨端共享 ViewModel 与适配层
+│  │  ├─ KaMusic.LocalRec              # 本地多平台每日推荐引擎
+│  │  ├─ KaMusic.NowPlayingThemes      # 沉浸式播放页主题
+│  │  ├─ AvaloniaSilkEffects           # OpenGL 图形特效引擎
+│  │  ├─ SimpleAudio                   # 音频播放、采集与音效层
+│  │  ├─ AvaloniaLyrics                # Avalonia 歌词控件
+│  │  └─ KugouPlayer.ListeningHistory  # 播放历史统计与云端同步
+│  ├─ Native
+│  │  ├─ KugouWaylandLyrics            # Linux Wayland 原生桌面歌词 (Rust/GTK4)
+│  │  ├─ KugouTaskbarNative            # Windows 任务栏缩略图工具栏 (Rust)
+│  │  └─ KugouTaskbarLyricsNative      # Windows 任务栏歌词 (C++20)
+│  └─ Tests                            # 各模块单元测试
+├─ tools                               # 移动端 BASS 依赖脚本与 iOS 打包脚本
+└─ docs/images                         # README 截图资源
+```
+
+## 交流群
+
+- QQ群：1081635731
+
+## 👍 灵感来源
+
+- [KuGouMusicApi](https://github.com/MakcRe/KuGouMusicApi)
+- [folia-major](https://github.com/chthollyphile/folia-major)
+
+## ⚠️ 免责声明
+
+本项目是基于公开 API 接口开发的第三方音乐客户端，仅供个人学习和技术研究使用。
+- **数据来源**：所有音乐数据通过公开接口获取，本项目不存储、不传播任何音频文件
+- **版权声明**：音乐内容版权归原平台及版权方所有，请尊重知识产权，支持正版音乐
+- **使用限制**：禁止将本项目用于任何商业用途或违法行为
+- **责任声明**：因使用本项目产生的任何法律纠纷或损失，均由使用者自行承担
+- **争议处理**：如果官方音乐平台觉得本项目不妥，请通过 Issues 联系
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=Linsxyx%2FKugouMusic.NET&type=timeline&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Linsxyx/KugouMusic.NET&type=timeline&theme=dark&legend=top-left&sealed_token=wzW4_hbpIKDoQdW7tn5bcNpH6c7DFxIYPqvGh2wibQkklM_uKiVmIdmh3NvI12WBJghhp-mskCsRaaDsIxRzwtZMEQnAtlp5BOhGfj0tb29oSa9jzx0ACg" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Linsxyx/KugouMusic.NET&type=timeline&legend=top-left&sealed_token=wzW4_hbpIKDoQdW7tn5bcNpH6c7DFxIYPqvGh2wibQkklM_uKiVmIdmh3NvI12WBJghhp-mskCsRaaDsIxRzwtZMEQnAtlp5BOhGfj0tb29oSa9jzx0ACg" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Linsxyx/KugouMusic.NET&type=timeline&legend=top-left&sealed_token=wzW4_hbpIKDoQdW7tn5bcNpH6c7DFxIYPqvGh2wibQkklM_uKiVmIdmh3NvI12WBJghhp-mskCsRaaDsIxRzwtZMEQnAtlp5BOhGfj0tb29oSa9jzx0ACg" />
+ </picture>
+</a>

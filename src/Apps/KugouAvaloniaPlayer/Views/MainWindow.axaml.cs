@@ -1,0 +1,810 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+#if KUGOU_WINDOWS
+using System.Diagnostics.CodeAnalysis;
+#endif
+using System.IO;
+using ZLinq;
+using AsyncImageLoader;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.VisualTree;
+using AvaloniaLyrics;
+using AvaloniaSilkEffects;
+using KaMusic.Core.Playback;
+using KugouAvaloniaPlayer.Models;
+using KugouAvaloniaPlayer.Services;
+using KugouAvaloniaPlayer.ViewModels;
+using KugouAvaloniaPlayer.Controls;
+using Vela.Avalonia.Controls;
+using Size = Avalonia.Size;
+
+namespace KugouAvaloniaPlayer.Views;
+
+#if KUGOU_WINDOWS
+[SuppressMessage(
+    "Design",
+    "CA1001:Types that own disposable fields should be disposable",
+    Justification = "Avalonia Window disposes _taskbarToolbar during OnClosed.")]
+#endif
+public partial class MainWindow : KugouWindow
+{
+    private PixelPoint? _lastNormalPosition;
+    private Size? _lastNormalSize;
+    private bool _isDialogOpen;
+    private bool _hasOpened;
+    private bool _isClosed;
+    private bool _isBackgroundSuspended;
+    private readonly double _baseMinWidth;
+    private readonly double _baseMinHeight;
+    private double _appliedUiScale = 1;
+    private readonly Dictionary<PageViewModelBase, VelaNavItem> _pageNavItems = new();
+    private bool _syncingNavSelection;
+
+#if KUGOU_WINDOWS
+    private WindowsTaskbarThumbnailToolbar? _taskbarToolbar;
+    private bool _taskbarButtonsInitialized;
+    private PlayerViewModel? _taskbarPlayer;
+#endif
+
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        _baseMinWidth = MinWidth;
+        _baseMinHeight = MinHeight;
+        InitializeWindowChrome(TitleBar, MaximizeButton, MainGrid);
+        ApplyLinuxSystemWindowDecorationsFallback();
+        RestoreWindowState();
+/*#if DEBUG
+        RendererDiagnostics.DebugOverlays = RendererDebugOverlays.Fps
+                                            | RendererDebugOverlays.LayoutTimeGraph
+                                            | RendererDebugOverlays.RenderTimeGraph;
+#endif*/
+
+        PositionChanged += (_, _) =>
+        {
+            CaptureNormalBounds();
+            if (UiScale.Normalize(SettingsManager.Settings.UiScale) == UiScale.Auto)
+                ApplyUiScale();
+        };
+        ScalingChanged += (_, _) => ApplyUiScale();
+    }
+
+    public bool CanClose { get; set; }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+
+        // Let focused controls handle shortcuts first.
+        if (e.Handled || e.KeyModifiers != KeyModifiers.None ||
+            DataContext is not MainWindowViewModel vm)
+            return;
+
+        if (e.Key == Key.I)
+        {
+            if (!_isDialogOpen &&
+                !SearchPalette.IsPaletteOpen &&
+                vm.NowPlaying.IsOpen &&
+                !IsInteractiveInputFocused(FocusManager?.GetFocusedElement(), e.Key) &&
+                vm.NowPlaying.ToggleImmersiveModeCommand.CanExecute(null))
+            {
+                vm.NowPlaying.ToggleImmersiveModeCommand.Execute(null);
+                e.Handled = true;
+            }
+
+            return;
+        }
+
+        if (e.Key != Key.Escape)
+        {
+            if (!_isDialogOpen &&
+                !SearchPalette.IsPaletteOpen &&
+                !IsInteractiveInputFocused(FocusManager?.GetFocusedElement(), e.Key))
+            {
+                e.Handled = TryHandlePlaybackShortcut(vm, e.Key);
+            }
+
+            return;
+        }
+
+        if (_isDialogOpen)
+        {
+            // Use the existing cancel action so pending results and cleanup run as usual.
+            // Consume Escape even when cancellation is disabled or unavailable (e.g. progress dialogs).
+            e.Handled = true;
+            foreach (var visual in DialogHost.GetVisualDescendants())
+            {
+                if (visual is not Button { IsEffectivelyVisible: true } button ||
+                    !button.Classes.Contains("EscapeDialogCancelButton"))
+                    continue;
+
+                if (button.IsEffectivelyEnabled)
+                {
+                    if (button.Command is { } command)
+                    {
+                        if (command.CanExecute(button.CommandParameter))
+                            command.Execute(button.CommandParameter);
+                    }
+                    else
+                    {
+                        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
+                }
+
+                return;
+            }
+
+            return;
+        }
+
+        if (vm.NowPlaying.IsOpen)
+        {
+            if (vm.NowPlaying.CloseCommand.CanExecute(null))
+                vm.NowPlaying.CloseCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        foreach (var visual in this.GetVisualDescendants())
+        {
+            if (visual is Button { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } button &&
+                button.Classes.Contains("EscapeBackButton") &&
+                button.Command is { } command && command.CanExecute(button.CommandParameter))
+            {
+                e.Handled = true;
+                command.Execute(button.CommandParameter);
+                return;
+            }
+        }
+    }
+
+    private const double ShortcutSeekStepSeconds = 5.0;
+    private const float ShortcutVolumeStep = 0.05f;
+
+    private static bool TryHandlePlaybackShortcut(MainWindowViewModel vm, Key key)
+    {
+        switch (key)
+        {
+            case Key.Space:
+                if (vm.Player.TogglePlayPauseCommand.CanExecute(null))
+                {
+                    vm.Player.TogglePlayPauseCommand.Execute(null);
+                    return true;
+                }
+                return false;
+
+            case Key.Left:
+            case Key.Right:
+                if (!vm.Player.HasDisplayPlaybackQueue && vm.Player.CurrentPlayingSong is null)
+                    return false;
+                if (vm.Player.TotalDurationSeconds <= 0)
+                    return false;
+
+                var delta = key == Key.Right ? ShortcutSeekStepSeconds : -ShortcutSeekStepSeconds;
+                var target = Math.Clamp(vm.Player.CurrentPositionSeconds + delta, 0, vm.Player.TotalDurationSeconds);
+                vm.Player.SeekToLyricLineCommand.Execute(TimeSpan.FromSeconds(target));
+                return true;
+
+            case Key.Up:
+                vm.Player.MusicVolume = Math.Clamp(vm.Player.MusicVolume + ShortcutVolumeStep, 0f, 1f);
+                return true;
+
+            case Key.Down:
+                vm.Player.MusicVolume = Math.Clamp(vm.Player.MusicVolume - ShortcutVolumeStep, 0f, 1f);
+                return true;
+
+            case Key.M:
+                vm.Player.ToggleMute();
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    internal static bool IsInteractiveInputFocused(IInputElement? focused, Key key)
+    {
+        if (focused is null)
+            return false;
+
+        if (IsDirectInteractiveControl(focused, key))
+            return true;
+
+        if (focused is Visual visual)
+        {
+            for (var current = visual.GetVisualParent(); current is not null && current is not Window; current = current.GetVisualParent())
+            {
+                if (IsDirectInteractiveControl(current, key))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsDirectInteractiveControl(object control, Key key)
+    {
+        if (control is TextBox
+            or VelaScrubInput
+            or ComboBox
+            or VelaComboBox
+            or ComboBoxItem
+            or VelaColorPicker
+            or Slider
+            or VelaElasticSlider
+            or RangeBase
+            or VelaSegmentedControl
+            or VelaSegmentedItem
+            or ToggleSwitch
+            or CheckBox
+            or RadioButton
+            or HoldToClearButton
+            or MenuBase
+            or MenuItem
+            or DatePicker
+            or TimePicker
+            or AutoCompleteBox
+            or NumericUpDown)
+        {
+            return true;
+        }
+
+        if (control is Control styledControl && styledControl.Classes.Contains("Keycap"))
+            return true;
+
+        if (key == Key.Space && control is Button)
+            return true;
+
+        if (key is Key.Left or Key.Right or Key.Up or Key.Down &&
+            control is ListBoxItem or ListBox or ScrollBar or TreeViewItem or TabItem)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private void ApplyLinuxSystemWindowDecorationsFallback()
+    {
+#if KUGOU_LINUX
+        ApplyLinuxWindowDecorations(SettingsManager.Settings.LinuxUseFullWindowDecorations);
+#endif
+    }
+
+    public void ApplyLinuxWindowDecorations(bool useFullDecorations)
+    {
+#if KUGOU_LINUX
+        ConfigureLinuxDecorations(useFullDecorations);
+#endif
+    }
+
+    /// <summary>
+    ///     按设置（或窗口所在屏幕）应用主界面缩放。
+    /// </summary>
+    public void ApplyUiScale()
+    {
+        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+        var scale = UiScale.Resolve(SettingsManager.Settings.UiScale, screen);
+        if (Math.Abs(scale - _appliedUiScale) < 0.001)
+            return;
+
+        _appliedUiScale = scale;
+        var isScaled = Math.Abs(scale - 1) >= 0.001;
+        UiScaleHost.LayoutTransform = isScaled ? new ScaleTransform(scale, scale) : null;
+        UiScale.Current = scale;
+        UpdateMinimumSize(screen, scale);
+    }
+
+    private void UpdateMinimumSize(Screen? screen, double scale)
+    {
+        // 放大后的最小尺寸不能超过屏幕工作区，否则小屏上窗口会放不下。
+        var maxWidth = double.PositiveInfinity;
+        var maxHeight = double.PositiveInfinity;
+        if (screen is { Scaling: > 0 })
+        {
+            maxWidth = screen.WorkingArea.Width / screen.Scaling;
+            maxHeight = screen.WorkingArea.Height / screen.Scaling;
+        }
+
+        MinWidth = Math.Max(_baseMinWidth, Math.Min(_baseMinWidth * scale, maxWidth));
+        MinHeight = Math.Max(_baseMinHeight, Math.Min(_baseMinHeight * scale, maxHeight));
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+#if KUGOU_MACOS
+        if (!CanClose)
+        {
+            e.Cancel = true;
+            SaveWindowState();
+            Hide();
+            return;
+        }
+#else
+        var behavior = SettingsManager.Settings.CloseBehavior;
+        if (behavior == CloseBehavior.MinimizeToTray && !CanClose)
+        {
+            e.Cancel = true;
+            SaveWindowState();
+            Hide();
+            return;
+        }
+#endif
+
+        if (DataContext is MainWindowViewModel vm) vm.ForceCloseDesktopLyric();
+
+        SaveWindowState();
+
+        base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _isClosed = true;
+        ApplyBackgroundSuspensionState(shouldSuspend: false, DataContext as MainWindowViewModel);
+
+        if (DataContext is MainWindowViewModel vm)
+            UnsubscribeDialogEvents(vm);
+
+#if KUGOU_WINDOWS
+        if (_taskbarPlayer != null)
+        {
+            _taskbarPlayer.PropertyChanged -= OnTaskbarPlayerPropertyChanged;
+            _taskbarPlayer = null;
+        }
+
+        _taskbarToolbar?.Dispose();
+        _taskbarToolbar = null;
+#endif
+
+        _newPlaylistMenu?.Close();
+        _newPlaylistMenu = null;
+
+        base.OnClosed(e);
+    }
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        _hasOpened = true;
+        CaptureNormalBounds();
+        UpdateBackgroundSuspensionState();
+        ApplyUiScale();
+#if KUGOU_WINDOWS
+        InitializeTaskbarThumbnailToolbar();
+#endif
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (change.Property == DataContextProperty)
+        {
+            if (change.OldValue is MainWindowViewModel oldViewModel)
+                UnsubscribeDialogEvents(oldViewModel);
+            _isDialogOpen = false;
+            SearchPalette.CloseOnEscape = true;
+            SearchPalette.EnableGlobalShortcut = true;
+            if (change.NewValue is MainWindowViewModel newViewModel)
+            {
+                newViewModel.ToastManager.AttachHost(ToastHost);
+                newViewModel.DialogManager.AttachHost(DialogHost);
+                newViewModel.DialogManager.OnDialogShown += OnDialogShown;
+                newViewModel.DialogManager.OnDialogDismissed += OnDialogDismissed;
+                newViewModel.PropertyChanged += OnMainViewModelPropertyChanged;
+                newViewModel.Search.PropertyChanged += OnSearchViewModelPropertyChanged;
+                PopulateNavigationItems(newViewModel);
+                SyncSelectedNavItem(newViewModel.SelectedMenuPage);
+            }
+        }
+
+        if (change.Property == BoundsProperty || change.Property == WindowStateProperty)
+            CaptureNormalBounds();
+
+        if (change.Property == WindowStateProperty ||
+            change.Property == IsVisibleProperty ||
+            change.Property == DataContextProperty)
+        {
+            UpdateBackgroundSuspensionState();
+        }
+    }
+
+    private void UpdateBackgroundSuspensionState()
+    {
+        if (_isClosed)
+            return;
+
+        var shouldSuspend = !IsVisible || WindowState == WindowState.Minimized;
+        ApplyBackgroundSuspensionState(shouldSuspend, DataContext as MainWindowViewModel);
+    }
+
+    private void ApplyBackgroundSuspensionState(bool shouldSuspend, MainWindowViewModel? vm)
+    {
+        var enteredBackground = shouldSuspend && !_isBackgroundSuspended;
+        _isBackgroundSuspended = shouldSuspend;
+
+        // Vela 已按窗口暂停动画。全局暂停会让独立的托盘菜单停在透明的入场首帧。
+        SilkEffectControl.SetApplicationBackgrounded(shouldSuspend);
+
+        var hasFloatingLyrics = vm?.IsDesktopLyricEnabled == true;
+        var hasTaskbarLyrics = vm?.IsTaskbarLyricsEnabled == true;
+        LyricRenderingState.SetBackgroundSuspended(shouldSuspend && !hasFloatingLyrics);
+
+        vm?.Player.SetBackgroundExecutionState(
+            isInBackground: shouldSuspend,
+            isScreenInteractive: true,
+            hasActiveFloatingLyrics: hasFloatingLyrics,
+            hasBackgroundInterpolatedLyricConsumer: hasTaskbarLyrics);
+
+        if (enteredBackground && ImageLoader.AsyncImageLoader is BoundedDiskCachedWebImageLoader imageLoader)
+            imageLoader.TrimMemory(MemoryTrimSeverity.UiHidden);
+    }
+
+    private VelaContextMenu? _newPlaylistMenu;
+
+    private void OnSidebarToggleClick(object? sender, RoutedEventArgs e)
+    {
+        AppNav.IsPaneOpen = !AppNav.IsPaneOpen;
+    }
+
+    private void OnNewPlaylistMenuClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control button || DataContext is not MainWindowViewModel vm)
+            return;
+
+        _newPlaylistMenu?.Close();
+        var menu = new VelaContextMenu
+        {
+            Placement = PlacementMode.TopEdgeAlignedLeft,
+            VerticalOffset = -6,
+            MenuMinWidth = 212
+        };
+        _newPlaylistMenu = menu;
+
+        menu.Items.Add(new VelaMenuItem
+        {
+            Header = "新建歌单...",
+            Icon = KugouIcons.PlaylistAdd,
+            Command = vm.PlaylistsViewModel.ShowCreatePlaylistDialogCommand
+        });
+        menu.Items.Add(new VelaMenuItem
+        {
+            Header = "导入其他平台歌单链接...",
+            Icon = KugouIcons.Link,
+            Command = vm.PlaylistsViewModel.ImportExternalPlaylistCommand
+        });
+
+        menu.ShowAt(button, showAtPointer: false);
+    }
+
+    private void PopulateNavigationItems(MainWindowViewModel vm)
+    {
+        // Remove any previously inserted nav headers/items while keeping PlaylistsSectionPanel
+        for (var i = AppNav.Items.Count - 1; i >= 0; i--)
+        {
+            if (!ReferenceEquals(AppNav.Items[i], PlaylistsSectionPanel))
+                AppNav.Items.RemoveAt(i);
+        }
+
+        _pageNavItems.Clear();
+
+        var insertIndex = 0;
+        AppNav.Items.Insert(insertIndex++, new VelaNavSectionHeader { Header = "发现与音乐" });
+
+        foreach (var page in vm.Pages)
+        {
+            var navItem = new VelaNavItem
+            {
+                Header = page.DisplayName,
+                Icon = KugouIcons.ResolveNavIcon(page.Icon),
+                Tag = page,
+            };
+
+            navItem.Click += (_, _) =>
+            {
+                if (_syncingNavSelection || DataContext is not MainWindowViewModel currentVm)
+                    return;
+
+                if (ReferenceEquals(currentVm.SelectedMenuPage, page) &&
+                    ReferenceEquals(currentVm.ActivePage, page))
+                {
+                    if (currentVm.ReclickMenuPageCommand.CanExecute(page))
+                        currentVm.ReclickMenuPageCommand.Execute(page);
+                    return;
+                }
+
+                currentVm.SelectedMenuPage = page;
+            };
+
+            _pageNavItems[page] = navItem;
+            AppNav.Items.Insert(insertIndex++, navItem);
+        }
+    }
+
+    private void OnMainViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainWindowViewModel.SelectedMenuPage) &&
+            sender is MainWindowViewModel vm)
+        {
+            SyncSelectedNavItem(vm.SelectedMenuPage);
+        }
+        else if (e.PropertyName is nameof(MainWindowViewModel.IsDesktopLyricEnabled)
+                 or nameof(MainWindowViewModel.IsTaskbarLyricsEnabled))
+        {
+            UpdateBackgroundSuspensionState();
+        }
+    }
+
+    private void OnSearchViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SearchViewModel.CurrentSearchType) && SearchPalette.IsPaletteOpen)
+            SearchPalette.FocusSearchBox();
+    }
+
+    private void SyncSelectedNavItem(PageViewModelBase? selectedPage)
+    {
+        _syncingNavSelection = true;
+        try
+        {
+            if (selectedPage is not null && _pageNavItems.TryGetValue(selectedPage, out var navItem))
+                AppNav.SelectedItem = navItem;
+            else
+                AppNav.SelectedItem = null;
+        }
+        finally
+        {
+            _syncingNavSelection = false;
+        }
+    }
+
+    private void OnDialogShown(object? sender, KugouDialogManagerEventArgs e)
+    {
+        _isDialogOpen = true;
+        SearchPalette.CloseOnEscape = false;
+        SearchPalette.EnableGlobalShortcut = false;
+    }
+
+    private void OnDialogDismissed(object? sender, KugouDialogManagerEventArgs e)
+    {
+        _isDialogOpen = false;
+        SearchPalette.CloseOnEscape = true;
+        SearchPalette.EnableGlobalShortcut = true;
+    }
+
+    private void UnsubscribeDialogEvents(MainWindowViewModel vm)
+    {
+        vm.PropertyChanged -= OnMainViewModelPropertyChanged;
+        vm.Search.PropertyChanged -= OnSearchViewModelPropertyChanged;
+        vm.ToastManager.DetachHost(ToastHost);
+        vm.DialogManager.DetachHost(DialogHost);
+        vm.DialogManager.OnDialogShown -= OnDialogShown;
+        vm.DialogManager.OnDialogDismissed -= OnDialogDismissed;
+    }
+
+    private void SaveWindowState()
+    {
+        var settings = SettingsManager.Settings.MainWindowState;
+        var state = WindowState;
+
+        settings.State = state == WindowState.Maximized
+            ? SavedMainWindowState.Maximized
+            : SavedMainWindowState.Normal;
+
+        if (state == WindowState.Normal)
+        {
+            StoreBounds(settings, Position, ClientSize);
+        }
+        else
+        {
+            StoreBounds(
+                settings,
+                _lastNormalPosition ?? Position,
+                _lastNormalSize ?? ClientSize);
+        }
+
+        SettingsManager.Save();
+    }
+
+    private void RestoreWindowState()
+    {
+        var settings = SettingsManager.Settings.MainWindowState;
+        if (!settings.HasValue || !IsValidSavedSize(settings))
+            return;
+
+        Width = Math.Max(settings.Width, MinWidth);
+        Height = Math.Max(settings.Height, MinHeight);
+        _lastNormalSize = new Size(Width, Height);
+
+        var position = new PixelPoint(settings.X, settings.Y);
+        if (IsVisibleOnAnyScreen(position))
+        {
+            Position = position;
+            _lastNormalPosition = position;
+        }
+
+        if (settings.State == SavedMainWindowState.Maximized)
+            WindowState = WindowState.Maximized;
+    }
+
+    private static bool IsValidSavedSize(MainWindowStateSettings settings)
+    {
+        return double.IsFinite(settings.Width)
+               && double.IsFinite(settings.Height)
+               && settings is { Width: > 0, Height: > 0 };
+    }
+
+    private bool IsVisibleOnAnyScreen(PixelPoint position)
+    {
+        return Screens.All.AsValueEnumerable().Any(screen =>
+            screen.Bounds.Contains(position) || screen.WorkingArea.Contains(position));
+    }
+
+    private void CaptureNormalBounds()
+    {
+        if (!_hasOpened || _isClosed || !IsVisible || WindowState != WindowState.Normal)
+            return;
+
+        var position = Position;
+        var size = ClientSize;
+        if (!IsValidSize(size.Width, size.Height))
+            return;
+
+        if (Screens.All.Count > 0 && !IsVisibleOnAnyScreen(position))
+            return;
+
+        _lastNormalPosition = position;
+        _lastNormalSize = size;
+    }
+
+    internal static bool TryStoreBounds(
+        MainWindowStateSettings settings,
+        PixelPoint position,
+        Size size,
+        double minWidth,
+        double minHeight)
+    {
+        if (!IsValidSize(size.Width, size.Height))
+            return false;
+
+        settings.Width = Math.Max(size.Width, minWidth);
+        settings.Height = Math.Max(size.Height, minHeight);
+        settings.X = position.X;
+        settings.Y = position.Y;
+        settings.HasValue = true;
+        return true;
+    }
+
+    private void StoreBounds(MainWindowStateSettings settings, PixelPoint position, Size size)
+    {
+        if (!_hasOpened)
+            return;
+
+        TryStoreBounds(settings, position, size, MinWidth, MinHeight);
+    }
+
+    private static bool IsValidSize(double width, double height)
+    {
+        return double.IsFinite(width)
+               && double.IsFinite(height)
+               && width > 0
+               && height > 0;
+    }
+
+#if KUGOU_WINDOWS
+    private void InitializeTaskbarThumbnailToolbar()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        if (_taskbarButtonsInitialized)
+            return;
+
+        var platformHandle = TryGetPlatformHandle();
+        if (platformHandle is null)
+            return;
+
+        if (platformHandle.HandleDescriptor != "HWND")
+            return;
+
+        var hwnd = platformHandle.Handle;
+        if (hwnd == IntPtr.Zero)
+            return;
+
+        var baseDir = AppContext.BaseDirectory;
+        var previousIconPath = Path.Combine(baseDir, "Assets", "prev.ico");
+        var playIconPath = Path.Combine(baseDir, "Assets", "play.ico");
+        var pauseIconPath = Path.Combine(baseDir, "Assets", "pause.ico");
+        var nextIconPath = Path.Combine(baseDir, "Assets", "next.ico");
+        var heartGreyIconPath = Path.Combine(baseDir, "Assets", "heart_grey.ico");
+        var heartRedIconPath = Path.Combine(baseDir, "Assets", "heart_red.ico");
+
+        _taskbarToolbar = new WindowsTaskbarThumbnailToolbar(
+            this,
+            hwnd,
+            previousIconPath,
+            playIconPath,
+            pauseIconPath,
+            nextIconPath,
+            heartGreyIconPath,
+            heartRedIconPath,
+            HandleTaskbarThumbnailButtonClick);
+
+        try
+        {
+            if (!_taskbarToolbar.Initialize()) return;
+        }
+        catch (Exception ex) when (WindowsVcRedistHelper.IsNativeDependencyException(ex))
+        {
+            Serilog.Log.Warning(ex, "初始化 Windows 任务栏缩略图工具栏失败，跳过该功能。");
+            WindowsVcRedistHelper.TryPromptOnNativeLoadFailure(
+                ex,
+                "Windows 任务栏控制条",
+                (DataContext as MainWindowViewModel)?.DialogManager);
+            _taskbarToolbar.Dispose();
+            _taskbarToolbar = null;
+            return;
+        }
+        if (DataContext is MainWindowViewModel { Player: { } player })
+        {
+            _taskbarPlayer = player;
+            _taskbarPlayer.PropertyChanged += OnTaskbarPlayerPropertyChanged;
+            _taskbarToolbar.UpdatePlayPause(player.IsPlayingAudio);
+            _taskbarToolbar.UpdateLike(player.IsLiked, player.CurrentPlayingSong != null);
+        }
+
+        _taskbarButtonsInitialized = true;
+    }
+
+    private void OnTaskbarPlayerPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_taskbarToolbar == null || _taskbarPlayer == null)
+            return;
+
+        switch (e.PropertyName)
+        {
+            case nameof(PlayerViewModel.IsPlayingAudio):
+                _taskbarToolbar.UpdatePlayPause(_taskbarPlayer.IsPlayingAudio);
+                return;
+            case nameof(PlayerViewModel.IsLiked) or nameof(PlayerViewModel.CurrentPlayingSong):
+                _taskbarToolbar.UpdateLike(_taskbarPlayer.IsLiked, _taskbarPlayer.CurrentPlayingSong != null);
+                break;
+        }
+    }
+
+    private void HandleTaskbarThumbnailButtonClick(uint buttonId)
+    {
+        var playbackCommands = _taskbarPlayer as IPlaybackCommands;
+        switch (buttonId)
+        {
+            case WindowsTaskbarThumbnailToolbar.PreviousButtonId:
+                if (playbackCommands != null)
+                    _ = playbackCommands.PlayPreviousAsync();
+                break;
+
+            case WindowsTaskbarThumbnailToolbar.PlayPauseButtonId:
+                playbackCommands?.TogglePlayPause();
+                break;
+
+            case WindowsTaskbarThumbnailToolbar.NextButtonId:
+                if (playbackCommands != null)
+                    _ = playbackCommands.PlayNextAsync();
+                break;
+            case WindowsTaskbarThumbnailToolbar.LikeButtonId:
+                if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow.DataContext: MainWindowViewModel { Player: { } player } })
+                    player.ToggleLikeCommand.Execute(null);
+                break;
+        }
+    }
+
+#endif
+}

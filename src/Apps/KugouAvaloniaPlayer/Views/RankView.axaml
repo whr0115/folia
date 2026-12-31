@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:kc="clr-namespace:KugouAvaloniaPlayer.Controls"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KugouAvaloniaPlayer.ViewModels"
+             xmlns:localControls="using:KugouAvaloniaPlayer.Controls"
+             xmlns:behaviors="using:KugouAvaloniaPlayer.Behaviors"
+             xmlns:asyncImageLoader="clr-namespace:AsyncImageLoader;assembly=AsyncImageLoader.Avalonia"
+             x:Class="KugouAvaloniaPlayer.Views.RankView"
+             x:Name="RankRoot"
+             x:DataType="vm:RankViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.RankCompactCard">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,14,14" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+            <Setter Property="RenderTransform" Value="scale(1)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" />
+                </Transitions>
+            </Setter>
+        </Style>
+
+        <Style Selector="Button.RankCompactCard /template/ Border#PART_StateLayer">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <Style Selector="Button.RankCompactCard:pointerover">
+            <Setter Property="RenderTransform" Value="scale(1.025)" />
+        </Style>
+
+        <Style Selector="Button.RankCompactCard:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.98)" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Margin="15">
+        <Grid IsVisible="{Binding !IsShowingSongs}" RowDefinitions="Auto, *">
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+                <Button Classes="Basic"
+                        Command="{Binding NavigateBackCommand}"
+                        Cursor="Hand"
+                        ToolTip.Tip="返回发现">
+                    <PathIcon Data="{x:Static kc:KugouIcons.ChevronLeft}" Foreground="{DynamicResource VelaTextSecondaryBrush}" />
+                </Button>
+                <TextBlock Text="排行榜"
+                           FontSize="{StaticResource VelaText2xl}"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" Padding="0,0,0,50">
+                <ItemsControl ItemsSource="{Binding RankSections}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:RankSection">
+                            <StackPanel Margin="0,0,0,22">
+                                <TextBlock Text="{Binding Title}"
+                                           Margin="0,0,0,12"
+                                           FontSize="{StaticResource VelaTextLg}"
+                                           FontWeight="SemiBold" />
+
+                                <ItemsControl ItemsSource="{Binding Items}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:RankItem">
+                                            <Button Classes="RankCompactCard"
+                                                    Width="132"
+                                                    Command="{Binding #RankRoot.((vm:RankViewModel)DataContext).OpenRankCommand}"
+                                                    CommandParameter="{Binding .}">
+                                                <StackPanel Spacing="8" Margin="0,5,0,0">
+                                                    <Border Width="132"
+                                                            Height="132"
+                                                            CornerRadius="{StaticResource VelaRadiusItem}"
+                                                            ClipToBounds="True"
+                                                            Background="{DynamicResource VelaSurfaceMutedBrush}">
+                                                        <Image asyncImageLoader:ImageLoader.Source="{Binding Cover, Converter={StaticResource CoverThumbnailConverter}, ConverterParameter=264}"
+                                                               behaviors:ImageRenderOptions.InterpolationSource="{Binding Cover}"
+                                                               Stretch="UniformToFill" />
+                                                    </Border>
+
+                                                    <TextBlock Text="{Binding Name}"
+                                                               FontSize="{StaticResource VelaTextXs}"
+                                                               FontWeight="SemiBold"
+                                                               TextWrapping="Wrap"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               MaxLines="2" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+
+        <localControls:SongCollectionDetailView
+            PlaybackCommands="{Binding $parent[localControls:KugouWindow].((vm:MainWindowViewModel)DataContext).Player}"
+            SongInteractions="{Binding $parent[localControls:KugouWindow].((vm:MainWindowViewModel)DataContext).SongInteractions}"
+            IsVisible="{Binding IsShowingSongs}"
+            Cover="{Binding SelectedRank.Cover}"
+            Title="{Binding SelectedRank.Name}"
+            Songs="{Binding SelectedRankSongs}"
+            LoadMoreCommand="{Binding LoadMoreCommand}"
+            BackCommand="{Binding GoBackCommand}"
+            IsLoadingMore="{Binding IsLoadingMore}"
+            LoadingMoreText="正在加载歌曲..."
+            EmptyTitle="榜单暂无歌曲"
+            EmptyDescription="当前榜单暂时没有可显示的曲目，可稍后再试。" />
+    </Grid>
+</UserControl>
