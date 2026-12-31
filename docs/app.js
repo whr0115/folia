@@ -3,11 +3,11 @@
 
   var REPO_API = 'https://api.github.com/repos/whr0115/folia/releases?per_page=30';
   var FALLBACK = {
-    tag: 'v0.7.29.24',
-    version: '0.7.29.24',
-    note: "## Folia 0.7.29.24（lite-extreme 分支 · C# 原生栈） - 原 C# KaMusic 原生栈与全部工作统一迁回 whr0115/folia 的 lite-extreme 分支，不再使用独立仓库 - 帮助页只保留捐赠（支付宝 / 微信收款码与说明） - 更新检查与下载地址统一指向 whr0115/folia - 保留 KaMusic 原生 OpenGL 歌词栈、酷狗音源、C# AI 助手/导演、仿图更新弹窗与下载页跳转",
-    url: 'https://github.com/whr0115/folia/releases/download/v0.7.29.24/folia-0.7.29.24-lite-extreme-arm64-release.apk',
-    size: 44572979
+    tag: 'v0.7.29.25',
+    version: '0.7.29.25',
+    note: "## Folia 0.7.29.25（lite-extreme 分支 · Folia 原界面 C# 原生版） - 按 Folia 原界面重做 C# 界面层：全局深色 zinc 色板，移除 KaMusic 蓝紫渐变与液态玻璃 - 主壳、播放页、登录页、详情页统一为 Folia 视觉 - 仅保留 KaMusic 技术底座：AvaloniaLyrics、AvaloniaSilkEffects、BASS 音频与 KuGou.Net，快速启动与歌词流畅不卡 - 帮助页只留捐赠，保留仿图更新弹窗与下载页跳转 构建 commit: `34bdd0acd83a1f0188435e59367cf92ce8589143`",
+    url: 'https://github.com/whr0115/folia/releases/download/v0.7.29.25/folia-0.7.29.25-lite-extreme-arm64-release.apk',
+    size: 44515635
   };
   var MAIN_FALLBACK = {
     tag: 'v0.7.29.18',
