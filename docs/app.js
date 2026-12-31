@@ -1,13 +1,13 @@
 (function () {
   'use strict';
 
-  var REPO_API = 'https://api.github.com/repos/whr0115/folia-kamusic/releases?per_page=10';
+  var REPO_API = 'https://api.github.com/repos/whr0115/folia/releases?per_page=30';
   var FALLBACK = {
-    tag: 'v0.7.29.23-kamusic',
-    version: '0.7.29.23-kamusic',
-    note: "## Folia 0.7.29.23 - 修复歌词卡顿：AI 导演不再默认自动把 Standard 切换为 Koma / Tempera / Lumiere / Sonnet 重型 OpenGL 舞台（这些舞台在手机上会额外跑 120fps 着色器与 backdrop pass，导致逐字歌词掉帧） - 升级时一次性把曾被 AI 导演改写的播放主题恢复为 Standard，并关闭自动导演；用户可在设置中手动重新开启 - 更新弹窗改为与 KaMusic 原版一致的视图层级，不额外包裹主界面 - 保留 0.7.29.22",
-    url: 'https://github.com/whr0115/folia-kamusic/releases/download/v0.7.29.23-kamusic/folia-0.7.29.23-kamusic-arm64-release.apk',
-    size: 43953635
+    tag: 'v0.7.29.24',
+    version: '0.7.29.24',
+    note: "## Folia 0.7.29.24（lite-extreme 分支 · C# 原生栈） - 原 C# KaMusic 原生栈与全部工作统一迁回 whr0115/folia 的 lite-extreme 分支，不再使用独立仓库 - 帮助页只保留捐赠（支付宝 / 微信收款码与说明） - 更新检查与下载地址统一指向 whr0115/folia - 保留 KaMusic 原生 OpenGL 歌词栈、酷狗音源、C# AI 助手/导演、仿图更新弹窗与下载页跳转",
+    url: 'https://github.com/whr0115/folia/releases/download/v0.7.29.24/folia-0.7.29.24-lite-extreme-arm64-release.apk',
+    size: 44572979
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -161,12 +161,14 @@
 
   function renderReleases(releases) {
     var valid = releases.filter(function (r) {
-      return !r.draft && (r.assets || []).some(function (a) { return /\.apk$/i.test(a.name); });
+      // 只显示 lite-extreme 分支发布的 C# 原生版（纯版本 tag + arm64 APK），排除旧网页版与桌面版。
+      return !r.draft && /^v\d+\.\d+\.\d+$/.test(r.tag_name || '') &&
+        (r.assets || []).some(function (a) { return /\.apk$/i.test(a.name) && /arm64/i.test(a.name); });
     });
     if (!valid.length) return;
 
     var latest = valid[0];
-    var apk = latest.assets.find(function (a) { return /\.apk$/i.test(a.name); });
+    var apk = latest.assets.find(function (a) { return /\.apk$/i.test(a.name) && /arm64/i.test(a.name); });
     var first = {
       tag: latest.tag_name,
       url: apk.browser_download_url,
@@ -183,7 +185,7 @@
     var list = $('[data-version-list]');
     if (list) {
       list.innerHTML = '<div class="ver-head">正式发行版</div>' + valid.map(function (r, i) {
-        var a = r.assets.find(function (x) { return /\.apk$/i.test(x.name); });
+        var a = r.assets.find(function (x) { return /\.apk$/i.test(x.name) && /arm64/i.test(x.name); });
         var note = (r.body || '').trim().split('\n')[0].replace(/^[-*]\s*/, '');
         return '<button type="button" class="ver-item' + (i === 0 ? ' is-active' : '') + '"' +
           ' data-version="' + escapeHtml(r.tag_name) + '"' +
@@ -199,7 +201,7 @@
     var rows = $('[data-release-list]');
     if (rows) {
       rows.innerHTML = valid.map(function (r, i) {
-        var a = r.assets.find(function (x) { return /\.apk$/i.test(x.name); });
+        var a = r.assets.find(function (x) { return /\.apk$/i.test(x.name) && /arm64/i.test(x.name); });
         var body = (r.body || '').trim().replace(/\r/g, '').replace(/\n+/g, ' ');
         return '<div class="ver-row' + (i === 0 ? ' is-latest' : '') + '">' +
           '<div><b>' + escapeHtml(r.tag_name) + '</b>' + (i === 0 ? '<span>最新</span>' : '') + '</div>' +
